@@ -4,32 +4,19 @@ namespace Opencart\Admin\Model\Extension\DowabaAi\Module;
 /**
  * Dowaba AI — Admin Model
  *
- * Install/uninstall hook'ları + dowaba_audit tablosu yönetimi.
- * Faz 2'de AuditLogger bu modeli kullanır.
+ * Kurulum, kaldırma ve istek kaydı.
  */
 class Dowaba extends \Opencart\System\Engine\Model {
 
+    private const MENU_EVENT = 'dowaba_ai_menu';
+
     /**
-     * Extension install'da çağrılır. dowaba_audit tablosunu oluşturur +
-     * admin user_group'a modül route'unu (access + modify) ekler.
+     * Extension install'da çağrılır. Tabloları oluşturur +
+     * admin user_group'a modül route'unu (access + modify) ekler + sol menü bağlantısını kaydeder.
      * IF NOT EXISTS / JSON_CONTAINS guard — re-install güvenli.
      */
     public function install(): void {
-        $this->db->query("
-            CREATE TABLE IF NOT EXISTS `" . DB_PREFIX . "dowaba_audit` (
-                `audit_id`       INT(11) NOT NULL AUTO_INCREMENT,
-                `function_slug`  VARCHAR(64) NOT NULL,
-                `request_ip`     VARCHAR(45) NOT NULL,
-                `status_code`    SMALLINT(3) NOT NULL,
-                `duration_ms`    INT(11) NOT NULL DEFAULT 0,
-                `error_message`  TEXT NULL,
-                `created_at`     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                PRIMARY KEY (`audit_id`),
-                INDEX `idx_created_at`   (`created_at`),
-                INDEX `idx_function_slug`(`function_slug`),
-                INDEX `idx_status_code`  (`status_code`)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-        ");
+        $this->createTables();
 
         // 2026-05-27 KRITIK FIX (v0.2.14): Önceki versiyonlar JSON decode fail edince
         // permission'ı SIFIRLIYORDU (boş array ile UPDATE). Müşterilerin admin
@@ -53,44 +40,51 @@ class Dowaba extends \Opencart\System\Engine\Model {
             if (!$changed) continue;
             $this->db->query("UPDATE `" . DB_PREFIX . "user_group` SET permission = '" . $this->db->escape(json_encode($perm)) . "' WHERE user_group_id = " . (int)$row['user_group_id']);
         }
+
+        $this->addMenuLink();
     }
 
     /**
-     * Extension uninstall'da çağrılır. Şu an tablo DROP EDİLMEZ — audit data preservation.
-     * (Aydın isterse Faz 4'te opsiyonel "data wipe" flag eklenir.)
+     * İstek kaydı ve sipariş özeti tabloları. Kurulumda ve yönetim ekranı açılınca çağrılır: eski sürümün üstüne yüklenen
+     * eklentide install() yeniden çalışmaz.
+     */
+    public function createTables(): void {
+        require_once DIR_EXTENSION . 'dowaba_ai/system/library/audit_logger.php';
+        require_once DIR_EXTENSION . 'dowaba_ai/system/library/order_preview.php';
+        \Opencart\System\Library\Extension\DowabaAi\AuditLogger::createTable($this->registry);
+        \Opencart\System\Library\Extension\DowabaAi\OrderPreview::createTable($this->registry);
+    }
+
+    /**
+     * Sol menü bağlantısı bir olayla eklenir: kullanıcının Modifications ekranında "Refresh" yapması gerekmez.
+     * Aynı kod iki kez eklenmesin diye önce eskisi silinir.
+     */
+    public function addMenuLink(): void {
+        $this->load->model('setting/event');
+        $this->model_setting_event->deleteEventByCode(self::MENU_EVENT);
+        $this->model_setting_event->addEvent([
+            'code'        => self::MENU_EVENT,
+            'description' => 'DoWaba AI: admin menu link',
+            'trigger'     => 'admin/view/common/column_left/before',
+            'action'      => 'extension/dowaba_ai/module/dowaba.menu',
+            'status'      => true,
+            'sort_order'  => 0,
+        ]);
+    }
+
+    /**
+     * Modül kaldırılınca çağrılır. Menü bağlantısı silinir; tablolar bilerek SİLİNMEZ (yeniden kurulumda kayıt durur).
      */
     public function uninstall(): void {
-        // No-op. Data preservation policy.
+        $this->load->model('setting/event');
+        $this->model_setting_event->deleteEventByCode(self::MENU_EVENT);
     }
 
     /**
-     * Son N kayıt — admin "Audit Log" sekmesi için.
-     * Faz 2'de doldurulacak. Şimdilik placeholder.
+     * Son N istek — yönetim ekranındaki istek kaydı için.
      */
     public function getAuditLog(int $limit = 100, ?string $functionSlug = null, ?int $statusCode = null): array {
-        // 2026-05-27 KRITIK FIX (v0.2.14): Önceden $this->install() çağrılıyordu — bu
-        // her admin AJAX call'ında permission update'i tetikliyordu (felaket pattern).
-        // Şimdi sadece tablo varsa SELECT yap; yoksa try/catch ile sessizce başarısız ol.
-        try {
-            $this->db->query("CREATE TABLE IF NOT EXISTS `" . DB_PREFIX . "dowaba_audit` (
-                `audit_id`       INT(11) NOT NULL AUTO_INCREMENT,
-                `function_slug`  VARCHAR(64) NOT NULL,
-                `request_ip`     VARCHAR(45) NOT NULL,
-                `status_code`    SMALLINT(3) NOT NULL,
-                `duration_ms`    INT(11) NOT NULL DEFAULT 0,
-                `error_message`  TEXT NULL,
-                `created_at`     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                PRIMARY KEY (`audit_id`),
-                INDEX `idx_created_at`   (`created_at`),
-                INDEX `idx_function_slug`(`function_slug`),
-                INDEX `idx_status_code`  (`status_code`)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-        } catch (\Throwable $e) {
-            return [];
-        }
-
         $sql = "SELECT * FROM `" . DB_PREFIX . "dowaba_audit` WHERE 1=1";
-        $params = [];
 
         if ($functionSlug !== null) {
             $sql .= " AND function_slug = '" . $this->db->escape($functionSlug) . "'";
@@ -103,17 +97,5 @@ class Dowaba extends \Opencart\System\Engine\Model {
 
         $query = $this->db->query($sql);
         return $query->rows;
-    }
-
-    /**
-     * Retention cleanup — N günden eski audit kayıtlarını sil.
-     * OpenCart cron task'ı veya install'da scheduler'a register edilir (Faz 2).
-     */
-    public function purgeOldAuditLogs(int $retentionDays = 30): int {
-        $this->db->query("
-            DELETE FROM `" . DB_PREFIX . "dowaba_audit`
-            WHERE created_at < DATE_SUB(NOW(), INTERVAL " . (int)$retentionDays . " DAY)
-        ");
-        return $this->db->countAffected();
     }
 }

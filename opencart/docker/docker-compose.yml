@@ -1,84 +1,83 @@
-# Lokal test ortamı: OpenCart 4.x + MariaDB 11 + Mailpit
+# Lokal test ortamı: dört OpenCart sürümü + MariaDB 11
 #
-# Usage:
-#   cd docker/
-#   docker compose up -d              # start
-#   docker compose logs -f opencart   # tail logs
-#   docker compose down -v            # stop + reset DB
+# Bu dosyayı doğrudan `docker compose up` ile açma: dört mağaza birden açılır ve belleği doldurur.
+#   bash test/e2e.sh          # dört sürümü sırayla açar, dener ve kapatır
+#   bash docker/setup.sh 8080 # elle denemek için yalnız bir sürümü açar
+#   bash docker/setup.sh down # yalnız bu ortamı kapatır ve verisini siler
 #
-# URLs:
-#   OpenCart storefront: http://localhost:8080
-#   OpenCart admin:      http://localhost:8080/admin  (admin / admin123)
-#   Mailpit UI:          http://localhost:8025
+# Adresler (yönetim: /admin, kullanıcı admin / admin123):
+#   http://localhost:8080  OpenCart 4.1.0.4  (güncel 4.x)   PHP 8.3
+#   http://localhost:8081  OpenCart 3.0.5.1  (güncel 3.0.x) PHP 8.3
+#   http://localhost:8082  OpenCart 4.0.2.3  (yaygın 4.0)   PHP 8.3
+#   http://localhost:8083  OpenCart 3.0.3.9  (yaygın 3.0)   PHP 7.4
 #
-# Notes:
-#   - seed.sql 10 dummy product + 3 dummy order + admin user
-#   - host.docker.internal → host machine'e ulaşmak için (Dowaba prod manifest import için lokal URL)
+# DWB_OC_SRC: açılmış OpenCart kaynaklarının klasörü (varsayılan docker/data/src, git dışı).
+#             İçinde <sürüm>/upload/ olmalı; setup.sh bunu kendisi hazırlar.
+
+name: dwb-opencart
+
+x-opencart: &opencart
+  restart: "no"
+  # Container kendini bu adla da görür: "Bağlantıyı denetle" düğmesi internete açık bir adresle denenir.
+  extra_hosts: ["magaza.dowaba-deneme.com:127.0.0.1"]
+  depends_on:
+    mariadb:
+      condition: service_healthy
 
 services:
   opencart:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    <<: *opencart
+    build: { context: ., args: { PHP_VERSION: "8.3" } }
+    image: dwb-opencart:php83
     container_name: dwb-opencart
-    restart: unless-stopped
-    depends_on:
-      mariadb:
-        condition: service_healthy
-    ports:
-      - "8080:80"
+    ports: ["127.0.0.1:8080:80"]
     volumes:
-      # OpenCart 4.0.2.3 source (host'a /tmp altına indirildi)
-      - /tmp/dwb-oc4-src/opencart-4.0.2.3/upload:/var/www/html
-      # Plugin kaynağımız (storage area, install sırasında manuel kopyalanır veya OCMOD install ile)
-      - ../src:/var/www/html/dwb-plugin-src:ro
+      - ${DWB_OC_SRC:-./data/src}/4.1.0.4/upload:/var/www/html
 
-  # OpenCart 3.0.3.9 — dual support test ortamı (v0.2 dual release için)
   opencart3:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    <<: *opencart
+    build: { context: ., args: { PHP_VERSION: "8.3" } }
+    image: dwb-opencart:php83
     container_name: dwb-opencart3
-    restart: unless-stopped
-    depends_on:
-      mariadb:
-        condition: service_healthy
-    ports:
-      - "8081:80"
+    ports: ["127.0.0.1:8081:80"]
     volumes:
-      - /tmp/dwb-oc3-src/upload:/var/www/html
-      - ../src:/var/www/html/dwb-plugin-src:ro
+      - ${DWB_OC_SRC:-./data/src}/3.0.5.1/upload:/var/www/html
+
+  opencart-4023:
+    <<: *opencart
+    build: { context: ., args: { PHP_VERSION: "8.3" } }
+    image: dwb-opencart:php83
+    container_name: dwb-opencart-4023
+    ports: ["127.0.0.1:8082:80"]
+    volumes:
+      - ${DWB_OC_SRC:-./data/src}/4.0.2.3/upload:/var/www/html
+
+  opencart-3039:
+    <<: *opencart
+    build: { context: ., args: { PHP_VERSION: "7.4" } }
+    image: dwb-opencart:php74
+    container_name: dwb-opencart-3039
+    ports: ["127.0.0.1:8083:80"]
+    volumes:
+      - ${DWB_OC_SRC:-./data/src}/3.0.3.9/upload:/var/www/html
 
   mariadb:
     image: mariadb:11
-    container_name: dwb-mariadb
-    restart: unless-stopped
+    container_name: dwb-opencart-mariadb
+    restart: "no"
     environment:
       MARIADB_ROOT_PASSWORD: dwbtest_root
-      MARIADB_DATABASE: opencart
       MARIADB_USER: opencart
       MARIADB_PASSWORD: dwbtest
+      MARIADB_DATABASE: oc_4104
     volumes:
       - ./seed.sql:/docker-entrypoint-initdb.d/01-seed.sql:ro
       - mariadb-data:/var/lib/mysql
-    # NOT: 3306 dışarı expose edilmedi — host'ta zaten MariaDB var. Plugin container'dan
-    # `mariadb` hostname'iyle bağlanıyor, dış erişim Faz 4'te gereksiz.
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
-      interval: 5s
+      interval: 3s
       timeout: 3s
-      retries: 20
-
-  mailpit:
-    image: axllent/mailpit:latest
-    container_name: dwb-mailpit
-    restart: unless-stopped
-    ports:
-      - "1025:1025"  # SMTP
-      - "8025:8025"  # Web UI
-    environment:
-      MP_SMTP_AUTH_ACCEPT_ANY: 1
-      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+      retries: 40
 
 volumes:
   mariadb-data:

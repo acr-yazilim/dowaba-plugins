@@ -1,26 +1,14 @@
 <?php
 /**
  * Dowaba AI — Admin Model (OpenCart 3.x)
- * Install/uninstall hook + dowaba_audit table.
+ * Kurulum, kaldırma ve istek kaydı.
  */
 class ModelExtensionModuleDowaba extends Model {
 
+    const MENU_EVENT = 'dowaba_ai_menu';
+
     public function install() {
-        $this->db->query("
-            CREATE TABLE IF NOT EXISTS `" . DB_PREFIX . "dowaba_audit` (
-                `audit_id`       INT(11) NOT NULL AUTO_INCREMENT,
-                `function_slug`  VARCHAR(64) NOT NULL,
-                `request_ip`     VARCHAR(45) NOT NULL,
-                `status_code`    SMALLINT(3) NOT NULL,
-                `duration_ms`    INT(11) NOT NULL DEFAULT 0,
-                `error_message`  TEXT NULL,
-                `created_at`     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                PRIMARY KEY (`audit_id`),
-                INDEX `idx_created_at`   (`created_at`),
-                INDEX `idx_function_slug`(`function_slug`),
-                INDEX `idx_status_code`  (`status_code`)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-        ");
+        $this->createTables();
 
         // OC3 admin user_group (id=1, Administrator) permission'ına modül route'unu ekle.
         // OC3 marketplace installer modülü extract eder ama user_group permission'ını
@@ -41,7 +29,7 @@ class ModelExtensionModuleDowaba extends Model {
             $raw = (string) $row['permission'];
 
             // Önce serialize dene (OC3 default)
-            $perm = @unserialize($raw);
+            $perm = @unserialize($raw, ['allowed_classes' => false]);  // yalnız dizi beklenir; nesne oluşturulmaz
 
             // serialize fail ederse JSON dene (bazı customization'lar JSON saklar)
             $usesJson = false;
@@ -67,35 +55,38 @@ class ModelExtensionModuleDowaba extends Model {
             $newValue = $usesJson ? json_encode($perm) : serialize($perm);
             $this->db->query("UPDATE `" . DB_PREFIX . "user_group` SET permission = '" . $this->db->escape($newValue) . "' WHERE user_group_id = " . (int)$row['user_group_id']);
         }
+
+        $this->addMenuLink();
     }
 
+    /**
+     * İstek kaydı ve sipariş özeti tabloları. Kurulumda ve yönetim ekranı açılınca çağrılır: eski sürümün üstüne yüklenen
+     * eklentide install() yeniden çalışmaz.
+     */
+    public function createTables() {
+        require_once DIR_SYSTEM . 'library/dowaba_ai/audit_logger.php';
+        require_once DIR_SYSTEM . 'library/dowaba_ai/order_preview.php';
+        DowabaAuditLogger::createTable($this->registry);
+        DowabaOrderPreview::createTable($this->registry);
+    }
+
+    /**
+     * Sol menü bağlantısı bir olayla eklenir: kullanıcının Modifications ekranında "Refresh" yapması gerekmez.
+     * Aynı kod iki kez eklenmesin diye önce eskisi silinir.
+     */
+    public function addMenuLink() {
+        $this->load->model('setting/event');
+        $this->model_setting_event->deleteEventByCode(self::MENU_EVENT);
+        $this->model_setting_event->addEvent(self::MENU_EVENT, 'admin/view/common/column_left/before', 'extension/module/dowaba/menu');
+    }
+
+    /** Modül kaldırılınca çağrılır. Menü bağlantısı silinir; tablolar bilerek SİLİNMEZ (yeniden kurulumda kayıt durur). */
     public function uninstall() {
-        // No-op — data preservation
+        $this->load->model('setting/event');
+        $this->model_setting_event->deleteEventByCode(self::MENU_EVENT);
     }
 
     public function getAuditLog($limit = 100, $functionSlug = null, $statusCode = null) {
-        // 2026-05-27 KRITIK FIX (v0.2.14): Önceden $this->install() çağrılıyordu — bu
-        // her admin AJAX call'ında permission update'i tetikliyordu (felaket pattern).
-        // Şimdi sadece tablo varsa SELECT yap; yoksa try/catch ile sessizce başarısız ol.
-        // Tablo create işi install hook'unda bir kez (modül kurulum).
-        try {
-            $this->db->query("CREATE TABLE IF NOT EXISTS `" . DB_PREFIX . "dowaba_audit` (
-                `audit_id`       INT(11) NOT NULL AUTO_INCREMENT,
-                `function_slug`  VARCHAR(64) NOT NULL,
-                `request_ip`     VARCHAR(45) NOT NULL,
-                `status_code`    SMALLINT(3) NOT NULL,
-                `duration_ms`    INT(11) NOT NULL DEFAULT 0,
-                `error_message`  TEXT NULL,
-                `created_at`     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                PRIMARY KEY (`audit_id`),
-                INDEX `idx_created_at`   (`created_at`),
-                INDEX `idx_function_slug`(`function_slug`),
-                INDEX `idx_status_code`  (`status_code`)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-        } catch (\Throwable $e) {
-            return array();
-        }
-
         $sql = "SELECT * FROM `" . DB_PREFIX . "dowaba_audit` WHERE 1=1";
 
         if ($functionSlug !== null && $functionSlug !== '') {
@@ -109,13 +100,5 @@ class ModelExtensionModuleDowaba extends Model {
 
         $query = $this->db->query($sql);
         return $query->rows;
-    }
-
-    public function purgeOldAuditLogs($retentionDays = 30) {
-        $this->db->query("
-            DELETE FROM `" . DB_PREFIX . "dowaba_audit`
-            WHERE created_at < DATE_SUB(NOW(), INTERVAL " . max(1, (int)$retentionDays) . " DAY)
-        ");
-        return $this->db->countAffected();
     }
 }

@@ -2,6 +2,72 @@
 
 Tüm önemli değişiklikler bu dosyada listelenir. [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) formatı, [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kuralları.
 
+## [0.2.23] - 2026-12-23 — Tek düğmeyle bağlanma + OpenCart 4 düzeltmeleri
+
+### Değişti
+- **Ayar ekranının tek ana düğmesi "Connect to DoWaba / DoWaba'ya bağlan".** Düğme anahtarı üretir, modülü açar ve DoWaba'yı
+  formu doldurulmuş olarak açar. Eskiden kullanıcı anahtar üretip kopyalıyor, adresi kopyalayıp yapıştırıyor, sonra sayfanın
+  altında Status'u Enabled yapıp kaydediyordu. Kaydetmeyi unutan mağazada her istek 503 "module is disabled" dönüyordu.
+- Hesabı olmayan için kayıt bağlantısı düğmenin altında. Eski bağlantı (`dowaba.com/login`) ana sayfaya düşüyordu.
+- Elle bağlama, izinler, IP listesi ve istek kaydı kapalı bölümlere taşındı. İngilizce ekrandaki Türkçe metinler kalktı.
+- **Tek zip OpenCart 3 ve 4'te kurulur.** Eskiden OpenCart 3 kullanıcısı OpenCart 4 zip'ini yükleyince "Success" görüyor ama
+  hiçbir şey kurulmuyordu.
+- Sol menü bağlantısı olayla (event) eklenir; "Modifications → Refresh" adımı kalktı.
+- Fonksiyon ad ve açıklamaları mağazanın dilinde (Türkçe ya da İngilizce). OC3 ve OC4 aynı tanım dosyasını kullanır.
+- "Bağlantıyı denetle" engeli ve çözümünü yazar: modül kapalı, anahtar yok, adres açılmıyor, bakım kipi, yerel adres.
+
+### Güvenlik
+- **`opc_customer_lookup` artık yalnız yazan kişinin kendisini tanır.** 0.2.22 ve öncesinde sohbette YAZILAN herhangi bir telefon
+  ya da e-posta için ad, e-posta, telefon ve son siparişler dönüyordu; başkasının numarasını yazan biri onun bilgisini alabilirdi.
+  - Kimlik, DoWaba'nın imzalı WhatsApp mesajından doldurduğu numaradır (`identity_channel`, `identity_phone`). Yapay zeka bu
+    alanları yazamaz; `phone` ve `email` parametreleri kalktı.
+  - Başka kanalda ya da numara yoksa 403 `identity_not_verified` döner ve asistan `opc_order_status`'a (sipariş no + e-posta) yönlenir.
+  - Numara ülke koduna göre tam karşılaştırılır (`0532 111 22 33` = `905321112233`). Birden çok kayıt eşleşirse kimse seçilmez (409).
+  - Yanıtta telefon ve e-posta yok.
+  - `+` ya da `00` ile yazılan numaranın tek biçimi vardır. Adresi olmayan müşterinin ülkesi varsayılmaz; yerel yazılmış numarası eşleşmez.
+- **Anahtar ve müşteri bilgisi artık istek adresinde gitmez.** Sunucuların erişim günlüğü adresi saklar. Anahtar `X-Dowaba-Key`
+  başlığında gelir; sipariş durumu, müşteri ve sepet sorguları POST gövdesi kullanır. Eski bağlantıların adresteki anahtarı ve GET
+  sorguları çalışmayı sürdürür.
+- **Manifest adresi yalnız mağazanın kendi ayarından gelir.** Eskiden `Host` ve `X-Forwarded-Host` başlıklarından okunuyordu ve
+  yanıt önbelleğe alınabiliyordu; başlığı gönderen biri DoWaba'yı kendi sunucusuna yönlendirebilirdi.
+- **E-postasız siparişe rastgele adres yazılır** (`chat-…@no-email.invalid`). Eskiden hepsinde `guest@dowaba.local` vardı; sipariş
+  numarasını tahmin eden biri siparişi görebilirdi. Bu adreslerle sipariş durumu artık sorulamaz.
+- **Bir onay yalnız bir sipariş açar.** Özet veritabanında durur ve tek sorguyla alınır; aynı anda gelen iki onaydan biri siparişi
+  oluşturur, öteki aynı siparişin bilgisini alır. Onayda fiyat, stok ve toplam yeniden hesaplanır; tutar değiştiyse sipariş
+  açılmaz, 409 `total_changed` ve yeni özet döner. Aynı ürünün satırları stok denetiminden önce toplanır.
+- **Müşterinin yazdığı ad ve adres kodlanarak saklanır.** Eskiden sohbette yazılan HTML yönetim ekranında çalışabilirdi.
+- Kapalı ya da kaldırılmış eklenti kayda yazmaz. Anahtarsız isteklerden dakikada en çok 30 satır yazılır.
+- Beklenmeyen hata genel bir 500 yanıtı verir; ayrıntı yalnız mağazanın hata günlüğündedir. API yanıtları `no-store, private`.
+- Kurma ve kaldırma adresleri değiştirme izni ister. İzinli IP listesi IPv6 yazım farkını tanır. Ekran çıktıları kaçışlıdır.
+- **Bağlı mağaza fonksiyonları yeniden içe aktarmalı.** Eski şablonun müşteri sorgusu 0.2.23'te her zaman 403 alır; öbür dokuz
+  fonksiyon çalışır ama anahtarı adreste göndermeyi sürdürür. Adımlar: ayar ekranında "DoWaba'ya bağlan" → işletmeyi seç →
+  "Mevcut bağlantıyı değiştir" kutusunu işaretle → "Bağla ve İçe Aktar". Bu adım eski anahtarı da geçersiz kılar.
+
+### Düzeltildi
+- **OpenCart 4'te ürün araması her soruya aynı ilk ürünleri dönüyordu** (4.0.2.3 ve 4.1.0.4'te ölçüldü: "iphone" araması Apple
+  Cinema, Canon, HP... döndü). OpenCart 4 arama sözünü `filter_search` adıyla okur; eklenti `filter_name` gönderiyordu.
+- **OpenCart 4.1'de sipariş oluşturma hata veriyordu** (`subscription_id`, `language_code` alanları eksikti).
+- **Fiyat vitrinle aynı:** mağaza fiyatları vergi dahil gösteriyorsa API de vergi dahil döner. Eskiden vergisizdi.
+- **IP listesi önerisi eskiydi.** Ekran 178.105.68.170 ve 49.13.120.112 adreslerini öneriyordu; DoWaba 06.10.2026'da adres
+  değiştirdi. Öneriyi uygulayan mağazada her istek 403 dönüyordu. Ekran artık listenin boş kalmasını önerir ve güncel adresi yazar.
+- Ürün özellikleri hep boş dönüyordu (`method_exists` OpenCart model vekilinde her zaman false).
+- SKU ile stok sorgusu SKU'ya bakmıyordu; yanlış ürünün stoğunu dönebiliyordu.
+- Sipariş özeti mağazanın vergi kuralını ve Flat Rate / Free Shipping ayarını kullanır. Eskiden kargo sabit 49, ülke sabit
+  Türkiye idi. Kargo yöntemi başka türdeyse ücret uydurulmaz.
+- Zorunlu seçeneği (beden, renk) olan ürün için seçeneksiz sipariş oluşturulmaz; 422 ve ürün bağlantısı döner.
+- Alt klasöre kurulu mağazada (`site.com/shop`) manifest yanlış adres veriyordu.
+- Vekil arkasında (ör. Cloudflare Flexible SSL) manifest `http://` adres veriyordu.
+- `opc_cart_recover` işe yaramayan bir belirteç üretiyordu; artık yalnız giriş sayfasını döner.
+- `opc_order_confirm` ödeme bağlantısı diye sipariş teşekkür sayfasını veriyordu; artık `payment_url: null`.
+- Modül kaldırılınca API kapanır (OpenCart 3'te geçerli anahtar çalışmayı sürdürüyordu).
+- Sipariş durumu ve e-posta adımı veritabanı işleminin dışında; e-posta sunucusu yavaşsa tablolar kilitli kalmaz. E-posta sunucusu
+  hata verirse adım e-postasız yeniden denenir. Eskiden sipariş yönetim ekranında görünmüyordu.
+- `.htaccess` düzeltmesi gerekmez: `Authorization` başlığını geçirmeyen sunucuda `X-Dowaba-Key` okunur.
+
+### Test
+- `test/e2e.sh`: OpenCart 4.1.0.4, 4.0.2.3, 3.0.5.1 (PHP 8.3) ve 3.0.3.9 (PHP 7.4). `test/browser.py`: ayar ekranı gerçek tarayıcıda.
+  Sürümler sırayla denenir; aynı anda yalnız bir mağaza açıktır. `test/run.sh`: hızlı denetimler. `docker/setup.sh`: deneme mağazası.
+
 ## [0.2.22] - 2026-06-01 — product_detail galeri fix (KRİTİK) + Tek-tık "Connect to DoWaba"
 
 ### Fixed — 🐛 product_detail galeri görselleri OC4'te HİÇ dönmüyordu (KRİTİK, OC3+OC4)

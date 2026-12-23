@@ -1,69 +1,87 @@
 <?php
+// NOT: OC3 ve OC4 dil dosyaları birebir aynıdır; birini değiştirince ötekine kopyala (test/run.sh denetler).
+
 // Heading
-$_['heading_title']            = 'Dowaba AI Integration';
+$_['heading_title']            = 'DoWaba AI';
 
 // Text
 $_['text_extension']           = 'Extensions';
-$_['text_success']             = 'Success: You have modified Dowaba AI module!';
-$_['text_edit']                = 'Edit Dowaba AI Integration';
+$_['text_success']             = 'Settings saved.';
 
-// Wizard steps
-$_['text_step_1_title']        = 'Step 1 — API Key';
-$_['text_step_1_desc']         = 'Generate a random API key. Dowaba will send this token in the Authorization header on every function call.';
-$_['text_step_2_title']        = 'Step 2 — Manifest URL';
-$_['text_step_2_desc']         = 'Paste this URL into your Dowaba admin → Bundle Import. Dowaba will fetch it once and auto-create all 10 AI functions.';
-$_['text_step_3_title']        = 'Step 3 — IP Whitelist (optional)';
-$_['text_step_3_desc']         = 'Comma-separated list of allowed source IPs. Empty = no restriction. Dowaba production IPs: 178.105.68.170, 49.13.120.112';
-$_['text_step_4_title']        = 'Step 4 — Scopes';
-$_['text_step_4_desc']         = 'Toggle which categories of functions the AI can call.';
-$_['text_step_5_title']        = 'Step 5 — Connection Test';
-$_['text_step_5_desc']         = 'Verify that your manifest URL is reachable and returns valid JSON.';
+// Connect card (the first thing the store owner sees)
+$_['text_connect_title']       = 'Connect your store to DoWaba';
+$_['text_connect_desc']        = 'DoWaba is an AI assistant that answers your customers on WhatsApp, Instagram, Messenger, Telegram, e-mail and your website chat. Once connected, it answers with the products, prices and stock of this store.';
+$_['button_connect']           = 'Connect to DoWaba';
+$_['text_connect_how']         = 'One click creates a private key, switches this module on and opens DoWaba in a new tab with the form already filled in. There you choose your business and press "Connect & Import".';
+$_['text_no_account']          = 'New to DoWaba?';
+$_['text_no_account_desc']     = 'Create a free account and add your business first. Then come back here and press the button.';
+$_['button_register']          = 'Create a free account';
+$_['link_pricing']             = 'Prices';
+$_['text_connect_scope']       = 'DoWaba can read products, stock, categories, orders and customer records. It cannot create orders unless you allow it under Settings.';
 
-// .htaccess server config recommendation (header method — more secure; query fallback is automatic)
-$_['text_htaccess_title']      = 'Recommended: Authorization Header Configuration';
-$_['text_htaccess_desc']       = 'Some servers (Apache/LiteSpeed/FastCGI) do not pass the Authorization header to PHP; in that case the API returns "Bearer token required" (401). For the most secure setup, add these two lines to your store\'s root .htaccess file, right after the "RewriteEngine On" line:';
-$_['text_htaccess_note']       = 'Even without these lines the integration still works (the key is sent as a query parameter), but the header method is more secure — the API key is not written to server access logs.';
+// Connection state
+$_['text_state_on']            = 'The module is on and a key is in place.';
+$_['text_state_off']           = 'Not connected yet.';
+$_['text_last_request']        = 'Last request from DoWaba: %s';
+$_['text_no_request']          = 'DoWaba has not sent a request yet. If you did not finish the step in DoWaba, press the button again.';
+$_['text_confirm_reconnect']   = 'A new key will be created and the current key will stop working right away. In DoWaba, tick "Replace existing connection" before you press "Connect & Import". Continue?';
+$_['text_connect_opened']      = 'DoWaba opened in a new tab. Choose your business there and press "Connect & Import".';
+$_['text_connect_blocked']     = 'Your browser blocked the new tab. Open DoWaba with this link:';
+$_['link_open_dowaba']         = 'Open DoWaba';
 
-// Entry labels
+// Connection check
+$_['button_test']              = 'Check connection';
+$_['text_check_ok']            = 'Your store is ready: DoWaba can use %s functions.';
+$_['error_check_disabled']     = 'The module is off. Press "Connect to DoWaba" or set Status to Enabled under Settings.';
+$_['error_check_no_key']       = 'There is no key yet. Press "Connect to DoWaba".';
+$_['error_check_unreachable']  = 'The store could not open its own address %s (%s). Check the store address and the SSL certificate.';
+$_['error_check_http']         = 'The address %s answered with HTTP %s. Maintenance mode, a password or a firewall may be blocking it.';
+$_['error_check_content']      = 'The address %s did not return the connection file. If maintenance mode is on, switch it off and try again.';
+$_['error_check_local']        = 'This store runs on a local address (%s). DoWaba can only connect to a store that is open on the internet.';
+
+// Settings (closed by default)
+$_['text_settings']            = 'Settings';
 $_['entry_status']             = 'Status';
-$_['entry_api_key']            = 'API Key';
-$_['entry_api_key_prefix']     = 'Current key';
-$_['entry_ip_whitelist']       = 'IP Whitelist';
-$_['entry_scope_read']         = 'Read access (products, orders, customers)';
-$_['entry_scope_write']        = 'Write access (create orders)';
-$_['entry_audit_retention']    = 'Audit retention (days)';
-
-// Help
-$_['help_api_key']             = 'Plain key is shown ONCE — save it to your Dowaba admin Bundle Import. After that only the hash remains in OpenCart.';
-$_['help_scope_write']         = 'WARNING: Enabling write allows AI to create orders on behalf of customers. Use only with customer confirmation flow (opc_order_preview → opc_order_confirm).';
-$_['help_manifest_url']        = 'This URL serves the .well-known/dowaba-bundle.json manifest that Dowaba imports.';
-
-// Buttons
+$_['text_enabled']             = 'Enabled';
+$_['text_disabled']            = 'Disabled';
+$_['entry_scope_read']         = 'DoWaba can read products, stock, categories, orders and customer records';
+$_['entry_scope_write']        = 'DoWaba can create orders';
+$_['help_scope_write']         = 'Off by default. When it is on, the assistant shows the order summary to the customer first and creates the order only after the customer confirms. Orders arrive as guest orders with cash on delivery and status Pending.';
+$_['entry_ip_whitelist']       = 'Allowed IP addresses';
+$_['help_ip_whitelist']        = 'Leave this empty unless you need it. If you use it, DoWaba connects from: %s';
+$_['warning_ip_whitelist']     = 'The allowed IP list does not contain any current DoWaba address, so DoWaba requests are rejected. Empty the list or add the addresses shown under Settings.';
+$_['entry_audit_retention']    = 'Keep the request log for (days)';
 $_['button_save']              = 'Save';
 $_['button_cancel']            = 'Cancel';
-$_['button_regenerate']        = 'Regenerate API Key';
+
+// Manual connection (closed by default)
+$_['text_manual']              = 'Connect manually';
+$_['text_manual_desc']         = 'Use this only if the button above does not work. In DoWaba open the "Connect your store" page and paste these two values.';
+$_['entry_manifest_url']       = 'Manifest URL';
+$_['entry_api_key_prefix']     = 'API key';
+$_['text_key_none']            = 'No key yet';
+$_['text_key_hidden']          = '... (the full key is not stored)';
+$_['button_regenerate']        = 'Create a new key';
+$_['text_confirm_regenerate']  = 'The current key will stop working right away. Continue?';
+$_['help_api_key']             = 'Copy this key now. It is shown only once.';
 $_['button_copy']              = 'Copy';
-$_['button_test']              = 'Test connection';
+$_['text_copied']              = 'Copied';
 
-// DoWaba connect / plan CTA (top of wizard — plugin is free, message packs live on DoWaba)
-$_['text_dowaba_cta_title']    = 'First, connect your DoWaba account';
-$_['text_dowaba_cta_desc']     = 'This plugin is free. AI message packs (1,000 / 5,000 / 50,000 messages per month) are offered on DoWaba — create your account and pick a plan first, then connect with the API key + Manifest URL below.';
-$_['button_dowaba_register']   = 'Start Free on DoWaba';
-$_['button_dowaba_pricing']    = 'Message Packs & Pricing';
-$_['button_dowaba_bundle']     = 'Go to Bundle Import in DoWaba';
-
-// Audit Log
-$_['text_audit_log_title']     = 'Audit Log — Recent API requests';
-$_['text_audit_log_desc']      = 'Last requests from Dowaba. Filter by function slug or status code (4xx/5xx for errors).';
+// Request log (closed by default)
+$_['text_audit_log_title']     = 'Request log';
+$_['text_audit_log_desc']      = 'The latest requests from DoWaba.';
+$_['text_all_functions']       = 'All functions';
+$_['text_all_statuses']        = 'All results';
 $_['column_when']              = 'When';
 $_['column_function']          = 'Function';
-$_['column_ip']                = 'Client IP';
-$_['column_status']            = 'Status';
+$_['column_ip']                = 'IP address';
+$_['column_status']            = 'Result';
 $_['column_duration']          = 'ms';
 $_['column_error']             = 'Error';
-$_['text_no_audit_rows']       = 'No requests logged yet. Once Dowaba calls a function, entries will appear here.';
+$_['text_no_audit_rows']       = 'No requests yet.';
 $_['button_refresh']           = 'Refresh';
 
-// Error
-$_['error_permission']         = 'Warning: You do not have permission to modify Dowaba AI module!';
+// Errors
+$_['error_permission']         = 'You do not have permission to change the DoWaba AI module.';
 $_['error_invalid_ip']         = 'Invalid IP address: %s';
+$_['error_request']            = 'The request failed. Reload the page and try again.';

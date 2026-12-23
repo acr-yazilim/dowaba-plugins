@@ -1,47 +1,14 @@
-# Dowaba × OpenCart 4.x lokal test ortamı için PHP 8.2 + Apache base image.
+# Dowaba × OpenCart lokal test ortamı: PHP + Apache.
 #
-# OpenCart 4.0.2.3 source dosyaları compose'da volume mount edilir
-# (/tmp/dwb-oc4-src/opencart-4.0.2.3/upload → /var/www/html).
-#
-# OC4 minimum gereksinimler: PHP 8.0+, MySQL 5.7+, GD, mbstring, curl, zip, openssl.
+# Temel imaj resmî WordPress imajıdır, çünkü OpenCart'ın istediği uzantılar (mysqli, gd, zip, curl) içinde
+# derlenmiş hâlde gelir; `php:X-apache` ile aynı uzantıları derlemek 10 dakika sürüyordu. WordPress'in kendisi
+# kullanılmaz: /var/www/html klasörüne docker-compose.yml OpenCart kaynağını bağlar.
+ARG PHP_VERSION=8.3
+FROM wordpress:php${PHP_VERSION}-apache
 
-# 2026-05-28: PHP version'ı build-arg ile parametrize. Plugin compat test için
-# 7.0, 7.4, 8.0, 8.1, 8.2 hepsi build edilebilir → image-tag farklı, aynı OC3 source
-# mount edilir, sadece runtime PHP değişir.
-#   docker build --build-arg PHP_VERSION=7.0 -t dwb-oc-php70 .
-ARG PHP_VERSION=8.2
-FROM php:${PHP_VERSION}-apache
-
-# ---- System packages + PHP extensions ----
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        libpng-dev \
-        libonig-dev \
-        libxml2-dev \
-        libcurl4-openssl-dev \
-        libzip-dev \
-        libicu-dev \
-        libwebp-dev \
-        libjpeg62-turbo-dev \
-        libfreetype6-dev \
-        unzip \
-        default-mysql-client \
- && PHP_MAJOR=$(php -r 'echo PHP_MAJOR_VERSION;') \
- && PHP_MINOR=$(php -r 'echo PHP_MINOR_VERSION;') \
- && if [ "$PHP_MAJOR" -ge 8 ] || ([ "$PHP_MAJOR" -eq 7 ] && [ "$PHP_MINOR" -ge 4 ]); then \
-        docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp; \
-    else \
-        docker-php-ext-configure gd --with-freetype-dir=/usr/include/ --with-jpeg-dir=/usr/include/ --with-webp-dir=/usr/include/; \
-    fi \
- && docker-php-ext-install -j"$(nproc)" \
-        mysqli \
-        pdo_mysql \
-        gd \
-        zip \
-        intl \
-        mbstring \
-        opcache \
- && a2enmod rewrite headers \
- && rm -rf /var/lib/apt/lists/*
+# WordPress dosyalarını kopyalayan başlangıç betiği devre dışı.
+ENTRYPOINT ["docker-php-entrypoint"]
+CMD ["apache2-foreground"]
 
 # ---- PHP runtime config ----
 RUN { \
@@ -53,7 +20,7 @@ RUN { \
 } > /usr/local/etc/php/conf.d/dowaba.ini
 
 # ---- Apache config ----
-# OC4 .htaccess kullanır — AllowOverride All gerekli
+# OpenCart .htaccess kullanır — AllowOverride All gerekli
 RUN { \
     echo '<Directory /var/www/html>'; \
     echo '  Options Indexes FollowSymLinks'; \
@@ -63,7 +30,15 @@ RUN { \
 } > /etc/apache2/conf-available/dowaba-overrides.conf \
  && a2enconf dowaba-overrides
 
-# OpenCart source volume mount'tan gelecek
+# Mağaza kendi adresini (http://localhost:8080) kapsayıcının içinden de açabilmeli: "Bağlantıyı denetle"
+# düğmesi bunu yapar. Bu yüzden Apache aynı portları içeride de dinler.
+RUN sed -i 's/<VirtualHost \*:80>/<VirtualHost *:*>/' /etc/apache2/sites-available/000-default.conf \
+ && printf 'Listen 8080\nListen 8081\nListen 8082\nListen 8083\n' >> /etc/apache2/ports.conf
+
+# Aynı mağaza alt klasörden de açılır (http://localhost:8080/shop/): alt klasöre kurulu mağazaları denemek için.
+RUN echo 'Alias /shop /var/www/html' > /etc/apache2/conf-available/shop-alias.conf && a2enconf shop-alias
+
+# OpenCart kaynağı docker-compose.yml'deki klasör bağlamasından gelir
 WORKDIR /var/www/html
 
 EXPOSE 80

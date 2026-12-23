@@ -1,294 +1,95 @@
-# OpenCart Marketplace Listing — Social Commerce Focus (English)
+# OpenCart Marketplace sayfası: İngilizce metin
 
-Copy-paste ready text for OpenCart Marketplace submission. **English-only** (per OC Marketplace conventions). Social commerce angle: WhatsApp + Instagram + TikTok primary, Mail/Voice secondary.
+Satıcı panelindeki **Description** alanına `text` bloğu olduğu gibi yapıştırılır. Türkçe karşılığı: `MARKETPLACE_LISTING.md`.
+Yükleme sırası: dowaba deposu `magaza-basvuru/opencart.md`.
 
----
+**Neden düz metin?** 23.12.2026'da canlı sayfa ölçüldü:
 
-## Listing #1 — OpenCart 4.x
+- Marketplace Markdown'ı çevirmez. `#`, `**` ve `---` ekranda işaret olarak görünür.
+- Açıklama ilk emojide kesilir (4 baytlık karakter). Eski metnin yalnız ilk iki paragrafı görünüyordu.
+- `test/run.sh` bu iki hatayı aşağıdaki bloklarda arar.
 
-### Extension Name (max 64 char)
+Satıcı panelinde kalın yazı ve liste düğmesi varsa büyük harfli başlıkları kalın yapabilirsin. Metni değiştirme.
 
-```
-DoWaba AI — Sell on WhatsApp, Instagram & TikTok
-```
+## Extension name
 
-### Author / Author URL
-
-```
-ACR Yapay Zeka (DoWaba)
-https://dowaba.com
+```text
+AI Chatbot & Live Chat for WhatsApp, Instagram, Web - DoWaba
 ```
 
-### License
+Rakiplerin indirme alan adları ne yaptığını söylüyor: "AI Chatbot & Live Chat Software" 8.407, "Smartsupp" 7.469 indirme.
+"Integration" ve yalnız marka adı arayan kişiye bir şey anlatmaz.
 
-```
-Free (MIT)
-```
+## Compatibility
 
-### Category
+Yalnız denenen sürümler işaretlenir: **4.1.0.4, 4.0.2.3, 3.0.5.1, 3.0.3.9**.
+Genel "4.x.x.x" ve "3.x.x.x" kutusu yetmez: sürüm süzgeci kullanan kişi bizi görmüyor (ölçüm: dowaba deposu `magaza-basvuru/opencart.md`).
 
-```
-Modules → Customer Service
-```
+## Description
 
-(Alternatives: Marketing, Reports, Order Total)
+```text
+DoWaba is an AI assistant that answers your customers on WhatsApp, Instagram, Messenger, Telegram, e-mail and your website chat. This extension connects it to your OpenCart store, so it answers with your real products, prices and stock.
 
-### Compatibility
+Customers ask the same questions every day: Do you have this? How much is it? Is it in stock? Where is my order? The assistant answers right away, day and night. You see every conversation in one inbox and can take over whenever you want.
 
-```
-☑ 4.0.0.0
-☑ 4.0.1.0  ☑ 4.0.1.1
-☑ 4.0.2.0  ☑ 4.0.2.1  ☑ 4.0.2.2  ☑ 4.0.2.3
-```
 
-### Version
+WHAT THE ASSISTANT CAN DO WITH YOUR STORE
 
-```
-0.2.20
-```
+- Find products by name, keyword or product code and send the price, stock and link
+- Answer questions about a product from its description and attributes
+- Compare two or three products
+- List your categories
+- Tell the status of an order when the customer gives the order number and the e-mail address of that order
+- Optional and off by default: create a cash on delivery order. The customer first sees a summary with items, shipping, tax and total. The order is created only after a clear yes.
 
-### Short Description (max 200 char)
 
-```
-AI chatbot that sells your OpenCart products directly on WhatsApp, Instagram DM, and TikTok. Customers chat → AI shows products + creates real orders. 5-min setup, 30+ languages, GDPR compliant.
-```
+SETUP
 
-### Long Description (Markdown — copy-paste this whole block)
+1. Create a free account at https://dowaba.com/admin/login?signup=1&src=opencart and add your business. No credit card is needed.
+2. In OpenCart open Extensions > Installer and upload dowaba_ai.ocmod.zip. The same file works on OpenCart 3 and 4. Do not rename it.
+3. OpenCart 4 only: in the list on the same page, press the green plus button (Install) next to DoWaba.
+4. Open Extensions > Extensions and choose Modules in the list at the top. Next to DoWaba AI press the green plus button (Install), then the pencil button (Edit).
+5. Press the "Connect to DoWaba" button. DoWaba opens with the form already filled in. Choose your business and press "Connect & Import".
 
-```markdown
-# Turn Your OpenCart Store Into a Social Commerce Machine
+Then connect a channel in DoWaba, for example your WhatsApp number, and send yourself a test message.
 
-Your customers don't email you to buy. They DM you on **Instagram**, message you on **WhatsApp**, and reply to your **TikTok** videos. **DoWaba AI** plugs your OpenCart store into all of these channels — with a smart AI assistant that talks to your customers 24/7, in 30+ languages, and **closes sales right inside the chat**.
 
-No more "I'll send you the link, please order from the website." The AI sees your live OpenCart catalog, answers questions, compares products, and creates real OpenCart orders — all without a human agent.
+COST
 
----
+This extension is free and open source (MIT license). DoWaba is a paid online service with prepaid credit. You do not have to buy a subscription. New accounts get a small trial credit, so you can test it with your own store first. Current prices: https://dowaba.com/fiyatlandirma
 
-## 🎯 Why Social Commerce + AI?
 
-**85% of your social media followers will never visit your website.** They want to buy where they already are: Instagram DM, WhatsApp, TikTok comments.
+CONTROL AND PRIVACY
 
-DoWaba bridges that gap. The AI lives in those chats; OpenCart stays your source of truth for products, stock, and orders.
+- DoWaba reads products, stock, categories, orders and customer records. It cannot create orders until you allow it in the settings.
+- A customer record is used only for the person who is writing, on WhatsApp, matched by the sender's phone number. On other channels the customer gives the order number and e-mail address.
+- The connection uses a private key. Your store keeps only its hash, and you can replace the key at any time.
+- Every request from DoWaba is listed in a log inside your OpenCart admin.
 
-```
-Customer (Instagram DM): "Do you have iPhone 15 Pro?"
-   ↓
-AI checks OpenCart in real-time → "Yes, 256GB stocked at $899. Want to order?"
-   ↓
-Customer: "Yes, ship to my address"
-   ↓
-AI shows summary: "1× iPhone 15 Pro = $899 + Shipping $5 = $904. Confirm?"
-   ↓
-Customer: "Confirm"
-   ↓
-✅ OpenCart order #12345 created. Payment link sent.
-```
 
----
+GOOD TO KNOW
 
-## ⚡ 10 AI Functions — Auto-Activated After Setup
+- Your store must be open on the internet. A store on localhost cannot be connected.
+- For products with required options such as size or colour, the assistant sends the product link instead of creating an order.
+- Shipping in the order summary comes from your Flat Rate or Free Shipping settings. With other shipping methods the assistant says that the store will confirm the cost.
+- There is no online payment link. Orders created by the assistant are cash on delivery.
 
-- 🔍 **Search products** by name, SKU, category
-- 📦 **Show product details** — full specs, price, stock, images
-- ⚖️ **Compare 2-3 products** side by side
-- 📊 **Check stock** instantly
-- 🗂️ **List categories** for browsing
-- 📋 **Track orders** (with email verification — KVKK/GDPR compliant)
-- 👤 **Look up customer history** (verified customers only)
-- 🛒 **Send cart recovery links** for abandoned baskets
-- ✅ **Preview orders** before confirming (customer sees summary first)
-- ✅ **Create confirmed orders** — only after customer explicit "yes"
 
----
+TESTED WITH
 
-## 📱 Channels — Where Your Customers Already Are
+OpenCart 4.1.0.4, 4.0.2.3, 3.0.5.1 and 3.0.3.9
 
-| Channel | What it does |
-|---|---|
-| **WhatsApp Business** | 24/7 chat, broadcasts, order updates |
-| **Instagram DM** | Story replies, product tags, automated DM responses |
-| **TikTok** | Comment auto-replies, DM funnels from videos |
-| **Email** *(secondary)* | Customer service tickets |
-| **Voice (Phone)** *(premium)* | AI phone agent for calls |
+The extension screens are in English and Turkish.
 
-> 💡 The plugin works the same for all channels — your OpenCart store doesn't care where the customer is. Set it up once, sell everywhere.
 
----
+SUPPORT
 
-## 🚀 5-Minute Setup
-
-1. Install this extension (Extensions → Installer → Upload)
-2. Activate: **Extensions → Modules → DoWaba AI → Install → Edit**
-3. Complete the 5-step wizard:
-   - Generate API key (copy once)
-   - Copy Manifest URL
-   - Set optional IP whitelist
-   - Toggle "write" scope (for AI to create orders)
-   - Click "Test Connection" → ✅
-4. Open **dowaba.com**, click **Bundle Import**, paste your URL + key
-5. Done — all 10 functions are live in your AI
-
----
-
-## 🛡️ Built for Production
-
-- **Bearer auth** with SHA-256 hashing (plain key never stored)
-- **Optional IP whitelist** — restrict to DoWaba's servers only
-- **Scope guard** — "create order" is DISABLED by default; you enable it consciously
-- **Confirmation flow** — AI cannot create orders without customer "yes" (anti prompt-injection)
-- **Replay protection** — one-shot preview consumption, 5-min TTL
-- **Audit log** — every API call recorded, 30-day retention, viewable in admin
-- **GDPR + KVKK compliant** — customer rights enforced by DoWaba
-
----
-
-## ✅ Tested Live
-
-This plugin has been live-tested with real OpenCart 4.0.2.3 + PHP 8.2 + MariaDB 11 — actual orders created via Instagram DM and WhatsApp Business conversations. End-to-end Docker test suite runs before every release.
-
----
-
-## 💰 Pricing
-
-**Plugin is 100% free** (MIT License). DoWaba SaaS pricing:
-
-- **Free trial**: 50 messages to get started (with your own AI key)
-- **Starter**: $4.99/mo ($49.99/yr) — 1,000 messages/mo · 1 store
-- **Pro**: $12.49/mo ($124.99/yr) — 5,000 messages/mo · 3 stores
-- **Business / Reseller**: from $99.99/yr per store — white-label, sub-accounts, volume discounts
-
-Prices in USD; customers in Türkiye are billed in ₺. See: https://dowaba.com/pricing
-
----
-
-## 🔌 System Requirements
-
-- OpenCart 4.0.x (separate listing available for OpenCart 3.0.3.x)
-- PHP 8.0+ (8.2 recommended)
-- cURL, JSON, mbstring extensions
-- HTTPS recommended (TLS required for DoWaba connection)
-
----
-
-## 🆘 Support
-
-- 📧 https://dowaba.com/destek (24h response)
-- 💬 GitHub Issues: https://github.com/acr-yazilim/dowaba-plugins/issues
-- 📚 Docs: https://github.com/acr-yazilim/dowaba-plugins/tree/main/opencart
-
----
-
-## 🔄 Version History
-
-- **v0.2.20** (2026-05-29): Stability series — install + API key persistence fixes (OC3+OC4), Authorization header fallback, PHP 7.0+ compatibility, product image/gallery support
-- **v0.2.1** (2026-05-23): OC3 dual support + live order create verified
-- **v0.2.0**: Two-step confirmed order creation flow
-- **v0.1.x**: Initial release, core functions
-
-Full changelog: https://github.com/acr-yazilim/dowaba-plugins/blob/main/opencart/CHANGELOG.md
-
----
-
-## 🌍 Language Support
-
-- **Plugin admin**: 🇬🇧 English + 🇹🇷 Türkçe
-- **AI customer chat**: 30+ languages including English, Turkish, Arabic, German, Spanish, French, Russian
-
----
-
-Built by [DoWaba](https://dowaba.com) — AI-first customer engagement for e-commerce. Open source under MIT License.
+https://dowaba.com/destek
+Source code: https://github.com/acr-yazilim/dowaba-plugins
 ```
 
-### Comments (review notes — sadece OpenCart team görür)
+## Short description (alan varsa, en çok 200 karakter)
 
+```text
+AI assistant for WhatsApp, Instagram, Messenger, Telegram, e-mail and website chat. Answers customers with the live products, prices and stock of your OpenCart store. Free extension.
 ```
-This plugin connects OpenCart stores to DoWaba (https://dowaba.com), an AI-first social commerce platform. The AI handles customer conversations on WhatsApp, Instagram DM, and TikTok, and creates real OpenCart orders directly from those chats.
-
-The plugin exposes 10 REST endpoints that DoWaba's AI calls to fetch product/order data and create customer-confirmed orders.
-
-Security highlights:
-- Bearer token (SHA-256 hashed in DB, plain key never stored)
-- Optional IP whitelist (DoWaba production IPs)
-- Scope guard (write/order-create DISABLED by default; admin must explicitly enable)
-- Mandatory 2-step confirmation flow for orders (preview → customer says "yes" → confirm)
-- Replay protection (preview_id one-shot consumption, 5-min TTL)
-- Audit log (30-day retention, visible in plugin admin)
-- SSRF + SQL injection guards
-
-Tested on OpenCart 4.0.2.3 with PHP 8.2 + MariaDB 11. Real customer orders created via WhatsApp Business and Instagram DM conversations.
-
-Open source (MIT): https://github.com/acr-yazilim/dowaba-plugins
-
-Demo available — I can provide test OpenCart admin credentials + DoWaba demo account if needed for review.
-```
-
-### Pricing
-
-```
-Free
-```
-
-### Demo URL (optional)
-
-```
-https://demo-opencart.dowaba.com
-(Test admin credentials sent to OpenCart review team on request)
-```
-
----
-
-## Listing #2 — OpenCart 3.x
-
-Same as Listing #1 with these changes:
-
-### Extension Name
-
-```
-DoWaba AI for OpenCart 3 — WhatsApp, Instagram & TikTok Chatbot
-```
-
-### Compatibility
-
-```
-☑ 3.0.3.0 → 3.0.3.9 (all OC3 versions)
-```
-
-### Long Description — Add at the top
-
-```markdown
-> 📌 **OpenCart 3.x version.** If you're on OpenCart 4.x, see our [other listing here](LINK_TO_OC4_LISTING).
-```
-
-Rest stays the same.
-
-### Comments
-
-```
-This is the OpenCart 3.x port of our DoWaba AI integration. Same feature set and security model as the OC 4.x version (separate listing).
-
-Schema adaptations for OC 3.x:
-- payment_method/shipping_method as strings (vs OC4 arrays)
-- payment_code/shipping_code as separate fields
-- addOrderHistory() method (vs OC4 addHistory)
-
-Live tested: real orders #1 (150 USD) and #2 (249 USD) created via DoWaba prod → tunnel → local Docker OC 3.0.3.9.
-
-Open source: https://github.com/acr-yazilim/dowaba-plugins
-```
-
----
-
-## 🎯 Why This Description Works
-
-| Hook | Strategy |
-|---|---|
-| **"Turn Your OpenCart Store Into a Social Commerce Machine"** | OpenCart owners' top pain point: traffic. Social commerce is the answer. |
-| **"85% never visit your website"** | Concrete stat, urgency. |
-| **TikTok prominently featured** | Hottest social commerce channel in 2026, Turkey + global. |
-| **Code-block conversation flow** | Shows EXACTLY how it works in 5 lines. |
-| **10 functions listed** | Concrete value. Not vague "AI helps." |
-| **Security section** | OC store owners think about PCI/GDPR. Calms fears. |
-| **"Plugin is 100% free"** | Marketplace algorithm boost + customer trust. |
-| **DoWaba SaaS pricing transparency** | Honest, no surprises. |
-| **Demo URL** | Review team can test directly. |
-| **OC3 + OC4 dual listings** | Maximum search visibility. |

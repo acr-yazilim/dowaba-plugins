@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
+  BU DOSYA PAKETE GİRMEZ. build.sh zip'e src/oc3/install.xml dosyasını koyar; Marketplace'in install.xml + upload/
+  şartını o karşılar. Aşağıdaki açıklama 0.2.22 ve öncesinin ayrı OC4 zip'i içindir.
+
   Dowaba AI Integration — OpenCart 4.x Cloud Marketplace compatibility wrapper.
 
   Bu dosya OpenCart Cloud Marketplace'in submission gereksinimi gereği

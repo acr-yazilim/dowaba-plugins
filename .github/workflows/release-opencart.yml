@@ -43,8 +43,8 @@ jobs:
             # Dowaba AI Integration for OpenCart v${{ steps.version.outputs.version }}
 
             📦 İndir:
-            - **OpenCart 4.x**: `dowaba_ai.ocmod.zip` (sabit ad — installer zip adını `code` olarak kullanır, DEĞİŞTİRME)
-            - **OpenCart 3.x**: `dowaba-opencart-oc3-${{ steps.version.outputs.version }}.ocmod.zip`
+            - **OpenCart 3 ve 4**: `dowaba_ai.ocmod.zip` (dosyanın adını değiştirme: OpenCart eklentiyi bu adla tanır)
+            - Yalnız OpenCart 3 için küçük paket: `dowaba-opencart-oc3-${{ steps.version.outputs.version }}.ocmod.zip`
 
             📚 Kurulum: [README](./opencart/README.md)
             📝 Değişiklikler: [CHANGELOG](./opencart/CHANGELOG.md)

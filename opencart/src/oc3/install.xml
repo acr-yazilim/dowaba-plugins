@@ -1,57 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Dowaba AI Integration — OpenCart 3.x OCMOD modifier.
+  DoWaba AI: OpenCart 3.x kurulum bilgisi.
 
-  Bu dosya OC3 admin menüsüne "Dowaba AI" item'ı ekler ve plugin'i
-  extension marketplace'ten bağımsız standalone modül olarak gösterir.
+  Dosya bilerek hiçbir çekirdek dosyayı değiştirmez. Sol menü bağlantısı 0.2.23'ten beri bir olayla (event)
+  eklenir; bu yüzden kurulumdan sonra "Extensions > Modifications > Refresh" adımı gerekmez.
+  Bkz. admin/model/extension/module/dowaba.php, addMenuLink().
 
-  OCMOD 3.x format: vQmod tarzı XML modifier. OC3 extension installer
-  bunu yükleyince admin menüsüne otomatik ekleme yapar.
-
-  2026-05-29 (v0.2.18) — DEFANSİF FIX:
-  Custom temalar veya 3rd-party extension'lar `column_left.php`'yi
-  modifiye etmiş olabilir (kirtasiyeistoc.com müşterisi raporu).
-  Eski tek-anchor `$data['menus'][] = array(` bulunamayınca eski
-  OCMOD tüm modification'ı abort ediyor + müşteri "menü görünmüyor"
-  diyor.
-
-  Şimdi:
-  1. Daha güvenilir anchor → `$data['menus'] = array();` (init satırı,
-     column_left.php'de KESİN bir kez bulunur, OC 3.0.x tümünde standart)
-  2. <file ... error="skip"> + <operation error="skip"> — anchor
-     bulunamasa bile plugin'in geri kalanı (controller/model/library/
-     API/manifest) sorunsuz kurulsun. Menü shortcut görünmez ama
-     müşteri yine Extensions → Modules → "Dowaba AI" üzerinden
-     yönetebilir → kayıp yok, sadece UX downgrade.
+  Sürümü elle değiştirme: build.sh src/oc4/install.json'daki sürümle eşitler.
 -->
 <modification>
-    <name>Dowaba AI Integration</name>
+    <name>DoWaba AI Chatbot and Live Chat</name>
     <code>dowaba_ai</code>
-    <version>0.2.21</version>
-    <author>ACR Yapay Zeka (Dowaba)</author>
-    <link>https://github.com/rdtvaacar/dowaba-plugins</link>
-
-    <!-- Admin column_left.php menüsüne "Dowaba AI" item ekle.
-         Anchor = render satırı: tüm menüler kurulduktan SONRA, view'a geçmeden ÖNCE çalışan
-         tekil core satır. Her OC3 kurulumunda KESİN var, custom temalarda bile silinmez
-         (fonksiyonun çıktısı). Menü item'ı bu satırdan hemen önce $data['menus']'a eklenir.
-         error="skip" → anchor bulunamazsa modification abort etmesin, sadece bu operation skip
-         olsun (plugin'in geri kalanı — controller/model/library/API — sorunsuz kurulsun). -->
-    <file path="admin/controller/common/column_left.php" error="skip">
-        <operation error="skip">
-            <search><![CDATA[$this->response->setOutput($this->load->view('common/column_left', $data));]]></search>
-            <add position="before"><![CDATA[
-            // Dowaba AI — direct admin menu shortcut (added by OCMOD)
-            if ($this->user->hasPermission('access', 'extension/module/dowaba')) {
-                $data['menus'][] = array(
-                    'id'       => 'dwb-menu-dowaba-ai',
-                    'icon'     => 'fa-robot',
-                    'name'     => 'Dowaba AI',
-                    'href'     => $this->url->link('extension/module/dowaba', 'user_token=' . $this->session->data['user_token'], true),
-                    'children' => array()
-                );
-            }
-            ]]></add>
-        </operation>
-    </file>
+    <version>0.2.23</version>
+    <author>ACR Yapay Zeka (DoWaba)</author>
+    <link>https://dowaba.com</link>
 </modification>

@@ -1,185 +1,114 @@
-# Dowaba AI for OpenCart
+# DoWaba AI for OpenCart
 
-> 🇹🇷 **Türkçe** | [🇬🇧 English below](#english)
+> [English](#english) | Türkçe aşağıda
 
-OpenCart mağazalarını **Dowaba AI**'ya bağlar. Müşteriler WhatsApp / Instagram / Mail / Voice (telefon) kanallarından doğal dilde ürün arar, karşılaştırır, sipariş verir. 7/24 AI asistan, Türkçe + 30+ dil.
-
-[![OpenCart Marketplace](https://img.shields.io/badge/OpenCart_Marketplace-Live-success?logo=opencart)](https://www.opencart.com/index.php?route=marketplace/extension/info&extension_id=48534)
-[![Latest Release](https://img.shields.io/badge/latest-v0.2.22-blue)](https://github.com/acr-yazilim/dowaba-plugins/releases/tag/opencart-v0.2.22)
-[![OpenCart 3.x](https://img.shields.io/badge/OpenCart-3.0.3.x-success)](https://www.opencart.com/)
-[![OpenCart 4.x](https://img.shields.io/badge/OpenCart-4.0.x-success)](https://www.opencart.com/)
+[![OpenCart Marketplace](https://img.shields.io/badge/OpenCart_Marketplace-DoWaba-blue?logo=opencart)](https://www.opencart.com/index.php?route=marketplace/extension/info&extension_id=48534)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-## 📥 Direkt İndir
+DoWaba; WhatsApp, Instagram, Messenger, Telegram, e-posta ve site sohbetinde müşterilere cevap veren yapay zeka
+asistanıdır. Bu eklenti onu OpenCart mağazasına bağlar: asistan mağazanın gerçek ürün, fiyat ve stoğuyla cevap verir.
 
-Mağaza versiyonuna göre:
+## Kurulum
 
-- **OpenCart 4.x:** ⬇️ [dowaba_ai.ocmod.zip](https://github.com/acr-yazilim/dowaba-plugins/releases/download/opencart-v0.2.22/dowaba_ai.ocmod.zip) — ⚠️ **dosya adını DEĞİŞTİRME** (`dowaba_ai.ocmod.zip` olduğu gibi kalsın). OC4 zip ADINI `code` olarak kullanır; rename install'ı bozar.
-- **OpenCart 3.x:** ⬇️ [dowaba-opencart-oc3-0.2.22.ocmod.zip](https://github.com/acr-yazilim/dowaba-plugins/releases/download/opencart-v0.2.22/dowaba-opencart-oc3-0.2.22.ocmod.zip)
+1. [Ücretsiz hesap aç](https://dowaba.com/admin/login?signup=1&src=opencart) ve işletmeni ekle.
+2. `dowaba_ai.ocmod.zip` dosyasını [Marketplace](https://www.opencart.com/index.php?route=marketplace/extension/info&extension_id=48534)
+   ya da [Releases](https://github.com/acr-yazilim/dowaba-plugins/releases) sayfasından indir. Aynı dosya OpenCart 3 ve 4'te
+   çalışır. **Adını değiştirme**: OpenCart 4 eklenti kodunu dosya adından okur.
+3. OpenCart yönetimi → **Extensions → Installer** → dosyayı yükle. OpenCart 4'te aynı sayfadaki listede yeşil artı
+   düğmesine (**Install**) bas.
+4. **Extensions → Extensions → Modules → DoWaba AI** → yeşil artı (**Install**), sonra kalem (**Edit**).
+5. **DoWaba'ya bağlan** düğmesine bas. DoWaba formu doldurulmuş olarak açılır; işletmeni seç, **Bağla ve İçe Aktar**'a bas.
 
-> OpenCart Marketplace üzerinden de kurabilirsin (otomatik update için tercih edilir): [📦 Marketplace](https://www.opencart.com/index.php?route=marketplace/extension/info&extension_id=48534)
-> Tüm sürümler: [GitHub Releases](https://github.com/acr-yazilim/dowaba-plugins/releases)
+Bağlandıktan sonra bir kanal bağla (ör. WhatsApp) ve kendine deneme mesajı gönder.
 
-📦 **[Install from OpenCart Marketplace →](https://www.opencart.com/index.php?route=marketplace/extension/info&extension_id=48534)**
+### Sorun olursa
 
----
-
-## 🎯 Ne yapar?
-
-```
-Müşteri WhatsApp'tan: "iPhone 15 var mı?"
-   ↓
-Dowaba AI → OpenCart'tan stok+fiyat çeker → "Evet, 64.999 TL stokta ✅"
-   ↓
-Müşteri: "Sipariş etmek istiyorum"
-   ↓
-AI özet gösterir → "Onaylıyor musun?" → Müşteri "Evet"
-   ↓
-✅ Sipariş #12345 oluştu, ödeme link'i gönderildi
-```
-
-## ✨ Özellikler
-
-| Function | Ne yapar? |
+| Belirti | Çözüm |
 |---|---|
-| 🔍 `product_search` | Ad/SKU ile ürün ara |
-| 📦 `product_detail` | Tam ürün bilgisi |
-| ⚖️ `product_compare` | 2-3 ürünü yan yana karşılaştır |
-| 📊 `stock_check` | Hızlı stok kontrolü |
-| 🗂️ `category_list` | Kategori ağacı |
-| 📋 `order_status` | Sipariş takibi (email match) |
-| 👤 `customer_lookup` | Müşteri profili (KVKK uyumlu) |
-| 🛒 `cart_recover` | Sepet hatırlatma link'i |
-| ✅ `order_preview` | Sipariş özeti (müşteri onayı öncesi) |
-| ✅ `order_confirm` | Sipariş oluştur (onaylı, replay korumalı) |
+| Bağlantı kurulmuyor | Eklenti ekranında **Bağlantıyı denetle** düğmesine bas; engeli ve çözümünü yazar. |
+| DoWaba "zaten bağlı" diyor | **Mevcut bağlantıyı değiştir** kutusunu işaretle. |
+| Bütün istekler 403 "IP not whitelisted" | **Ayarlar → İzinli IP adresleri** kutusunu boşalt. DoWaba 06.10.2026'da adres değiştirdi. |
+| OpenCart 4 "extension already installed" diyor | Aşağıdaki yükseltme adımlarını uygula. |
 
-## 🚀 Kurulum (5 dakika)
+### Yükseltme
 
-### 1. Plugin yükle
+- **OpenCart 3:** yeni zip'i yükle. Ayarlar ve anahtar kalır.
+- **OpenCart 4:** kurucu var olan dosyanın üzerine yazmaz. Önce **Extensions → Modules → DoWaba AI → Uninstall**, sonra
+  **Installer** sayfasında **Uninstall** ve **Delete**. Ardından yeni zip'i kur ve modülü yeniden **Install** et. Ayarlar ve
+  anahtar veritabanında kaldığı için DoWaba'da bir şey yapman gerekmez.
 
-[Releases](https://github.com/acr-yazilim/dowaba-plugins/releases) sayfasından **OpenCart sürümüne uygun** zip'i indir:
+## Fonksiyonlar
 
-- **OpenCart 4.x**: `dowaba-opencart-oc4-X.Y.Z.ocmod.zip`
-- **OpenCart 3.x**: `dowaba-opencart-oc3-X.Y.Z.ocmod.zip`
-
-OpenCart admin → **Extensions → Installer** → upload.
-
-### 2. Modülü aktive et
-
-Admin → **Extensions → Modules → Dowaba AI** → **Install** → **Edit**.
-
-### 3. Setup wizard
-
-5 adımlı wizard'ı tamamla:
-1. **API Key Üret** — `opc_xxxxx...` (kopyala, bir kez gösterilir)
-2. **Manifest URL** — kopyala (`https://mağazan.com/index.php?route=extension/dowaba_ai/manifest`)
-3. **IP Whitelist** (opsiyonel) — `178.105.68.170, 49.13.120.112` (Dowaba prod IP)
-4. **Scope toggle** — `read` (varsayılan açık), `write` (sipariş için açacaksan)
-5. **Bağlantı testi** — yeşil tik ✅
-
-### 4. Dowaba paneline bağla
-
-[dowaba.com](https://dowaba.com) → Siteler → [siten] → **Entegrasyonlar → Bundle Import**:
-- Manifest URL yapıştır
-- API Key yapıştır
-- **İçe Aktar** → 10 function otomatik aktif
-
-### 5. Test
-
-WhatsApp Business hattından müşteri olarak yazın: **"iPhone modelleriniz neler?"** — AI mağazandan canlı çekip cevap vermeli.
-
-## 🛡️ Güvenlik
-
-| Katman | Detay |
+| Fonksiyon | Ne yapar |
 |---|---|
-| **Bearer auth** | `Authorization: Bearer opc_xxxxx` (sha256 hash karşılaştırma, plain DB'de YOK) |
-| **IP whitelist** | Opsiyonel, virgüllü liste — Dowaba'nın 2 prod IP'si önerilir |
-| **Scope guard** | `read` default ON, `write` default OFF — sipariş oluşturma için bilinçli açılır |
-| **Order preview** | Sipariş yaratmadan önce müşteri özet onayı zorunlu (one-shot consume, replay korumalı) |
-| **Audit log** | Her gelen API isteği `dowaba_audit` tablosuna kayıt, 30 gün retention |
-| **SSRF + injection guard** | Dowaba HttpHandler URL whitelist + parameter escape |
+| `opc_product_search` | Ad, anahtar kelime ya da ürün koduyla arar |
+| `opc_product_detail` | Fiyat, stok, açıklama, özellikler, görseller |
+| `opc_product_compare` | 2-3 ürünü karşılaştırır |
+| `opc_stock_check` | Ürün numarası, SKU ya da model ile stok |
+| `opc_category_list` | Kategoriler |
+| `opc_order_status` | Sipariş numarası + siparişin e-postası ile durum |
+| `opc_customer_lookup` | Yazan kişinin adı ve son 5 siparişi. Yalnız WhatsApp'ta, kanıtlanmış numarayla |
+| `opc_cart_recover` | Mağazanın giriş sayfası (kayıtlı müşteri sakladığı sepeti orada görür) |
+| `opc_order_preview` | Sipariş özeti: ürünler, kargo, vergi, toplam. Mağazaya yazmaz |
+| `opc_order_confirm` | Özet onaylanınca kapıda ödemeli misafir siparişi oluşturur. Tutar değiştiyse sipariş açmaz, yeni özet verir |
 
-## 📊 OpenCart sürüm uyumluluğu
+Son iki fonksiyon mağaza sahibi **Ayarlar → DoWaba sipariş oluşturabilir** iznini açana kadar 403 döner.
 
-| Versiyon | OpenCart 3.x | OpenCart 4.x | PHP |
-|---|---|---|---|
-| v0.1.x | ❌ | ✅ | 8.0+ |
-| **v0.2.x (current)** | **✅** | **✅** | **8.0+** |
+## Güvenlik
 
-**Test edildiği ortamlar:**
-- OpenCart 3.0.3.9 + PHP 8.2 + MariaDB 11
-- OpenCart 4.0.2.3 + PHP 8.2 + MariaDB 11
+- Anahtar `Authorization: Bearer opc_...` ve `X-Dowaba-Key` başlıklarında gelir, adreste gitmez; mağazada yalnız sha256 özeti durur.
+- Müşteri bilgisi istek adresinde gitmez (POST gövdesi). Yanıtlar önbelleğe alınmaz.
+- Bağlama adresinde anahtar `#` bölümündedir; tarayıcı o bölümü sunucuya göndermez.
+- Sipariş iki adımlıdır. Özet 5 dakika geçerlidir ve yalnız bir sipariş açar; fiyat ve stok onayda yeniden denetlenir.
+- İstekler mağazadaki `dowaba_audit` tablosuna yazılır (varsayılan 30 gün). Anahtarsız isteklerden dakikada en çok 30 satır yazılır.
 
-## 🐳 Geliştirme
+## Denenen sürümler
+
+OpenCart 4.1.0.4, 4.0.2.3, 3.0.5.1 (PHP 8.3) ve 3.0.3.9 (PHP 7.4), MariaDB 11.
+
+## Geliştirme
 
 ```bash
-# Lokal Docker (her iki OC sürümü paralel)
-cd docker/
-docker compose up -d
-
-# OC4: http://localhost:8080
-# OC3: http://localhost:8081
-# Mailpit: http://localhost:8025
-
-# Build (dual paket)
-bash build.sh
-# → dist/dowaba-opencart-oc3-X.Y.Z.ocmod.zip
-# → dist/dowaba-opencart-oc4-X.Y.Z.ocmod.zip
-
-# E2E test
-bash test/e2e.sh
+bash test/run.sh            # mağaza gerektirmeyen hızlı denetimler
+bash test/e2e.sh            # dört sürümü sırayla açar, zip'i kurar, bütün akışı dener ve kapatır
+bash docker/setup.sh 8080   # elle denemek için bir mağaza açar (portlar 8080-8083)
+bash build.sh               # dist/ altına zip üretir
+bash docker/setup.sh down   # açık mağazayı ve verisini siler
 ```
 
-## 📚 Dokümantasyon
+- `src/oc3/`: OpenCart 3 dosyaları. `src/oc4/`: OpenCart 4 dosyaları. Sürüm numarası yalnız `src/oc4/install.json` içindedir.
+- [CHANGELOG](./CHANGELOG.md) · [Marketplace metni](./marketing/MARKETPLACE_LISTING_EN.md) ·
+  [Gizlilik](./marketing/PRIVACY.md)
 
-- 📋 [CHANGELOG](./CHANGELOG.md) — Versiyon geçmişi
-- 🏪 [Marketplace Listing](./marketing/MARKETPLACE_LISTING.md) — Resmi pazar yeri başvurusu için
-- 📸 [Screenshots rehberi](./marketing/SCREENSHOTS.md) — Görsel hazırlama
-- 🔒 [Privacy Policy](./marketing/PRIVACY.md) — KVKK + GDPR uyumluluk
-
-## 🆘 Destek
-
-- 📧 [dowaba.com/destek](https://dowaba.com/destek)
-- 💬 [GitHub Issues](https://github.com/acr-yazilim/dowaba-plugins/issues)
-- 📖 [Dowaba dokümantasyonu](https://dowaba.com/docs)
-
-## 📜 Lisans
-
-[MIT](./LICENSE) — Aydın Acar (Dowaba) © 2026
+Destek: [dowaba.com/destek](https://dowaba.com/destek) · [GitHub Issues](https://github.com/acr-yazilim/dowaba-plugins/issues) · Lisans: [MIT](./LICENSE)
 
 ---
 
 <a name="english"></a>
 
-## 🇬🇧 English
+## English
 
-**Dowaba AI for OpenCart** connects your OpenCart store to Dowaba AI. Customers chat with an AI assistant via WhatsApp / Instagram DM / Email / Voice (phone) — searches products, compares, and places orders in natural language. 24/7 multilingual (TR + 30 languages).
+DoWaba is an AI assistant that answers your customers on WhatsApp, Instagram, Messenger, Telegram, e-mail and your website
+chat. This extension connects it to OpenCart, so it answers with the real products, prices and stock of your store.
 
-### Features
+### Setup
 
-10 AI functions: product search/detail/compare, stock check, category list, order status, customer lookup, cart recovery, **2-step confirmed order create** (preview → customer "yes" → confirm).
+1. [Create a free account](https://dowaba.com/admin/login?signup=1&src=opencart) and add your business.
+2. Download `dowaba_ai.ocmod.zip` from the [Marketplace](https://www.opencart.com/index.php?route=marketplace/extension/info&extension_id=48534)
+   or [Releases](https://github.com/acr-yazilim/dowaba-plugins/releases). The same file works on OpenCart 3 and 4. **Do not rename it**:
+   OpenCart 4 takes the extension code from the file name.
+3. OpenCart admin → **Extensions → Installer** → upload the file. On OpenCart 4 press the green plus button
+   (**Install**) in the list on the same page.
+4. **Extensions → Extensions → Modules → DoWaba AI** → green plus (**Install**), then the pencil (**Edit**).
+5. Press **Connect to DoWaba**. DoWaba opens with the form filled in; choose your business and press **Connect & Import**.
 
-### Quick install
+### If something does not work
 
-1. Download zip from [Releases](https://github.com/acr-yazilim/dowaba-plugins/releases) (OC3 or OC4)
-2. Admin → **Extensions → Installer** → upload
-3. **Modules → Dowaba AI → Install → Edit** → complete 5-step wizard
-4. Copy **Manifest URL** + **API Key**
-5. [dowaba.com](https://dowaba.com) panel → **Bundle Import** → paste both → done
+| Problem | Fix |
+|---|---|
+| The connection fails | Press **Check connection** on the extension screen. It tells you what blocks the connection. |
+| DoWaba says the store is already connected | Tick **Replace existing connection**. |
+| Every request returns 403 "IP not whitelisted" | Empty **Settings → Allowed IP addresses**. DoWaba changed its addresses on 6 October 2026. |
+| OpenCart 4 says the extension is already installed | Uninstall the module, then uninstall and delete it on the Installer page, then install the new file. Your settings and key are kept. |
 
-### Security
-
-Bearer token (sha256 hashed), optional IP whitelist, scope guard (read/write toggles), one-shot order preview cache (5 min TTL, replay-protected), audit log (30-day retention), SSRF guard.
-
-### Compatibility
-
-| Version | OC 3.0.3.x | OC 4.0.x | PHP |
-|---|---|---|---|
-| **v0.2.x** | ✅ | ✅ | 8.0+ |
-
-### Support
-
-- 📧 [dowaba.com/destek](https://dowaba.com/destek)
-- 💬 [GitHub Issues](https://github.com/acr-yazilim/dowaba-plugins/issues)
-
-[MIT License](./LICENSE).
+Tested with OpenCart 4.1.0.4, 4.0.2.3, 3.0.5.1 (PHP 8.3) and 3.0.3.9 (PHP 7.4).

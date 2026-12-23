@@ -1,91 +1,109 @@
 <?php
 /**
- * Dowaba AI — Bearer Auth + IP whitelist (OpenCart 3.x, global namespace).
- * OC4 namespace'li versiyonun port'u.
+ * DoWaba isteğini doğrular: eklenti açık mı, anahtar doğru mu, istek izinli adresten mi geldi.
+ *
+ * Mağazada anahtarın kendisi değil sha256 özeti durur. Sonuçtaki `log` alanı isteğin kayda yazılıp yazılmayacağını
+ * söyler: kapalı ya da kaldırılmış eklenti hiçbir şey yazmaz.
+ *
+ * NOT: OC3 ve OC4 kopyaları sınıf adı dışında birebir aynıdır (test/run.sh denetler).
  */
 final class DowabaAuth {
 
-    public static function verify($registry) {
-        $config  = $registry->get('config');
-        $request = $registry->get('request');
+    const LAST_USED = 'module_dowaba_ai_api_key_last_used';
 
-        $clientIp = self::clientIp($request);
+    /** @return array ['success' => bool, 'status' => HTTP kodu, 'error' => string, 'client_ip' => string, 'log' => bool] */
+    public static function verify($registry) {
+        $config = $registry->get('config');
+        $request = $registry->get('request');
+        // X-Forwarded-For gibi başlıklar taklit edilebilir; yalnız bağlantının gerçek adresi kullanılır.
+        $ip = (string) ($request->server['REMOTE_ADDR'] ?? '');
 
         if (!$config->get('module_dowaba_ai_status')) {
-            return self::fail(503, 'Dowaba AI module is disabled', $clientIp);
+            return self::result(503, 'Dowaba AI module is disabled', $ip, false);
         }
-
-        $authHeader = self::authHeader($request);
-        if ($authHeader === '' || !preg_match('/^Bearer\s+(\S+)$/i', $authHeader, $m)) {
-            return self::fail(401, 'Bearer token required', $clientIp);
+        // Kaldırılan modülün dosyaları ve anahtarı yerinde kalabilir; mağaza sahibi kaldırdıysa API kapalıdır.
+        $installed = $registry->get('db')->query("SELECT `code` FROM `" . DB_PREFIX . "extension` WHERE `type` = 'module' AND `code` = 'dowaba' LIMIT 1");
+        if (!$installed->num_rows) {
+            return self::result(503, 'Dowaba AI module is not installed', $ip, false);
         }
-        $providedKey = $m[1];
-
-        if (!preg_match('/^opc_[a-f0-9]{32,128}$/i', $providedKey)) {
-            return self::fail(401, 'Invalid bearer token', $clientIp);
-        }
-
-        $storedHash = (string)$config->get('module_dowaba_ai_api_key_hash');
+        $storedHash = (string) $config->get('module_dowaba_ai_api_key_hash');
         if ($storedHash === '') {
-            return self::fail(503, 'API key not yet generated', $clientIp);
-        }
-        if (!hash_equals($storedHash, hash('sha256', $providedKey))) {
-            return self::fail(401, 'Invalid bearer token', $clientIp);
+            return self::result(503, 'API key not yet generated', $ip, false);
         }
 
-        $ipWhitelist = trim((string)$config->get('module_dowaba_ai_ip_whitelist'));
-        if ($ipWhitelist !== '') {
-            $allowed = array_filter(array_map('trim', explode(',', $ipWhitelist)));
-            if (!in_array($clientIp, $allowed, true)) {
-                return self::fail(403, 'IP not whitelisted', $clientIp);
-            }
+        $key = self::providedKey($request);
+        if ($key === '') {
+            return self::result(401, 'Bearer token required', $ip);
+        }
+        if (!preg_match('/^opc_[a-f0-9]{32,128}$/i', $key) || !hash_equals($storedHash, hash('sha256', $key))) {
+            return self::result(401, 'Invalid bearer token', $ip);
         }
 
-        // last_used_at update — best-effort silent
-        try {
-            $db = $registry->get('db');
-            $db->query("UPDATE `" . DB_PREFIX . "setting` SET `value` = '" . $db->escape(date('Y-m-d H:i:s')) . "' WHERE `code` = 'module_dowaba_ai' AND `key` = 'module_dowaba_ai_api_key_last_used'");
-        } catch (\Throwable $e) {}
+        $allowed = trim((string) $config->get('module_dowaba_ai_ip_whitelist'));
+        if ($allowed !== '' && !self::ipInList($ip, $allowed)) {
+            return self::result(403, 'IP not whitelisted', $ip);
+        }
 
-        return array('success' => true, 'status' => 200, 'error' => null, 'client_ip' => $clientIp);
+        self::rememberUse($registry);
+
+        return self::result(200, '', $ip);
     }
 
-    private static function fail($status, $error, $clientIp) {
-        return array('success' => false, 'status' => $status, 'error' => $error, 'client_ip' => $clientIp);
+    private static function result(int $status, string $error, string $ip, bool $log = true) {
+        return ['success' => $status === 200, 'status' => $status, 'error' => $error, 'client_ip' => $ip, 'log' => $log];
     }
 
-    private static function authHeader($request) {
+    /**
+     * DoWaba anahtarı iki başlıkta gönderir. Bazı sunucular Authorization başlığını PHP'ye geçirmez; X-Dowaba-Key
+     * her sunucuda gelir.
+     */
+    private static function providedKey($request) {
         $server = $request->server;
-        $candidates = array(
-            isset($server['HTTP_AUTHORIZATION']) ? $server['HTTP_AUTHORIZATION'] : '',
-            isset($server['REDIRECT_HTTP_AUTHORIZATION']) ? $server['REDIRECT_HTTP_AUTHORIZATION'] : '',
-        );
-        foreach ($candidates as $h) {
-            if ($h !== '') return (string)$h;
+        $headers = function_exists('getallheaders') ? array_change_key_case((array) getallheaders(), CASE_LOWER) : [];
+
+        foreach ([$server['HTTP_AUTHORIZATION'] ?? '', $server['REDIRECT_HTTP_AUTHORIZATION'] ?? '', $headers['authorization'] ?? ''] as $value) {
+            if (is_string($value) && preg_match('/^Bearer\s+(\S+)$/i', trim($value), $match)) return $match[1];
         }
-        if (function_exists('getallheaders')) {
-            $headers = getallheaders();
-            foreach (array('Authorization', 'authorization') as $key) {
-                if (!empty($headers[$key])) return (string)$headers[$key];
-            }
+        foreach ([$server['HTTP_X_DOWABA_KEY'] ?? '', $headers['x-dowaba-key'] ?? ''] as $value) {
+            if (is_string($value) && trim($value) !== '') return trim($value);
         }
 
-        // 2026-05-29 (v0.2.19): Authorization header strip fallback — query param.
-        // Apache/LiteSpeed/FastCGI ortamlarinda HTTP_AUTHORIZATION PHP'ye gecmez
-        // (kok .htaccess'te `RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]`
-        // yoksa) — gercek-dunya shared hosting'de cok yaygin. Dowaba HttpHandler v0.2.19
-        // manifest'inden token'i query'e de gonderir; header bulunamazsa buradan okunur.
-        // GUVENLIK: opc_ format check + sha256 hash_equals verify()'da query token'a da
-        // aynen uygulanir. 'Bearer ' ile wrap edilir → verify() regex'i degismeden calisir.
-        $get = $request->get;
-        foreach (array('token', 'api_key') as $qk) {
-            if (!empty($get[$qk])) return 'Bearer ' . (string) $get[$qk];
-        }
+        // YALNIZ ESKİ BAĞLANTI: 0.2.19 - 0.2.22 manifesti anahtarı adresteki `token` alanında gönderir. O sürümle bağlanan
+        // mağaza bağlantısını yenileyene kadar çalışsın diye okunur. Yeni manifest anahtarı adrese hiç yazmaz.
+        $token = $request->get['token'] ?? '';
 
-        return '';
+        return is_string($token) ? trim($token) : '';
     }
 
-    private static function clientIp($request) {
-        return isset($request->server['REMOTE_ADDR']) ? (string)$request->server['REMOTE_ADDR'] : '0.0.0.0';
+    /** IPv6 aynı adresi birçok biçimde yazar (2a01:4f8::2, 2A01:04F8:0:0::2); ikili biçim karşılaştırılır. */
+    private static function ipInList(string $ip, string $list) {
+        $address = self::packedIp($ip);
+        if ($address === '') return false;
+
+        foreach (explode(',', $list) as $entry) {
+            if (self::packedIp(trim($entry)) === $address) return true;
+        }
+        return false;
+    }
+
+    private static function packedIp(string $ip) {
+        if (!filter_var($ip, FILTER_VALIDATE_IP)) return '';  // inet_pton geçersiz adreste uyarı üretir
+
+        $packed = (string) inet_pton($ip);
+        // ::ffff:1.2.3.4, IPv6 dinleyen sunucunun 1.2.3.4 için yazdığı biçimdir.
+        return strlen($packed) === 16 && strpos($packed, "\0\0\0\0\0\0\0\0\0\0\xff\xff") === 0 ? substr($packed, 12) : $packed;
+    }
+
+    /** Ekrandaki "son istek" zamanı. Her istekte yazmamak için en çok dakikada bir güncellenir. */
+    private static function rememberUse($registry) {
+        try {
+            $last = strtotime((string) $registry->get('config')->get(self::LAST_USED));
+            if ($last && abs(time() - $last) < 60) return;
+
+            $db = $registry->get('db');
+            $db->query("UPDATE `" . DB_PREFIX . "setting` SET `value` = '" . $db->escape(date('Y-m-d H:i:s')) . "' WHERE `code` = 'module_dowaba_ai' AND `key` = '" . self::LAST_USED . "'");
+        } catch (\Throwable $e) {
+            // Yalnız bilgi amaçlıdır; yazılamazsa istek yine yanıtlanır.
+        }
     }
 }

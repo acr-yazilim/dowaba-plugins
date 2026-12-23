@@ -2,111 +2,111 @@
 namespace Opencart\System\Library\Extension\DowabaAi;
 
 /**
- * Dowaba AI — Order Preview Cache.
+ * Müşterinin onayını bekleyen sipariş özetleri.
  *
- * AI sipariş oluşturma akışı (confirmation flow):
+ *   open        özet müşteriye gösterildi, onay bekleniyor (5 dakika)
+ *   processing  onay geldi, sipariş oluşturuluyor
+ *   done        sipariş oluştu; kişisel bilgi silinir, yalnız sipariş numarası ve tutar 1 gün kalır
  *
- *   1. AI çağırır:   POST /api/orders/preview { items, customer }
- *      → backend total hesaplar, cache'e koyar, preview_id döner
+ * claim() özeti tek UPDATE ile alır. Aynı anda gelen iki onaydan yalnız birinde etkilenen satır 1 olur; öteki sipariş
+ * açamaz. OpenCart önbelleği böyle bir garanti vermediği için özet veritabanında durur.
  *
- *   2. AI müşteriye gösterir: "Siparişin: 65.048 TL. Onaylıyor musun?"
- *
- *   3. Müşteri "Evet" der → AI çağırır:
- *      POST /api/orders/confirm { preview_id, confirmed: true }
- *      → cache consume edilir (one-shot), gerçek order yaratılır
- *
- * TTL: 300 saniye (5 dakika). Müşteri 5 dk içinde onaylamazsa preview ölür,
- * AI yeni preview üretmek zorunda kalır (item fiyatları değişmiş olabilir).
- *
- * One-shot consume: confirm sonrası preview_id silinir → replay attack korunur.
- * Race condition koruması: cache backend `getAndDelete` atomik değil ama
- * file cache + flock pattern veya Redis SETNX/DEL ile elde edilebilir.
- * OpenCart cache adapter native atomik consume sağlamadığı için bizim
- * implementation get → null check → delete sırasıyla "best-effort" atomik.
- * Real race olasılığı düşük (preview_id 192 bit entropy + 300sn pencere).
+ * NOT: OC3 ve OC4 kopyaları sınıf adı dışında birebir aynıdır (test/run.sh denetler).
  */
 final class OrderPreview {
 
-    public const TTL_SECONDS = 300;
-    public const CACHE_PREFIX = 'dwb_preview_';
+    const TTL_SECONDS = 300;
+    const DONE_TTL_SECONDS = 86400;
 
-    /**
-     * Yeni preview_id üret. Format: prv_ + 24 char hex (= 96 bit entropy).
-     * Çarpışma ihtimali yok (300sn pencerede 2^96 namespace).
-     */
-    public static function generateId(): string {
-        return 'prv_' . bin2hex(random_bytes(12));
+    public static function createTable($registry) {
+        $registry->get('db')->query("
+            CREATE TABLE IF NOT EXISTS " . self::table() . " (
+                `preview_id` CHAR(28) NOT NULL,
+                `payload`    MEDIUMTEXT NOT NULL,
+                `state`      VARCHAR(12) NOT NULL DEFAULT 'open',
+                `expires_at` DATETIME NOT NULL,
+                PRIMARY KEY (`preview_id`),
+                INDEX `idx_expires_at` (`expires_at`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        ");
+    }
+
+    /** Özeti saklar ve preview_id döner. */
+    public static function store($registry, array $payload) {
+        self::purgeExpired($registry);
+        $id = 'prv_' . bin2hex(random_bytes(12));
+        self::query($registry, "INSERT INTO " . self::table() . " (`preview_id`, `payload`, `state`, `expires_at`) VALUES ('" . $id . "', '" . self::encode($registry, $payload) . "', 'open', " . self::after(self::TTL_SECONDS) . ")");
+
+        return $id;
+    }
+
+    /** Özeti bu istek için alır. Süresi dolmuşsa, yoksa ya da başka bir istek aldıysa null. */
+    public static function claim($registry, string $id) {
+        // Süre uzatılır: 4:59'da gelen onayın satırı sipariş oluşurken temizlenirse aynı onay ikinci siparişi açabilirdi.
+        self::query($registry, "UPDATE " . self::table() . " SET `state` = 'processing', `expires_at` = " . self::after(self::TTL_SECONDS) . "
+            WHERE `preview_id` = '" . $registry->get('db')->escape($id) . "' AND `state` = 'open' AND `expires_at` > UTC_TIMESTAMP()");
+        if ((int) $registry->get('db')->countAffected() !== 1) return null;
+
+        $row = self::find($registry, $id);
+        return $row ? $row['payload'] : null;
     }
 
     /**
-     * Preview payload'unu cache'e koy. TTL 300sn.
+     * Sipariş oluştu: müşteri bilgisi silinir, tekrar gelen onaya verilecek yanıt kalır.
      *
-     * @param \Opencart\System\Engine\Registry $registry
-     * @param string $previewId  Mutlaka generateId() ile üretilmiş olmalı
-     * @param array  $payload    {items, customer, subtotal, shipping, total, currency, ...}
+     * Sipariş kaydıyla aynı veritabanı işleminde çağrılır. Bu yüzden query() kullanılmaz: tablo oluşturmak MySQL'de açık
+     * işlemi kendiliğinden kapatır ve hata olursa sipariş geri alınamaz.
      */
-    public static function store($registry, string $previewId, array $payload): void {
-        $cache = $registry->get('cache');
-        $key = self::CACHE_PREFIX . $previewId;
+    public static function finish($registry, string $id, array $result) {
+        $registry->get('db')->query("UPDATE " . self::table() . " SET `state` = 'done', `payload` = '" . self::encode($registry, $result) . "', `expires_at` = " . self::after(self::DONE_TTL_SECONDS) . " WHERE `preview_id` = '" . $registry->get('db')->escape($id) . "'");
+    }
 
-        // payload'a metadata ekle
-        $payload['_preview_id'] = $previewId;
-        $payload['_stored_at']  = time();
-        $payload['_expires_at'] = time() + self::TTL_SECONDS;
+    public static function discard($registry, string $id) {
+        self::query($registry, "DELETE FROM " . self::table() . " WHERE `preview_id` = '" . $registry->get('db')->escape($id) . "'");
+    }
 
-        $cache->set($key, $payload, self::TTL_SECONDS);
+    /** @return array|null ['state' => string, 'payload' => array] */
+    public static function find($registry, string $id) {
+        $row = self::query($registry, "SELECT `state`, `payload` FROM " . self::table() . " WHERE `preview_id` = '" . $registry->get('db')->escape($id) . "' AND `expires_at` > UTC_TIMESTAMP()")->row;
+
+        return $row ? ['state' => $row['state'], 'payload' => (array) json_decode($row['payload'], true)] : null;
+    }
+
+    public static function purgeExpired($registry) {
+        self::query($registry, "DELETE FROM " . self::table() . " WHERE `expires_at` < UTC_TIMESTAMP()");
+    }
+
+    public static function isValidId(string $id) {
+        return preg_match('/^prv_[a-f0-9]{24}$/', $id) === 1;
+    }
+
+    private static function table() {
+        return '`' . DB_PREFIX . 'dowaba_preview`';
+    }
+
+    /** UTC: mağazanın saat dilimi ya da yaz saati değişince süre kaymaz. */
+    private static function after(int $seconds) {
+        return 'DATE_ADD(UTC_TIMESTAMP(), INTERVAL ' . $seconds . ' SECOND)';
+    }
+
+    /** Düz ASCII JSON: OpenCart 3 bağlantısı emoji gibi 4 baytlık karakterleri kabul etmez. */
+    private static function encode($registry, array $payload) {
+        $json = json_encode($payload);
+        if ($json === false) throw new \RuntimeException('Preview could not be encoded: ' . json_last_error_msg());
+
+        return $registry->get('db')->escape($json);
     }
 
     /**
-     * Preview'ı cache'den oku (peek). Cache'ten silmez.
-     * Genelde sadece debug için kullanılır. Confirm akışı consume() kullanmalı.
-     *
-     * @return array|null Cache miss veya expired ise null
+     * Eski sürümün üstüne yüklenen eklentide install() yeniden çalışmaz ve tablo olmayabilir. Sorgu hata verirse tablo
+     * oluşturulur ve sorgu bir kez daha denenir; sorun başkaysa ikinci hata yukarı çıkar.
      */
-    public static function peek($registry, string $previewId): ?array {
-        $cache = $registry->get('cache');
-        $key = self::CACHE_PREFIX . $previewId;
-        $value = $cache->get($key);
-
-        // v0.1.1 KRİTİK FIX: OpenCart File cache `get()` cache miss'te `[]` (boş array)
-        // döndürür, `null` değil! (system/library/cache/file.php line 38: return [])
-        // Bizim payload'da `_preview_id` zorunlu — bu yokken payload yarım demek.
-        // Replay protection için bu check ŞART; yoksa consume() sonsuza dek aynı
-        // boş array'i döndürür ve aynı preview_id ile birden fazla order yaratılır.
-        if (!is_array($value) || empty($value) || !isset($value['_preview_id'])) {
-            return null;
+    private static function query($registry, string $sql) {
+        try {
+            return $registry->get('db')->query($sql);
+        } catch (\Throwable $e) {
+            self::createTable($registry);
+            return $registry->get('db')->query($sql);
         }
-
-        // Manuel expire check (cache backend'i TTL'i ignore ederse — file cache OC bug history)
-        if (isset($value['_expires_at']) && time() > (int) $value['_expires_at']) {
-            $cache->delete($key);
-            return null;
-        }
-
-        return $value;
-    }
-
-    /**
-     * Preview'ı oku VE sil (one-shot consume).
-     *
-     * @return array|null Cache miss / expired / already-consumed ise null
-     */
-    public static function consume($registry, string $previewId): ?array {
-        $payload = self::peek($registry, $previewId);
-
-        if ($payload === null) return null;
-
-        // Sil — replay attack koruması
-        $cache = $registry->get('cache');
-        $cache->delete(self::CACHE_PREFIX . $previewId);
-
-        return $payload;
-    }
-
-    /**
-     * preview_id format validation. Saldırgan keyfi key inject edemesin.
-     */
-    public static function isValidId(string $id): bool {
-        return (bool) preg_match('/^prv_[a-f0-9]{24}$/', $id);
     }
 }

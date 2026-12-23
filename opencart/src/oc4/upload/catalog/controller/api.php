@@ -7,28 +7,34 @@ use Opencart\System\Library\Extension\DowabaAi\Auth;
 use Opencart\System\Library\Extension\DowabaAi\ScopeGuard;
 use Opencart\System\Library\Extension\DowabaAi\AuditLogger;
 use Opencart\System\Library\Extension\DowabaAi\OrderPreview;
+use Opencart\System\Library\Extension\DowabaAi\Phone;
 
 /**
- * Dowaba AI — Catalog REST API Controller
+ * DoWaba'nın mağazada çağırdığı fonksiyonlar (manifest_functions.php'deki 10 tanım).
  *
- * Manifest'te tanımlı 10 function'ın endpoint implementasyonu.
- *
- * Routing convention (OC4):
- *   /index.php?route=extension/dowaba_ai/api.<method>
- *   Örn: ?route=extension/dowaba_ai/api.products&q=iphone&limit=10
- *
- * Auth flow (her method başında self::guard($scope) çağrılır):
- *   1. Auth::verify        — module aktif + bearer token + IP whitelist + last_used update
- *   2. ScopeGuard::check   — read/write toggle
- *   3. AuditLogger::write  — respond() içinde, başarı/başarısızlık tüm istekleri loglar
- *
- * Faz 3'te orderPreview/orderConfirm doldurulacak (şu an 501 stub).
+ * Her fonksiyon önce guard() çağırır: anahtar ve adres (Auth), sonra okuma ya da yazma izni (ScopeGuard).
+ * Her yanıt respond() ile çıkar; istek kaydını da o yazar.
  */
 class Api extends \Opencart\System\Engine\Controller {
 
+    /** İstekteki `action` => bu sınıftaki metot. Listede olmayan hiçbir şey çağrılamaz. */
+    private const ACTIONS = [
+        'products'        => 'products',
+        'product'         => 'product',
+        'compare'         => 'compare',
+        'stock'           => 'stock',
+        'categories'      => 'categories',
+        'order'           => 'order',
+        'customer_lookup' => 'customerLookup',
+        'cart_recover'    => 'cartRecover',
+        'order_preview'   => 'orderPreview',
+        'order_confirm'   => 'orderConfirm',
+    ];
+
     private float $startTime;
     private string $currentSlug = '';
-    private string $clientIp = '0.0.0.0';
+    private string $clientIp = '';
+    private bool $writeLog = false;  // guard() karar verir: kapalı eklenti kayda yazmaz
 
     public function __construct($registry) {
         parent::__construct($registry);
@@ -36,52 +42,48 @@ class Api extends \Opencart\System\Engine\Controller {
     }
 
     /**
-     * Default route handler — query string'deki `action` parametresine göre dispatch.
-     *
-     * OC4'ün dot/pipe notation'ı bazı HTTP client'larda URL-encode oluyor (Dowaba
-     * HttpHandler `.` veya `|` karakterini `%2E` / `%7C` yapıyor) → route resolve
-     * fail oluyor. Bunun yerine query param ile dispatch en sağlam çözüm.
-     *
-     * URL: ?route=extension/dowaba_ai/api&action=products&q=iphone&limit=3
+     * Dışarıdan çağrılabilen tek metot. Hangi fonksiyonun istendiği adresteki `action` alanından okunur:
+     *   ?route=extension/dowaba_ai/api&action=products&q=iphone&limit=3
      */
     public function index(): void {
-        $action = (string) ($this->request->get['action'] ?? '');
+        // OpenCart PHP uyarısını yanıtın içine basabilir (dosya yolu ve SQL metni görünür), 4.0 sürümü isteği yarıda bitirir.
+        // Bu istekte uyarı yalnız mağazanın günlüğüne yazılır.
+        set_error_handler(function ($code, $message, $file, $line) {
+            if ((error_reporting() & $code) && $this->config->get('config_error_log')) {
+                $this->log->write('DoWaba AI: ' . $message . ' in ' . $file . ' on line ' . $line);
+            }
+            return true;
+        });
 
-        // Whitelisted dispatcher — saldırgan arbitrary method çağıramasın
-        $allowed = [
-            'products'         => 'products',
-            'product'          => 'product',
-            'compare'          => 'compare',
-            'stock'            => 'stock',
-            'categories'       => 'categories',
-            'order'            => 'order',
-            'customer_lookup'  => 'customerLookup',
-            'cart_recover'     => 'cartRecover',
-            'order_preview'    => 'orderPreview',
-            'order_confirm'    => 'orderConfirm',
-        ];
+        try {
+            $action = $this->text($this->request->get, 'action');
 
-        if (!isset($allowed[$action])) {
+            if (isset(self::ACTIONS[$action])) {
+                $this->{self::ACTIONS[$action]}();
+                return;
+            }
+
             $this->currentSlug = 'unknown';
-            $this->respond(400, [
-                'error' => 'Invalid or missing action parameter',
-                'valid_actions' => array_keys($allowed),
-            ]);
-            return;
+            if ($this->guard('read')) {
+                $this->respond(400, ['error' => 'Invalid or missing action parameter', 'valid_actions' => array_keys(self::ACTIONS)]);
+            }
+        } catch (\Throwable $e) {
+            // Ayrıntı yalnız mağazanın hata günlüğüne yazılır: ileti SQL metni ya da dosya yolu taşıyabilir.
+            $this->log->write('DoWaba AI: ' . $this->currentSlug . ' failed: ' . $e->getMessage() . ' in ' . $e->getFile() . ' on line ' . $e->getLine());
+            $this->respond(500, ['error' => 'internal_error', 'note' => 'The store could not answer. Apologize and say that the store will help. Do not guess the answer.']);
+        } finally {
+            restore_error_handler();
         }
-
-        $method = $allowed[$action];
-        $this->$method();
     }
 
     // ============================================================ READ functions
 
-    public function products(): void {
+    private function products(): void {
         $this->currentSlug = 'opc_product_search';
         if (!$this->guard('read')) return;
 
-        $query = trim((string) ($this->request->get['q'] ?? ''));
-        $limit = max(1, min(50, (int) ($this->request->get['limit'] ?? 10)));
+        $query = $this->text($this->request->get, 'q');
+        $limit = max(1, min(50, (int) ($this->text($this->request->get, 'limit') ?: 10)));
 
         if ($query === '') {
             $this->respond(400, ['error' => 'q parameter required']);
@@ -90,9 +92,11 @@ class Api extends \Opencart\System\Engine\Controller {
 
         $this->load->model('catalog/product');
 
-        // OC4 getProducts filter format
+        // Arama sözünü OpenCart 3 filter_name, OpenCart 4 filter_search adıyla okur. OpenCart tanımadığı
+        // adı sessizce atlar ve ilk N ürünü döner; bu yüzden ikisi birlikte gönderilir.
         $filterData = [
             'filter_name'  => $query,
+            'filter_search' => $query,
             'sort'         => 'p.sort_order',
             'order'        => 'ASC',
             'start'        => 0,
@@ -108,11 +112,11 @@ class Api extends \Opencart\System\Engine\Controller {
         $this->respond(200, ['data' => $data, 'count' => count($data), 'query' => $query]);
     }
 
-    public function product(): void {
+    private function product(): void {
         $this->currentSlug = 'opc_product_detail';
         if (!$this->guard('read')) return;
 
-        $productId = (int) ($this->request->get['id'] ?? 0);
+        $productId = (int) $this->text($this->request->get, 'id');
         if ($productId <= 0) {
             $this->respond(400, ['error' => 'id parameter required']);
             return;
@@ -126,9 +130,7 @@ class Api extends \Opencart\System\Engine\Controller {
             return;
         }
 
-        $attributes = method_exists($this->model_catalog_product, 'getAttributes')
-            ? $this->model_catalog_product->getAttributes($productId)
-            : [];
+        $attributes = $this->model_catalog_product->getAttributes($productId);
 
         // Galeri (ek ürün görselleri) — oc_product_image tablosu
         $gallery = [];
@@ -186,13 +188,13 @@ class Api extends \Opencart\System\Engine\Controller {
         ]);
     }
 
-    public function compare(): void {
+    private function compare(): void {
         $this->currentSlug = 'opc_product_compare';
         if (!$this->guard('read')) return;
 
         $idsRaw = $this->request->get['ids'] ?? '';
         $ids = is_array($idsRaw) ? $idsRaw : explode(',', (string) $idsRaw);
-        $ids = array_map('intval', $ids);
+        $ids = array_map('intval', array_filter($ids, 'is_scalar'));
         $ids = array_filter($ids, fn($id) => $id > 0);
         $ids = array_values(array_unique($ids));
 
@@ -209,9 +211,7 @@ class Api extends \Opencart\System\Engine\Controller {
         foreach ($ids as $pid) {
             $p = $this->model_catalog_product->getProduct($pid);
             if (!$p) continue;
-            $attrs = method_exists($this->model_catalog_product, 'getAttributes')
-                ? $this->model_catalog_product->getAttributes($pid) : [];
-            $shapedAttrs = $this->shapeAttributes($attrs);
+            $shapedAttrs = $this->shapeAttributes($this->model_catalog_product->getAttributes($pid));
 
             $products[] = array_merge(
                 $this->shapeProduct($p),
@@ -253,12 +253,12 @@ class Api extends \Opencart\System\Engine\Controller {
         ]);
     }
 
-    public function stock(): void {
+    private function stock(): void {
         $this->currentSlug = 'opc_stock_check';
         if (!$this->guard('read')) return;
 
-        $productId = (int) ($this->request->get['product_id'] ?? 0);
-        $sku = trim((string) ($this->request->get['sku'] ?? ''));
+        $productId = (int) $this->text($this->request->get, 'product_id');
+        $sku = $this->text($this->request->get, 'sku');
 
         if ($productId <= 0 && $sku === '') {
             $this->respond(400, ['error' => 'product_id or sku required']);
@@ -270,10 +270,9 @@ class Api extends \Opencart\System\Engine\Controller {
 
         if ($productId > 0) {
             $product = $this->model_catalog_product->getProduct($productId);
-        } elseif ($sku !== '') {
-            // OC4: filter by sku
-            $filtered = $this->model_catalog_product->getProducts(['filter_sku' => $sku, 'start' => 0, 'limit' => 1]);
-            $product = $filtered[0] ?? null;
+        } else {
+            $productId = $this->findProductIdByCode($sku);
+            $product = $productId ? $this->model_catalog_product->getProduct($productId) : null;
         }
 
         if (!$product) {
@@ -285,8 +284,8 @@ class Api extends \Opencart\System\Engine\Controller {
         $this->respond(200, [
             'data' => [
                 'product_id' => (int) $product['product_id'],
-                'name'       => $product['name']  ?? '',
-                'sku'        => $product['sku']   ?? '',
+                'name'       => html_entity_decode((string) ($product['name'] ?? ''), ENT_QUOTES, 'UTF-8'),
+                'sku'        => $this->productSku($product),
                 'stock'      => $stock,
                 'in_stock'   => $stock > 0,
                 'eta_days'   => $stock > 0 ? 0 : null,
@@ -294,11 +293,11 @@ class Api extends \Opencart\System\Engine\Controller {
         ]);
     }
 
-    public function categories(): void {
+    private function categories(): void {
         $this->currentSlug = 'opc_category_list';
         if (!$this->guard('read')) return;
 
-        $parentId = max(0, (int) ($this->request->get['parent_id'] ?? 0));
+        $parentId = max(0, (int) $this->text($this->request->get, 'parent_id'));
 
         $this->load->model('catalog/category');
         $rows = $this->model_catalog_category->getCategories($parentId);
@@ -315,22 +314,26 @@ class Api extends \Opencart\System\Engine\Controller {
         $this->respond(200, ['data' => $data, 'count' => count($data), 'parent_id' => $parentId]);
     }
 
-    public function order(): void {
+    private function order(): void {
         $this->currentSlug = 'opc_order_status';
         if (!$this->guard('read')) return;
 
-        $orderId = (int) ($this->request->get['id'] ?? 0);
-        $email = strtolower(trim((string) ($this->request->get['email'] ?? '')));
+        $orderId = (int) $this->input('id');
+        // OpenCart siparişteki adresi &amp; gibi kodlarla saklar; iki taraf da çözülüp karşılaştırılır.
+        $email = $this->plainEmail($this->input('email'));
 
         if ($orderId <= 0 || $email === '') {
             $this->respond(400, ['error' => 'id and email required']);
             return;
         }
 
-        $this->load->model('checkout/order');
-        $order = $this->model_checkout_order->getOrder($orderId);
+        $order = null;
+        if ($this->isRealEmail($email)) {
+            $this->load->model('checkout/order');
+            $order = $this->model_checkout_order->getOrder($orderId);
+        }
 
-        if (!$order || strtolower((string) ($order['email'] ?? '')) !== $email) {
+        if (!$order || $this->plainEmail((string) ($order['email'] ?? '')) !== $email) {
             // Generic 404 — IDOR koruması: doğru order_id + yanlış email değil "yok" der
             $this->respond(404, ['error' => 'order not found']);
             return;
@@ -341,7 +344,8 @@ class Api extends \Opencart\System\Engine\Controller {
             'data' => [
                 'order_id'       => (int) $order['order_id'],
                 'status'         => $statusName,
-                'total'          => (float) ($order['total'] ?? 0),
+                // Veritabanındaki tutar mağazanın ana para birimindedir; müşteri kendi para birimindeki tutarı görür.
+                'total'          => round((float) ($order['total'] ?? 0) * ((float) ($order['currency_value'] ?? 1) ?: 1), 2),
                 'currency'       => $order['currency_code'] ?? '',
                 'created_at'     => $order['date_added']    ?? null,
                 'modified_at'    => $order['date_modified'] ?? null,
@@ -351,79 +355,71 @@ class Api extends \Opencart\System\Engine\Controller {
         ]);
     }
 
-    public function customerLookup(): void {
+    /**
+     * Şu anda yazan kişinin adı ve son 5 siparişi.
+     *
+     * Kimlik yalnız kanıtlanmış WhatsApp numarasıdır (verifiedPhone). Sohbette YAZILAN telefon ya da e-posta kimlik
+     * değildir: başkasının numarasını yazan biri o kişinin bilgisini almamalıdır. Telefon ve e-posta yanıtta da dönmez.
+     */
+    private function customerLookup(): void {
         $this->currentSlug = 'opc_customer_lookup';
         if (!$this->guard('read')) return;
 
-        $phone = trim((string) ($this->request->get['phone'] ?? ''));
-        $email = strtolower(trim((string) ($this->request->get['email'] ?? '')));
-
-        if ($phone === '' && $email === '') {
-            $this->respond(400, ['error' => 'phone or email required']);
+        $phone = $this->verifiedPhone();
+        if ($phone === '') {
+            $this->respond(403, [
+                'error' => 'identity_not_verified',
+                'note'  => 'Customer data is available only on WhatsApp, where the phone number is proven. A typed phone number or e-mail is not proof. For an order, ask for the order number and the e-mail of the order and use opc_order_status.',
+            ]);
             return;
         }
 
-        $this->load->model('account/customer');
-
-        $customer = null;
-        if ($email !== '') {
-            $customer = $this->model_account_customer->getCustomerByEmail($email);
+        $customers = $this->customersWithPhone($phone);
+        if (!$customers) {
+            $this->respond(404, ['error' => 'customer not found', 'note' => 'No customer has this WhatsApp number. Continue as with a new customer.']);
+            return;
         }
-        // Phone-only lookup OC4 default'ta yok — telephone column üzerinden manuel
-        if (!$customer && $phone !== '') {
-            $normPhone = preg_replace('/\D+/', '', $phone);
-            $rows = $this->db->query("SELECT * FROM `" . DB_PREFIX . "customer` WHERE REPLACE(REPLACE(REPLACE(telephone, ' ', ''), '-', ''), '+', '') = '" . $this->db->escape($normPhone) . "' LIMIT 1");
-            $customer = $rows->row ?? null;
-        }
-
-        if (!$customer) {
-            $this->respond(404, ['error' => 'customer not found']);
+        if (count($customers) > 1) {
+            // Aynı numara birden çok kayıtta: hangisinin yazdığı bilinmez, kimse seçilmez.
+            $this->respond(409, ['error' => 'several customers have this number', 'note' => 'Do not guess. For an order, ask for the order number and the e-mail of the order and use opc_order_status.']);
             return;
         }
 
-        // Son 5 sipariş
-        $orders = $this->db->query("SELECT order_id, total, currency_code, date_added FROM `" . DB_PREFIX . "order` WHERE customer_id = " . (int) $customer['customer_id'] . " ORDER BY order_id DESC LIMIT 5")->rows;
+        $customer = $customers[0];
+        $orders = $this->db->query("SELECT order_id, total, currency_code, currency_value, date_added FROM `" . DB_PREFIX . "order` WHERE customer_id = " . (int) $customer['customer_id'] . " ORDER BY order_id DESC LIMIT 5")->rows;
 
         $this->respond(200, [
             'data' => [
-                'customer_id' => (int) $customer['customer_id'],
-                'name'        => trim(($customer['firstname'] ?? '') . ' ' . ($customer['lastname'] ?? '')),
-                'email'       => $customer['email'] ?? '',
-                'phone'       => $customer['telephone'] ?? '',
-                'created_at'  => $customer['date_added'] ?? null,
-                'recent_orders' => array_map(fn($o) => [
-                    'order_id' => (int) $o['order_id'],
-                    'total'    => (float) $o['total'],
-                    'currency' => $o['currency_code'] ?? '',
-                    'date'     => $o['date_added'] ?? null,
-                ], $orders),
+                'customer_id'   => (int) $customer['customer_id'],
+                'name'          => trim($customer['firstname'] . ' ' . $customer['lastname']),
+                'created_at'    => $customer['date_added'],
+                'recent_orders' => array_map(function ($order) {
+                    return [
+                        'order_id' => (int) $order['order_id'],
+                        'total'    => round((float) $order['total'] * ((float) $order['currency_value'] ?: 1), 2),
+                        'currency' => $order['currency_code'] ?? '',
+                        'date'     => $order['date_added'] ?? null,
+                    ];
+                }, $orders),
             ],
         ]);
     }
 
-    public function cartRecover(): void {
+    private function cartRecover(): void {
         $this->currentSlug = 'opc_cart_recover';
         if (!$this->guard('read')) return;
 
-        $body = $this->readJsonBody();
-        $email = strtolower(trim((string) ($body['email'] ?? '')));
-        $customerId = (int) ($body['customer_id'] ?? 0);
-
-        if ($email === '' && $customerId <= 0) {
+        if ($this->input('email') === '' && (int) $this->input('customer_id') <= 0) {
             $this->respond(400, ['error' => 'email or customer_id required']);
             return;
         }
 
-        // Re-engagement link: storefront login URL + (gelecekte) HMAC signed token ile auto-login
-        $base = rtrim($this->config->get('config_url'), '/');
-        $token = bin2hex(random_bytes(16));
-        $link = $base . '/index.php?route=account/login&recover=' . $token;
-
+        // OpenCart kayıtlı müşterinin sepetini saklar ve giriş yapınca geri getirir. Bağlantı müşteriyi içeri ALMAZ:
+        // e-postayı ve parolayı müşteri kendisi yazar.
         $this->respond(200, [
             'data' => [
-                'recover_link' => $link,
-                'expires_in'   => 86400,
-                'note'         => 'Token Faz 2\'de DB\'ye kaydedilip auto-login için bind edilecek',
+                'recover_link' => rtrim((string) $this->config->get('config_url'), '/') . '/index.php?route=account/login',
+                'note'         => 'This is the sign-in page of the store. After signing in, a registered customer sees the saved cart. The link does not sign the customer in.',
             ],
         ]);
     }
@@ -431,23 +427,17 @@ class Api extends \Opencart\System\Engine\Controller {
     // ============================================================ WRITE functions
 
     /**
-     * Sipariş önizleme (DB'ye yazmaz). Müşteri onayı öncesi AI tarafından çağrılır.
-     * Akış:
-     *   1. items[] doğrula — her product_id var + stokta + en az qty
-     *   2. customer minimum doğrulama (phone veya email zorunlu)
-     *   3. Total hesapla (subtotal + shipping)
-     *   4. preview_id üret, OrderPreview cache'e koy (TTL 300sn)
-     *   5. Yanıt: müşteriye gösterilecek özet
+     * Sipariş özeti. Mağazaya sipariş yazmaz; müşterinin onayı için hesaplanır ve 5 dakika saklanır.
      */
-    public function orderPreview(): void {
+    private function orderPreview(): void {
         $this->currentSlug = 'opc_order_preview';
         if (!$this->guard('write')) return;
 
         $body = $this->readJsonBody();
         $items = is_array($body['items'] ?? null) ? $body['items'] : [];
-        $customer = is_array($body['customer'] ?? null) ? $body['customer'] : [];
+        $given = is_array($body['customer'] ?? null) ? $body['customer'] : [];
 
-        if (empty($items)) {
+        if (!$items) {
             $this->respond(400, ['error' => 'items array is required and cannot be empty']);
             return;
         }
@@ -456,308 +446,455 @@ class Api extends \Opencart\System\Engine\Controller {
             return;
         }
 
-        // Customer minimum validation — KVKK: en az phone veya email
-        $phone = trim((string) ($customer['phone'] ?? ''));
-        $email = strtolower(trim((string) ($customer['email'] ?? '')));
-        if ($phone === '' && $email === '') {
+        $customer = [];
+        foreach (['phone', 'email', 'name', 'address', 'city'] as $field) {
+            $customer[$field] = $this->text($given, $field);
+        }
+        $customer['email'] = strtolower($customer['email']);
+        if ($customer['phone'] === '' && $customer['email'] === '') {
             $this->respond(400, ['error' => 'customer.phone or customer.email is required']);
             return;
         }
+        if ($customer['email'] !== '' && !$this->isRealEmail($customer['email'])) {
+            $this->respond(400, ['error' => 'customer.email is not a valid e-mail address', 'note' => 'Ask the customer for the correct e-mail. If the customer has none, send only the phone number and leave customer.email out.']);
+            return;
+        }
 
-        // Items expand + stock check + price calculation
-        $this->load->model('catalog/product');
-        $resolvedItems = [];
-        $subtotal = 0.0;
-        $stockIssues = [];
+        $quote = $this->quote($items);
+        if (isset($quote['problem'])) {
+            $this->respond($quote['problem']['status'], $quote['problem']['body']);
+            return;
+        }
 
-        foreach ($items as $idx => $item) {
-            $productId = (int) ($item['product_id'] ?? 0);
-            $qty = max(1, (int) ($item['quantity'] ?? 1));
+        $this->respond(200, [
+            'preview_id' => $this->storePreview($quote, $customer),
+            'expires_at' => date('c', time() + OrderPreview::TTL_SECONDS),
+            'expires_in_seconds' => OrderPreview::TTL_SECONDS,
+            'summary'    => ['items' => $quote['summary']['items'], 'customer' => $customer] + $quote['summary'],
+            'note'       => 'Show this summary to the customer and ask for confirmation. Call opc_order_confirm with this preview_id and confirmed:true only after the customer clearly says yes.'
+                . ($quote['shipping_known'] ? '' : ' The shipping cost is not included: tell the customer that the store will confirm it.'),
+        ]);
+    }
 
-            if ($productId <= 0) {
-                $this->respond(400, ['error' => 'items[' . $idx . '].product_id required']);
+    /**
+     * Müşteri onayladı: siparişi oluşturur.
+     *
+     * Fiyat, stok ve toplam yeniden hesaplanır; müşterinin gördüğü tutar değiştiyse sipariş açılmaz, yeni özet verilir.
+     * Aynı onay ikinci kez gelirse (ör. DoWaba ilk yanıtı alamadıysa) ikinci sipariş açılmaz, ilk siparişin bilgisi döner.
+     */
+    private function orderConfirm(): void {
+        $this->currentSlug = 'opc_order_confirm';
+        if (!$this->guard('write')) return;
+
+        $body = $this->readJsonBody();
+        $previewId = $this->text($body, 'preview_id');
+
+        if (!OrderPreview::isValidId($previewId)) {
+            $this->respond(400, ['error' => 'invalid preview_id format']);
+            return;
+        }
+        if (!filter_var($this->text($body, 'confirmed'), FILTER_VALIDATE_BOOLEAN)) {
+            $this->respond(400, ['error' => 'confirmed must be true: call opc_order_confirm only after the customer clearly confirmed the summary']);
+            return;
+        }
+
+        $preview = OrderPreview::claim($this->registry, $previewId);
+        if ($preview === null) {
+            $this->repeatedConfirm($previewId);
+            return;
+        }
+
+        // DoWaba beklemeyi bıraksa da sipariş yarım kalmaz: mağazanın e-posta sunucusu yavaş olabilir.
+        ignore_user_abort(true);
+        if (function_exists('set_time_limit')) set_time_limit(120);
+
+        $inTransaction = false;
+        try {
+            $quote = $this->quote($preview['items']);
+            if (isset($quote['problem'])) {
+                OrderPreview::discard($this->registry, $previewId);
+                $this->respond($quote['problem']['status'], ['error' => $quote['problem']['body']['error'], 'order_created' => false] + $quote['problem']['body']);
+                return;
+            }
+            if ($this->priceKey($quote) !== $preview['price_key']) {
+                OrderPreview::discard($this->registry, $previewId);
+                $this->respond(409, [
+                    'error'      => 'total_changed',
+                    'note'       => 'No order yet. Tell the customer the new total and ask again. Then call opc_order_confirm with this new preview_id.',
+                    'preview_id' => $this->storePreview($quote, $preview['customer']),
+                    'new_total'  => $quote['summary']['total'],
+                    'shipping'   => $quote['summary']['shipping_cost'],
+                    'currency'   => $quote['summary']['currency'],
+                    'items'      => $quote['summary']['items'],
+                    'expires_in_seconds' => OrderPreview::TTL_SECONDS,
+                ]);
                 return;
             }
 
+            // Kısa veritabanı işlemi: sipariş kaydı ve "bu onay kullanıldı" işareti birlikte yazılır.
+            // Durum adımı e-posta gönderdiği için işlemin DIŞINDADIR.
+            $this->db->query('START TRANSACTION');
+            $inTransaction = true;
+            $orderId = $this->createOrder($quote, $preview['customer'], $previewId);
+            $result = [
+                'order_id'       => $orderId,
+                'status'         => 'pending',
+                'payment_method' => $quote['summary']['payment_method'],
+                'payment_url'    => null,  // çevrimiçi ödeme bağlantısı yok: sipariş kapıda ödemelidir
+                'total'          => $quote['summary']['total'],
+                'currency'       => $quote['summary']['currency'],
+            ];
+            OrderPreview::finish($this->registry, $previewId, $result);
+            $this->db->query('COMMIT');
+        } catch (\Throwable $e) {
+            if ($inTransaction) $this->db->query('ROLLBACK');
+            OrderPreview::discard($this->registry, $previewId);
+
+            $this->log->write('DoWaba AI: order could not be created: ' . $e->getMessage() . ' in ' . $e->getFile() . ' on line ' . $e->getLine());
+            $this->respond(500, [
+                'error' => 'order creation failed',
+                'note'  => 'No order was created. Apologize and tell the customer that the store will contact them.',
+            ]);
+            return;
+        }
+
+        $this->activateOrder($orderId, $preview['customer']['email'] !== '');
+        $this->respondOrder($result);
+    }
+
+    /** Aynı onay yeniden geldi ya da özetin süresi doldu. */
+    private function repeatedConfirm(string $previewId) {
+        $preview = OrderPreview::find($this->registry, $previewId);
+
+        if ($preview && $preview['state'] === 'done') {
+            $this->respondOrder($preview['payload'] + ['already_created' => true]);
+        } elseif ($preview && $preview['state'] === 'processing') {
+            $this->respond(409, [
+                'error' => 'order_in_progress',
+                'note'  => 'The order is being created. Call opc_order_confirm again with the same preview_id in a few seconds. Do not make a new preview.',
+            ]);
+        } else {
+            $this->respond(410, [
+                'error' => 'preview_id expired or unknown',
+                'note'  => 'Call opc_order_preview again and ask the customer to confirm the new summary.',
+            ]);
+        }
+    }
+
+    private function respondOrder(array $order) {
+        $this->respond(200, [
+            'data' => $order,
+            'note' => 'Tell the customer the order number and that payment is on delivery. There is no online payment link.',
+        ]);
+    }
+
+    /**
+     * Siparişi mağazanın o andaki fiyatı, stoğu, kargo ayarı ve vergi kurallarıyla hesaplar. Özet ve onay aynı hesabı
+     * kullanır. Fiyatlar OpenCart'ın kuralıyla yazılır: satır ve ara toplam vergisiz, vergiler ayrı satır.
+     *
+     * @return array ['problem' => ['status' => HTTP kodu, 'body' => yanıt]]
+     *               ya da ['summary' => müşteriye gösterilen, 'order' => sipariş kaydına yazılan, 'shipping_known' => bool]
+     */
+    private function quote(array $items) {
+        $problem = function (int $status, array $body) {
+            return ['problem' => ['status' => $status, 'body' => $body]];
+        };
+
+        // Aynı ürün iki satırda yazılmış olabilir; stok ve asgari miktar toplam adede göre denetlenir.
+        $quantities = [];
+        foreach (array_values($items) as $index => $item) {
+            $item = is_array($item) ? $item : [];
+            $productId = (int) $this->text($item, 'product_id');
+            $quantity = max(1, (int) $this->text($item, 'quantity'));
+
+            if ($productId <= 0) return $problem(400, ['error' => 'items[' . $index . '].product_id required']);
+            if ($quantity > 1000000) return $problem(400, ['error' => 'items[' . $index . '].quantity is too large']);
+
+            $quantities[$productId] = ($quantities[$productId] ?? 0) + $quantity;
+        }
+
+        $this->load->model('catalog/product');
+        $summaryItems = [];  // müşteriye gösterilen (vitrindeki fiyatla aynı)
+        $orderItems = [];    // sipariş kaydına yazılan (vergisiz fiyat + vergi)
+        $taxes = [];         // tax_rate_id => ['title' => ..., 'value' => ...]
+        $subtotal = 0.0;
+        $needsShipping = false;
+        $stockIssues = [];
+
+        foreach ($quantities as $productId => $qty) {
             $product = $this->model_catalog_product->getProduct($productId);
-            if (!$product) {
-                $this->respond(404, ['error' => 'product not found', 'product_id' => $productId]);
-                return;
+            if (!$product) return $problem(404, ['error' => 'product not found', 'product_id' => $productId]);
+
+            $name = html_entity_decode((string) ($product['name'] ?? ''), ENT_QUOTES, 'UTF-8');
+
+            // Beden, renk gibi zorunlu seçenek bu API ile gönderilemez; seçeneksiz sipariş yanlış sipariştir.
+            $required = $this->requiredOptions($productId);
+            if ($required) {
+                return $problem(422, [
+                    'error'            => 'product has options the customer must choose',
+                    'product_id'       => $productId,
+                    'required_options' => $required,
+                    'url'              => $this->productUrl($productId),
+                    'note'             => 'Do not create this order. Send the product link so the customer can choose the options and order in the store.',
+                ]);
+            }
+
+            $minimum = max(1, (int) ($product['minimum'] ?? 1));
+            if ($qty < $minimum) {
+                return $problem(422, ['error' => 'quantity is below the minimum for this product', 'product_id' => $productId, 'minimum' => $minimum]);
             }
 
             $stock = (int) ($product['quantity'] ?? 0);
             if ($stock < $qty) {
                 $stockIssues[] = [
                     'product_id'      => $productId,
-                    'name'            => $product['name'] ?? '',
+                    'name'            => $name,
                     'requested_qty'   => $qty,
                     'available_stock' => $stock,
                 ];
             }
 
-            $unitPrice = $this->effectivePrice($product);
-            $lineTotal = $unitPrice * $qty;
-            $subtotal += $lineTotal;
+            $netPrice = $this->effectivePrice($product);
+            $taxClassId = (int) ($product['tax_class_id'] ?? 0);
+            $subtotal += $netPrice * $qty;
+            $needsShipping = $needsShipping || $this->requiresShipping($product);
+            $this->addTaxes($taxes, $netPrice, $taxClassId, $qty);
 
-            $resolvedItems[] = [
+            $shownPrice = $this->displayPrice($netPrice, $product);
+            $summaryItems[] = [
                 'product_id' => $productId,
-                'name'       => $product['name'] ?? '',
-                'sku'        => $product['sku']  ?? '',
+                'name'       => $name,
+                'sku'        => $this->productSku($product),
                 'quantity'   => $qty,
-                'unit_price' => $unitPrice,
-                'line_total' => $lineTotal,
+                'unit_price' => $shownPrice,
+                'line_total' => round($shownPrice * $qty, 2),
                 'stock'      => $stock,
+            ];
+            $orderItems[] = [
+                'product_id' => $productId,
+                'name'       => (string) ($product['name'] ?? ''),  // OpenCart gibi: veritabanındaki kodlanmış haliyle
+                'model'      => (string) ($product['model'] ?? ''),
+                'quantity'   => $qty,
+                'price'      => $netPrice,
+                'tax'        => $this->tax->getTax($netPrice, $taxClassId),
             ];
         }
 
-        // Stok yetersizliği — preview yine de oluştur ama uyar
-        // (AI müşteriye "üzgünüz 2 adet yerine 1 adet var, devam edelim mi?" diye sorabilir)
-        if (!empty($stockIssues)) {
-            $this->respond(409, [
-                'error'             => 'insufficient stock',
-                'stock_issues'      => $stockIssues,
-                'note'              => 'AI'.chr(39).'ya: müşteriye stok yetersizliğini bildir, mevcut adetlerle yeniden preview oluşturmasını teklif et',
+        if ($stockIssues) {
+            return $problem(409, [
+                'error'        => 'insufficient stock',
+                'stock_issues' => $stockIssues,
+                'note'         => 'Tell the customer how many are available and offer a new summary with that quantity.',
             ]);
-            return;
         }
 
-        // Shipping: basit flat rate (v0.1)
-        // v0.2'de OpenCart shipping module'lerini kullanarak gerçek hesaplama yapılacak
-        $shippingCost = $subtotal >= 1000 ? 0.0 : 49.0;
+        $shipping = $this->shippingQuote($subtotal, $needsShipping);
+        $this->addTaxes($taxes, $shipping['cost'], $shipping['tax_class_id'], 1);
 
-        $total = $subtotal + $shippingCost;
+        // "Order Totals → Taxes" kapalıysa mağazanın kendi ödeme sayfası da vergi eklemez.
+        if (!$this->config->get('total_tax_status')) {
+            $taxes = [];
+        }
 
-        // Currency
-        $currency = $this->config->get('config_currency') ?: 'TRY';
+        $totals = [['code' => 'sub_total', 'title' => $this->say('Sub-Total', 'Ara Toplam'), 'value' => $subtotal]];
+        if ($needsShipping) {
+            $totals[] = ['code' => 'shipping', 'title' => $shipping['title'], 'value' => $shipping['cost']];
+        }
+        foreach ($taxes as $tax) {
+            $totals[] = ['code' => 'tax', 'title' => $tax['title'], 'value' => $tax['value']];
+        }
+        $total = array_sum(array_column($totals, 'value'));
+        $totals[] = ['code' => 'total', 'title' => $this->say('Total', 'Toplam'), 'value' => $total];
 
-        // Cache'e koy
-        $previewId = OrderPreview::generateId();
-
-        $payload = [
-            'items'         => $resolvedItems,
-            'customer'      => [
-                'phone'   => $phone,
-                'email'   => $email,
-                'name'    => trim((string) ($customer['name']    ?? '')),
-                'address' => trim((string) ($customer['address'] ?? '')),
-                'city'    => trim((string) ($customer['city']    ?? '')),
+        return [
+            'summary' => [
+                'items'           => $summaryItems,
+                'totals'          => array_map(function ($line) {
+                    return ['title' => $line['title'], 'value' => round($line['value'], 2)];
+                }, $totals),
+                'subtotal'        => round($subtotal, 2),
+                'shipping_cost'   => round($shipping['cost'], 2),
+                'shipping_method' => $shipping['title'],
+                'total'           => round($total, 2),
+                'currency'        => $this->config->get('config_currency') ?: 'TRY',
+                'payment_method'  => $this->say('Cash On Delivery', 'Kapıda Ödeme'),
             ],
-            'subtotal'      => round($subtotal, 2),
-            'shipping_cost' => $shippingCost,
-            'total'         => round($total, 2),
-            'currency'      => $currency,
+            'order' => [
+                'items'         => $orderItems,
+                'totals'        => $totals,
+                'total'         => $total,
+                'shipping_code' => $shipping['code'],
+            ],
+            'shipping_known' => $shipping['known'],
         ];
+    }
 
-        OrderPreview::store($this->registry, $previewId, $payload);
-
-        $this->respond(200, [
-            'preview_id' => $previewId,
-            'expires_at' => date('c', time() + OrderPreview::TTL_SECONDS),
-            'expires_in_seconds' => OrderPreview::TTL_SECONDS,
-            'summary'    => $payload,
-            'note'       => 'AI\'ya: bu özeti müşteriye göster, "Onaylıyor musun?" diye sor. Müşteri "Evet" derse opc_order_confirm({preview_id, confirmed:true}) çağır.',
+    private function storePreview(array $quote, array $customer) {
+        return OrderPreview::store($this->registry, [
+            'items' => array_map(function ($item) {
+                return ['product_id' => $item['product_id'], 'quantity' => $item['quantity']];
+            }, $quote['summary']['items']),
+            'customer'  => $customer,
+            'price_key' => $this->priceKey($quote),
         ]);
     }
 
-    /**
-     * Müşteri onayı sonrası gerçek siparişi oluştur.
-     * preview_id one-shot consume edilir (replay korunur).
-     */
-    public function orderConfirm(): void {
-        $this->currentSlug = 'opc_order_confirm';
-        if (!$this->guard('write')) return;
+    /** Müşterinin onayladığı tutarların özeti: birim fiyatlar, kargo, vergiler, toplam ve para birimi. */
+    private function priceKey(array $quote) {
+        $values = array_merge(array_column($quote['summary']['items'], 'unit_price'), array_column($quote['summary']['totals'], 'value'));
 
-        $body = $this->readJsonBody();
-        $previewId = trim((string) ($body['preview_id'] ?? ''));
-        $confirmed = filter_var($body['confirmed'] ?? false, FILTER_VALIDATE_BOOLEAN);
-
-        // preview_id format check (saldırgan keyfi key inject edemesin)
-        if (!OrderPreview::isValidId($previewId)) {
-            $this->respond(400, ['error' => 'invalid preview_id format']);
-            return;
-        }
-
-        if (!$confirmed) {
-            $this->respond(400, ['error' => 'confirmed must be true — order_confirm SADECE müşteri açıkça onayladıktan sonra çağrılmalı']);
-            return;
-        }
-
-        // One-shot consume — cache'den oku ve sil
-        $preview = OrderPreview::consume($this->registry, $previewId);
-        if ($preview === null) {
-            $this->respond(410, [
-                'error' => 'preview_id expired or already consumed',
-                'note'  => 'AI\'ya: müşteriye yeniden onay almak için yeni opc_order_preview çağır.',
-            ]);
-            return;
-        }
-
-        // v0.1.1 fix: OpenCart order create transaction'a sarıldı.
-        // addOrder + addHistory ardışık çağrılır; biri fail olursa rollback ile yarısı kalmasın.
-        $this->db->query('START TRANSACTION');
-        try {
-            $orderId = $this->createOrderFromPreview($preview);
-            $this->db->query('COMMIT');
-        } catch (\Throwable $e) {
-            // Rollback + audit log için error mesajını payload'da göster
-            try { $this->db->query('ROLLBACK'); } catch (\Throwable $ignore) {}
-
-            $this->respond(500, [
-                'error'  => 'order creation failed',
-                'detail' => $e->getMessage(),
-                'note'   => 'AI\'ya: müşteriye teknik bir hata oluştu, manuel olarak siparişi tekrar deneyecek. Sipariş veritabanına yazılmadı (rollback).',
-            ]);
-            return;
-        }
-
-        $base = rtrim($this->config->get('config_url'), '/');
-        $paymentUrl = $base . '/index.php?route=checkout/success&order_id=' . $orderId;
-
-        $this->respond(200, [
-            'data' => [
-                'order_id'    => $orderId,
-                'status'      => 'pending_payment',
-                'payment_url' => $paymentUrl,
-                'total'       => $preview['total'],
-                'currency'    => $preview['currency'],
-            ],
-            'note' => 'AI\'ya: müşteriye "Siparişin oluştu #' . $orderId . '. Ödeme link\'i: ..." şeklinde bildir.',
-        ]);
+        return implode('|', array_map(function ($value) {
+            return number_format($value, 2, '.', '');
+        }, $values)) . '|' . $quote['summary']['currency'] . '|' . $quote['order']['shipping_code'];
     }
 
     /**
-     * Preview payload'undan OpenCart order kaydı oluştur.
-     * v0.1: guest order, Cash on Delivery, Flat rate shipping, Pending status.
-     * v0.2'de payment module entegrasyonu (PayTR/Iyzico) eklenecek.
+     * Siparişi mağaza listesinde görünür yapar ve stoğu düşürür.
+     *
+     * OpenCart sipariş e-postalarını durumu yazmadan ÖNCE gönderir. E-posta sunucusu hata verirse durum da yazılmaz ve
+     * sipariş yönetimde görünmez. Bu yüzden hata alınırsa adım e-postasız yeniden denenir. E-postası olmayan müşteriye
+     * hiç gönderilmez.
      */
-    private function createOrderFromPreview(array $preview): int {
+    private function activateOrder(int $orderId, bool $mailCustomer) {
         $this->load->model('checkout/order');
+        $mails = ['mail/order', 'mail/order.alert'];  // müşteriye giden, mağazaya giden
 
-        $customer = $preview['customer'];
-        $items = $preview['items'];
+        if (!$mailCustomer) $this->stopMail(array_shift($mails));
 
-        // Customer name'i parçala (firstname/lastname)
-        $nameParts = preg_split('/\s+/', trim($customer['name']), 2);
-        $firstname = $nameParts[0] ?? 'Misafir';
-        $lastname = $nameParts[1] ?? 'Müşteri';
+        while (true) {
+            try {
+                $this->model_checkout_order->addHistory(
+                    $orderId,
+                    (int) ($this->config->get('config_order_status_id') ?: 1),
+                    $this->say('Order created through the DoWaba AI assistant.', 'Sipariş DoWaba yapay zeka asistanı ile oluşturuldu.')
+                );
+                return;
+            } catch (\Throwable $e) {
+                $this->log->write('DoWaba AI: order ' . $orderId . ' was created but the status step failed: ' . $e->getMessage());
 
-        // Products payload — OC4 order_product schema ile birebir
-        $orderProducts = array_map(fn($it) => [
-            'product_id'   => (int) $it['product_id'],
-            'master_id'    => 0,       // OC4: parent_product (variant) için, default 0
-            'name'         => $it['name'],
-            'model'        => $it['sku'] ?: 'N/A',
-            'price'        => $it['unit_price'],
-            'total'        => $it['line_total'],
-            'tax'          => 0,
-            'quantity'     => $it['quantity'],
-            'option'       => [],
-            'download'     => [],
-            'subscription' => [],      // OC4: tekrarlanan abonelik bilgisi, default boş
-            'reward'       => 0,
-            'subtract'     => 1,       // stoktan düş
-        ], $items);
+                $written = $this->db->query("SELECT `order_status_id` FROM `" . DB_PREFIX . "order` WHERE `order_id` = " . $orderId)->row;
+                if (!$mails || !empty($written['order_status_id'])) return;
 
-        // Totals payload (OpenCart format)
-        $orderTotals = [
-            [
-                'extension'  => 'opencart',
-                'code'       => 'sub_total',
-                'title'      => 'Sub-Total',
-                'value'      => $preview['subtotal'],
-                'sort_order' => 1,
-            ],
-            [
-                'extension'  => 'opencart',
-                'code'       => 'shipping',
-                'title'      => 'Shipping (Flat rate)',
-                'value'      => $preview['shipping_cost'],
-                'sort_order' => 2,
-            ],
-            [
-                'extension'  => 'opencart',
-                'code'       => 'total',
-                'title'      => 'Total',
-                'value'      => $preview['total'],
-                'sort_order' => 9,
-            ],
+                $this->stopMail(array_shift($mails));
+            }
+        }
+    }
+
+    /** Yalnız bu istekte: sipariş e-postasının olayını kaldırır. OpenCart 4.0 ve 4.1 olayı iki ayrı biçimde yazar. */
+    private function stopMail(string $route) {
+        $this->event->unregister('model/checkout/order/addHistory/before', $route);
+        $this->event->unregister('model/checkout/order.addHistory/before', $route);
+    }
+
+    /**
+     * Onaylanan özetten misafir siparişi oluşturur: kapıda ödeme, mağazanın ülkesi, mağazanın para birimi.
+     */
+    private function createOrder(array $quote, array $customer, string $previewId) {
+        $this->load->model('checkout/order');
+        $this->load->model('localisation/country');
+
+        $summary = $quote['summary'];
+        $order = $quote['order'];
+
+        // Yönetim ekranı sipariş alanlarını olduğu gibi basar. OpenCart form girdisini bu yüzden kodlayarak saklar; sohbetten
+        // gelen metin de aynı biçimde kodlanır (yoksa müşterinin yazdığı <script> yöneticinin tarayıcısında çalışırdı).
+        $customer = array_map(function ($value) {
+            return htmlspecialchars($value, ENT_COMPAT, 'UTF-8', false);
+        }, $customer);
+
+        $nameParts = preg_split('/\s+/', $customer['name'], 2);
+        $firstname = $nameParts[0] !== '' ? $nameParts[0] : $this->say('Guest', 'Misafir');
+        $lastname = $nameParts[1] ?? '';
+
+        $products = [];
+        foreach ($order['items'] as $item) {
+            $products[] = [
+                'product_id'   => $item['product_id'],
+                'master_id'    => 0,
+                'name'         => $item['name'],
+                'model'        => $item['model'],
+                'price'        => $item['price'],
+                'total'        => $item['price'] * $item['quantity'],
+                'tax'          => $item['tax'],
+                'quantity'     => $item['quantity'],
+                'option'       => [],
+                'download'     => [],
+                'subscription' => [],
+                'reward'       => 0,
+                'subtract'     => 1,
+            ];
+        }
+
+        $totals = [];
+        foreach ($order['totals'] as $i => $line) {
+            $totals[] = ['extension' => 'opencart', 'sort_order' => $i + 1] + $line;
+        }
+
+        // Müşteri ülke yazmaz: mağazanın ülkesi kullanılır.
+        $countryId = (int) $this->config->get('config_country_id');
+        $country = $this->model_localisation_country->getCountry($countryId);
+        $address = [
+            'firstname'      => $firstname,
+            'lastname'       => $lastname,
+            'company'        => '',
+            'address_1'      => $customer['address'] ?: '-',
+            'address_2'      => '',
+            'city'           => $customer['city'] ?: '-',
+            'postcode'       => '',
+            'country'        => $country['name'] ?? '',
+            'country_id'     => $countryId,
+            'zone'           => '',
+            'zone_id'        => 0,
+            'address_format' => '',
+            'custom_field'   => [],
+            'address_id'     => 0,
         ];
 
         $data = [
+            'subscription_id' => 0,  // OpenCart 4.1 ve sonrası ister
             'invoice_prefix'  => $this->config->get('config_invoice_prefix') ?: 'DWB-',
-            'store_id'        => 0,
+            'store_id'        => (int) $this->config->get('config_store_id'),
             'store_name'      => $this->config->get('config_name') ?: 'Store',
             'store_url'       => $this->config->get('config_url'),
 
-            'customer_id'       => 0,  // guest
+            'customer_id'       => 0,  // misafir
             'customer_group_id' => (int) ($this->config->get('config_customer_group_id') ?: 1),
             'firstname'         => $firstname,
             'lastname'          => $lastname,
-            'email'             => $customer['email'] ?: 'guest@dowaba.local',
+            'email'             => $customer['email'] ?: 'chat-' . bin2hex(random_bytes(6)) . '@no-email.invalid',  // tahmin edilemez, teslim edilemez
             'telephone'         => $customer['phone'],
             'custom_field'      => [],
-            // OC4 4.0.2.3 — order-level address ID'leri (guest order için 0)
-            'payment_address_id'  => 0,
-            'shipping_address_id' => 0,
 
-            // Payment — Cash on Delivery default (v0.1)
-            'payment_firstname'   => $firstname,
-            'payment_lastname'    => $lastname,
-            'payment_company'     => '',
-            'payment_address_1'   => $customer['address'] ?: '—',
-            'payment_address_2'   => '',
-            'payment_city'        => $customer['city'] ?: '—',
-            'payment_postcode'    => '',
-            'payment_country'     => 'Türkiye',
-            'payment_country_id'  => 215,  // TR
-            'payment_zone'        => '',
-            'payment_zone_id'     => 0,
-            'payment_address_format' => '',
-            'payment_custom_field' => [],
-            'payment_method'      => ['code' => 'cod', 'name' => 'Cash on Delivery'],
+            'payment_method'  => ['code' => 'cod.cod', 'name' => $summary['payment_method']],
+            'shipping_method' => ['code' => $order['shipping_code'], 'name' => $summary['shipping_method'], 'cost' => $summary['shipping_cost'], 'tax_class_id' => 0, 'text' => ''],
 
-            // Shipping — aynı adres
-            'shipping_firstname'   => $firstname,
-            'shipping_lastname'    => $lastname,
-            'shipping_company'     => '',
-            'shipping_address_1'   => $customer['address'] ?: '—',
-            'shipping_address_2'   => '',
-            'shipping_city'        => $customer['city'] ?: '—',
-            'shipping_postcode'    => '',
-            'shipping_country'     => 'Türkiye',
-            'shipping_country_id'  => 215,
-            'shipping_zone'        => '',
-            'shipping_zone_id'     => 0,
-            'shipping_address_format' => '',
-            'shipping_custom_field' => [],
-            'shipping_method'      => ['code' => 'flat.flat', 'name' => 'Flat Shipping Rate'],
+            'comment'         => $this->say('Created through the DoWaba AI assistant', 'DoWaba yapay zeka asistanı ile oluşturuldu') . ' (' . $previewId . ')',
+            'total'           => $order['total'],
+            'affiliate_id'    => 0,
+            'commission'      => 0,
+            'marketing_id'    => 0,
+            'tracking'        => '',
+            'language_id'     => (int) ($this->config->get('config_language_id') ?: 1),
+            'language_code'   => (string) $this->config->get('config_language'),  // OpenCart 4.1 ve sonrası ister
+            'currency_id'     => (int) $this->currency->getId($summary['currency']),
+            'currency_code'   => $summary['currency'],
+            'currency_value'  => 1.0,
+            'ip'              => $this->clientIp,
+            'forwarded_ip'    => '',
+            'user_agent'      => 'DoWaba-OpenCart-Plugin',
+            'accept_language' => '',
 
-            'comment' => 'Sipariş Dowaba AI üzerinden oluşturuldu (preview_id: ' . ($preview['_preview_id'] ?? '') . ')',
-            'total'   => $preview['total'],
-            'affiliate_id'   => 0,
-            'commission'     => 0,
-            'marketing_id'   => 0,
-            'tracking'       => '',
-            'language_id'    => (int) ($this->config->get('config_language_id') ?: 1),
-            'currency_id'    => (int) ($this->config->get('config_currency_id') ?: 1),
-            'currency_code'  => $preview['currency'],
-            'currency_value' => 1.0,
-            'ip'             => $this->clientIp,
-            'forwarded_ip'   => '',
-            'user_agent'     => 'Dowaba-AI-Plugin/0.1.0',
-            'accept_language'=> 'tr-TR',
-
-            'products' => $orderProducts,
+            'products' => $products,
             'vouchers' => [],
-            'totals'   => $orderTotals,
+            'totals'   => $totals,
         ];
 
-        $orderId = $this->model_checkout_order->addOrder($data);
+        foreach ($address as $field => $value) {
+            $data['payment_' . $field] = $value;
+            $data['shipping_' . $field] = $value;
+        }
 
-        // Order status: Pending (1)
-        $this->model_checkout_order->addHistory($orderId, 1, 'Sipariş Dowaba AI ile oluşturuldu — ödeme bekleniyor');
-
-        return (int) $orderId;
+        return (int) $this->model_checkout_order->addOrder($data);
     }
 
     /**
@@ -767,6 +904,171 @@ class Api extends \Opencart\System\Engine\Controller {
         $price = (float) ($product['price'] ?? 0);
         $special = (float) ($product['special'] ?? 0);
         return ($special > 0 && $special < $price) ? $special : $price;
+    }
+
+    /** Vitrinde görünen fiyat: mağaza fiyatları vergi dahil gösteriyorsa vergi eklenir. */
+    private function displayPrice(float $price, array $product) {
+        return round((float) $this->tax->calculate($price, (int) ($product['tax_class_id'] ?? 0), (bool) $this->config->get('config_tax')), 2);
+    }
+
+    /** Vergi satırlarını oran başına toplar (OpenCart sepetinin yaptığı gibi). */
+    private function addTaxes(array &$taxes, float $price, int $taxClassId, int $quantity) {
+        foreach ($this->tax->getRates($price, $taxClassId) as $id => $rate) {
+            $taxes[$id] = $taxes[$id] ?? ['title' => $rate['name'], 'value' => 0.0];
+            $taxes[$id]['value'] += $rate['amount'] * $quantity;
+        }
+    }
+
+    /** Ürün kargoyla mı gider? OpenCart 3'ün getProduct() sonucu bu alanı içermez; o zaman tablodan okunur. */
+    private function requiresShipping(array $product): bool {
+        if (isset($product['shipping'])) return (bool) $product['shipping'];
+
+        return (bool) $this->db->query("SELECT `shipping` FROM `" . DB_PREFIX . "product` WHERE `product_id` = " . (int) $product['product_id'])->row['shipping'];
+    }
+
+    /**
+     * Kargo ücreti mağazanın kendi ayarından gelir: önce "Free Shipping", sonra "Flat Rate".
+     * İkisi de uygun değilse (ör. ağırlığa göre kargo) tutar uydurulmaz: known=false döner, mağaza sonradan bildirir.
+     */
+    private function shippingQuote(float $subtotal, bool $needed) {
+        if (!$needed) {
+            return ['code' => '', 'title' => $this->say('No shipping required', 'Kargo gerekmiyor'), 'cost' => 0.0, 'tax_class_id' => 0, 'known' => true];
+        }
+        if ($this->config->get('shipping_free_status') && $this->zoneCoversStore('shipping_free_geo_zone_id') && $subtotal >= (float) $this->config->get('shipping_free_total')) {
+            return ['code' => 'free.free', 'title' => $this->say('Free Shipping', 'Ücretsiz Kargo'), 'cost' => 0.0, 'tax_class_id' => 0, 'known' => true];
+        }
+        if ($this->config->get('shipping_flat_status') && $this->zoneCoversStore('shipping_flat_geo_zone_id')) {
+            return [
+                'code'         => 'flat.flat',
+                'title'        => $this->say('Flat Shipping Rate', 'Sabit Kargo Ücreti'),
+                'cost'         => (float) $this->config->get('shipping_flat_cost'),
+                'tax_class_id' => (int) $this->config->get('shipping_flat_tax_class_id'),
+                'known'        => true,
+            ];
+        }
+
+        return ['code' => '', 'title' => $this->say('Shipping cost to be confirmed by the store', 'Kargo ücretini mağaza bildirecek'), 'cost' => 0.0, 'tax_class_id' => 0, 'known' => false];
+    }
+
+    /**
+     * Sohbetteki kişinin kanıtlanmış WhatsApp numarası (yalnız rakam) ya da boş.
+     *
+     * Bu iki alanı DoWaba imzalı WhatsApp mesajından doldurur; yapay zeka yazamaz. Öbür kanallarda numara yalnız
+     * yazılmış bir metindir (sesli aramada da arayan numara taklit edilebilir), bu yüzden kabul edilmez.
+     */
+    private function verifiedPhone() {
+        $body = $this->readJsonBody();  // yalnız gövde: eski manifest bu alanları hiç göndermez
+        if ($this->text($body, 'identity_channel') !== 'whatsapp') return '';
+
+        $digits = Phone::digits($this->text($body, 'identity_phone'));
+        return strlen($digits) >= Phone::MIN_DIGITS ? $digits : '';
+    }
+
+    /** Bu numarayı taşıyan etkin müşteri kayıtları. */
+    private function customersWithPhone(string $digits) {
+        // Veritabanı adayları son 7 haneyle daraltır (haneler arasında boşluk ya da tire olabilir), Phone tam karşılaştırır.
+        $ending = implode('[^0-9]*', str_split(substr($digits, -7))) . '[^0-9]*$';
+        $rows = $this->db->query("SELECT customer_id, firstname, lastname, telephone, date_added FROM `" . DB_PREFIX . "customer` WHERE status = 1 AND telephone REGEXP '" . $ending . "' ORDER BY customer_id DESC LIMIT 200")->rows;
+
+        return array_values(array_filter($rows, function ($row) use ($digits) {
+            return Phone::matches($digits, (string) $row['telephone'], $this->customerCallPrefix((int) $row['customer_id']));
+        }));
+    }
+
+    /**
+     * Müşterinin adres ülkesinin arama kodu. Adresi yoksa ya da adresleri farklı ülkelerdeyse 0: yerel yazılmış numaranın
+     * (0532...) ülkesi tahmin edilmez, yalnız + ya da 00 ile yazılmış numara eşleşir.
+     */
+    private function customerCallPrefix(int $customerId) {
+        $countries = $this->db->query("SELECT DISTINCT c.iso_code_2 FROM `" . DB_PREFIX . "address` a INNER JOIN `" . DB_PREFIX . "country` c ON c.country_id = a.country_id WHERE a.customer_id = " . $customerId)->rows;
+        $prefixes = array_unique(array_map(function ($row) {
+            return Phone::callPrefix((string) $row['iso_code_2']);
+        }, $countries));
+
+        return count($prefixes) === 1 ? (int) reset($prefixes) : 0;
+    }
+
+    /** Kargo yönteminin bölgesi mağazanın ülkesinin tamamını kapsıyor mu? (Bölge seçilmemişse her yer.) */
+    private function zoneCoversStore(string $settingKey) {
+        $geoZoneId = (int) $this->config->get($settingKey);
+        if (!$geoZoneId) return true;
+
+        return (bool) $this->db->query("SELECT 1 FROM `" . DB_PREFIX . "zone_to_geo_zone` WHERE `geo_zone_id` = " . $geoZoneId . " AND `country_id` = " . (int) $this->config->get('config_country_id') . " AND `zone_id` = 0 LIMIT 1")->num_rows;
+    }
+
+    /** Müşterinin seçmek zorunda olduğu seçeneklerin adları (ör. Beden). */
+    private function requiredOptions(int $productId) {
+        $names = [];
+        foreach ($this->model_catalog_product->getOptions($productId) as $option) {
+            if (!empty($option['required'])) $names[] = html_entity_decode((string) $option['name'], ENT_QUOTES, 'UTF-8');
+        }
+
+        return $names;
+    }
+
+    /**
+     * Stok kodu. OpenCart 4.1 ürün tablosundaki sku sütununu kaldırdı; kodlar product_code tablosunda durur.
+     */
+    private function productSku(array $product) {
+        if (array_key_exists('sku', $product)) return (string) $product['sku'];
+
+        return (string) ($this->db->query("SELECT `value` FROM `" . DB_PREFIX . "product_code` WHERE `product_id` = " . (int) $product['product_id'] . " AND LOWER(`code`) = 'sku' LIMIT 1")->row['value'] ?? '');
+    }
+
+    /** SKU, yoksa "Model" alanı bu koda eşit olan ürün. Bulunamazsa 0. */
+    private function findProductIdByCode(string $code) {
+        $code = $this->db->escape($code);
+        $hasSkuColumn = $this->db->query("SHOW COLUMNS FROM `" . DB_PREFIX . "product` LIKE 'sku'")->num_rows;
+
+        $query = $hasSkuColumn
+            ? $this->db->query("SELECT `product_id` FROM `" . DB_PREFIX . "product` WHERE `sku` = '" . $code . "' ORDER BY `status` DESC LIMIT 1")
+            : $this->db->query("SELECT `product_id` FROM `" . DB_PREFIX . "product_code` WHERE LOWER(`code`) = 'sku' AND `value` = '" . $code . "' LIMIT 1");
+
+        if (!$query->num_rows) {
+            $query = $this->db->query("SELECT `product_id` FROM `" . DB_PREFIX . "product` WHERE `model` = '" . $code . "' ORDER BY `status` DESC LIMIT 1");
+        }
+
+        return (int) ($query->row['product_id'] ?? 0);
+    }
+
+    private function productUrl(int $productId) {
+        return rtrim((string) $this->config->get('config_url'), '/') . '/index.php?route=product/product&product_id=' . $productId;
+    }
+
+    /** Mağaza sahibinin ve müşterinin gördüğü metin: mağazanın dili Türkçe ise Türkçe, değilse İngilizce. */
+    private function say(string $english, string $turkish) {
+        return strpos((string) $this->config->get('config_language'), 'tr') === 0 ? $turkish : $english;
+    }
+
+    // ============================================================ girdi
+
+    /** Tek değer beklenen alan. Dizi ya da nesne gelirse (ör. q[]=x) boş sayılır. */
+    private function text(array $source, string $key) {
+        $value = $source[$key] ?? '';
+
+        return is_scalar($value) ? trim((string) $value) : '';
+    }
+
+    /**
+     * Kişisel veri taşıyan alanlar POST gövdesinden okunur. 0.2.22 ve öncesinin manifesti aynı alanları adreste gönderir;
+     * bağlantısını henüz yenilememiş mağaza çalışsın diye gövdede olmayan alan adresten okunur.
+     */
+    private function input(string $key) {
+        $body = $this->readJsonBody();
+
+        return $this->text(isset($body[$key]) ? $body : $this->request->get, $key);
+    }
+
+    private function plainEmail(string $email) {
+        return strtolower(trim(html_entity_decode($email, ENT_QUOTES, 'UTF-8')));
+    }
+
+    /**
+     * Sipariş numarası tahmin edilebilir; siparişi gösteren asıl kanıt e-postadır. "yok" gibi bir metin ya da eklentinin
+     * e-postasız siparişe yazdığı adres (0.2.22 ve öncesi: guest@dowaba.local, sonrası: chat-...@no-email.invalid) kanıt olamaz.
+     */
+    private function isRealEmail(string $email) {
+        return filter_var($email, FILTER_VALIDATE_EMAIL) && !preg_match('/(@dowaba\.local|\.invalid)$/i', $email);
     }
 
     // ============================================================ helpers
@@ -787,6 +1089,7 @@ class Api extends \Opencart\System\Engine\Controller {
         // 1) Auth (module + bearer + ip whitelist)
         $auth = Auth::verify($this->registry);
         $this->clientIp = $auth['client_ip'];
+        $this->writeLog = $auth['log'];
 
         if (!$auth['success']) {
             $this->respond($auth['status'], ['error' => $auth['error']]);
@@ -830,20 +1133,9 @@ class Api extends \Opencart\System\Engine\Controller {
     private function respond(int $status, array $payload): void {
         $duration = (int) round((microtime(true) - $this->startTime) * 1000);
 
-        // Audit log — her response (auth fail dahil) loglanır
-        // clientIp henüz set edilmemişse (Auth verify'dan önce respond çağrıldıysa) REMOTE_ADDR fallback
-        $ip = $this->clientIp !== '0.0.0.0'
-            ? $this->clientIp
-            : (string) ($this->request->server['REMOTE_ADDR'] ?? '0.0.0.0');
-
-        AuditLogger::write(
-            $this->registry,
-            $this->currentSlug ?: 'unknown',
-            $ip,
-            $status,
-            $duration,
-            $status >= 400 ? (string) ($payload['error'] ?? null) : null
-        );
+        if ($this->writeLog) {
+            AuditLogger::write($this->registry, $this->currentSlug, $this->clientIp, $status, $duration, $status >= 400 ? (string) ($payload['error'] ?? '') : '');
+        }
 
         // v0.1.1 fix: HTTP status code'u 3 mekanizmayla set ediyoruz, OC4'ün
         // headers_sent() guard'ını ve replace timing'ini atlatmak için:
@@ -859,6 +1151,7 @@ class Api extends \Opencart\System\Engine\Controller {
         }
         $this->response->addHeader('HTTP/1.1 ' . $status . ' ' . $statusText);
         $this->response->addHeader('Content-Type: application/json; charset=utf-8');
+        $this->response->addHeader('Cache-Control: no-store, private');  // yanıt müşteri bilgisi taşıyabilir
         $this->response->addHeader('X-Dowaba-Duration: ' . $duration);
         $this->response->setOutput(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
@@ -882,8 +1175,7 @@ class Api extends \Opencart\System\Engine\Controller {
 
     private function shapeProduct(array $p): array {
         $price = (float) ($p['price'] ?? 0);
-        $special = (float) ($p['special'] ?? 0);
-        $finalPrice = ($special > 0 && $special < $price) ? $special : $price;
+        $finalPrice = $this->effectivePrice($p);
 
         $baseUrl = rtrim((string)($this->config->get('config_url') ?: ''), '/');
         $imagePath = $p['image'] ?? null;
@@ -905,13 +1197,14 @@ class Api extends \Opencart\System\Engine\Controller {
             // HTML entity decode (&quot;, &amp; vs.) — AI clean string okusun
             'name'       => html_entity_decode((string) ($p['name'] ?? ''), ENT_QUOTES, 'UTF-8'),
             'model'      => $p['model']        ?? null,   // OpenCart "Model" — ürün kodu
-            'sku'        => $p['sku']          ?? null,   // OpenCart "SKU" — barkod / harici kod
-            'price'      => $finalPrice,
-            'original_price' => $special > 0 ? $price : null,
+            'sku'        => $this->productSku($p),
+            'price'      => $this->displayPrice($finalPrice, $p),
+            'original_price' => $finalPrice < $price ? $this->displayPrice($price, $p) : null,
+            'tax_included' => (bool) $this->config->get('config_tax'),
             'currency'   => $this->config->get('config_currency') ?: 'TRY',
             'stock'      => (int) ($p['quantity'] ?? 0),
             'in_stock'   => ((int) ($p['quantity'] ?? 0)) > 0,
-            'url'        => $baseUrl . '/index.php?route=product/product&product_id=' . (int) ($p['product_id'] ?? 0),
+            'url'        => $this->productUrl((int) ($p['product_id'] ?? 0)),
             'thumb'      => $thumbUrl,   // 200x200 önizleme
             'image'      => $imageUrl,   // 600x600 büyük görsel
         ];

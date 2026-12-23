@@ -1,8 +1,8 @@
 {
-  "name": "Dowaba AI Integration",
-  "version": "0.2.22",
-  "author": "ACR Yapay Zeka (Dowaba)",
-  "link": "https://github.com/rdtvaacar/dowaba-plugins",
-  "code": "dowaba_ai",
-  "comment": "OpenCart 4.x mağazasını Dowaba AI'ya bağlar. Müşteri WhatsApp/IG/Mail kanallarından ürün arayabilir, karşılaştırabilir, sipariş verebilir. Setup wizard'ı tamamladıktan sonra manifest URL'i Dowaba paneline yapıştır → 10 function otomatik aktif gelir."
+  "name": "DoWaba AI Chatbot and Live Chat",
+  "description": "Connects your store to DoWaba. The AI assistant answers customers on WhatsApp, Instagram, Messenger, Telegram, e-mail and your website chat with the products, prices and stock of this store.",
+  "version": "0.2.23",
+  "author": "ACR Yapay Zeka (DoWaba)",
+  "link": "https://dowaba.com",
+  "code": "dowaba_ai"
 }

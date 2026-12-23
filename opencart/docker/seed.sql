@@ -1,19 +1,8 @@
--- ============================================================
--- Dowaba × OpenCart — Lokal test seed data
--- ============================================================
--- 10 dummy product (iPhone, Samsung, Xiaomi telefon kategorisinde)
---  3 dummy order (varied status)
---
--- NOTE: OpenCart 4.x official Docker image kendi schema'sını
--- yarattıktan SONRA bu seed.sql çalıştırılır (entrypoint sırası).
--- Eğer OpenCart hala kurulum yapıyorsa, schema yoksa bu satırlar
--- silent skip eder (IF EXISTS guard).
---
--- Faz 1 sonu doldurulacak — şu an placeholder.
--- ============================================================
-
--- TODO Faz 1: Aşağıdaki INSERT'ler eklenecek
--- INSERT INTO oc_product (...) VALUES ...
--- INSERT INTO oc_order (...) VALUES ...
-
-SELECT 'seed.sql placeholder — Faz 1 sonu doldurulacak' AS info;
+-- Lokal test ortamı: her OpenCart sürümüne ayrı veritabanı.
+-- Ürün, kategori ve müşteri verisini OpenCart'ın kendi kurulumu ekler (demo mağaza: iPhone, MacBook ...).
+CREATE DATABASE IF NOT EXISTS oc_4104 CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+CREATE DATABASE IF NOT EXISTS oc_4023 CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+CREATE DATABASE IF NOT EXISTS oc_3051 CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+CREATE DATABASE IF NOT EXISTS oc_3039 CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+GRANT ALL PRIVILEGES ON `oc\_%`.* TO 'opencart'@'%';
+FLUSH PRIVILEGES;

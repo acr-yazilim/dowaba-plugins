@@ -1,7 +1,7 @@
 # Privacy Policy — Dowaba AI Integration for OpenCart
 
 **Effective Date**: 2026-05-23
-**Last Updated**: 2026-05-23
+**Last Updated**: 2026-12-23
 
 This document describes how the Dowaba AI Integration plugin processes data from your OpenCart store and customers. Plugin is open source ([MIT License](../LICENSE)); the connected SaaS service is **Dowaba** (https://dowaba.com), operated by ACR Yapay Zeka Eğitim ve Bilişim Teknolojileri Ltd. Şti. (Burdur Teknokent, Turkey).
 
@@ -21,7 +21,7 @@ This document describes how the Dowaba AI Integration plugin processes data from
 |---|---|---|---|
 | Product data (name, price, stock, SKU, category) | OpenCart `oc_product` | Dowaba AI runtime | AI responds to customer "product search/detail/compare" questions |
 | Order data (order_id, items, total, status) | OpenCart `oc_order` | Dowaba AI runtime | AI responds to "where is my order" questions, after email match |
-| Customer data (phone, email, name) | OpenCart `oc_customer` OR AI conversation | Dowaba AI runtime | AI customer lookup (KVKK: only verified customer requests) |
+| Customer name and last 5 orders | OpenCart `oc_customer`, `oc_order` | Dowaba AI runtime | Recognizing the customer who is writing. Only on WhatsApp, matched by the sender's proven phone number. Phone and e-mail are not returned |
 | New orders | AI conversation → OpenCart `oc_order` INSERT | Stays in OpenCart | Customer-confirmed order creation (preview → "Yes" → confirm) |
 | API request logs | Each function call | OpenCart `dowaba_audit` table | 30-day retention for debugging/security audit |
 
@@ -44,7 +44,7 @@ The plugin is a **REST API gateway** between Dowaba's AI and your OpenCart store
 | Data | Retention | Where |
 |---|---|---|
 | Audit log entries | 30 days (configurable) | OpenCart `dowaba_audit` (local DB) |
-| Order preview cache | 5 minutes | OpenCart cache (file/redis/memcached) |
+| Order preview (contact details, address, items) | Valid for 5 minutes, deleted with the next preview. When the order is created, the personal data is removed at once; the order number and total stay for 1 day | OpenCart `dowaba_preview` (local DB) |
 | API key (hashed) | Until manual regeneration | OpenCart `oc_setting` |
 | Customer conversations | Per Dowaba retention policy | Dowaba servers (Hetzner DC, Germany — GDPR compliant) |
 
@@ -59,10 +59,11 @@ Submit requests to: https://dowaba.com/destek (24h response time).
 
 ## 6. Security measures
 
-- **Bearer token** with sha256 hashing (plain key never stored)
+- **API key** with sha256 hashing (plain key never stored), sent only in request headers
+- **Customer data in the request body**, not in the address, so it does not reach web server access logs
 - **Optional IP whitelist** (Dowaba production IPs only)
 - **Scope guard** — write operations (order creation) disabled by default
-- **Replay protection** — order preview one-shot consumption
+- **Replay protection** — one confirmation creates one order, also when it arrives twice at the same time
 - **HTTPS/TLS encryption** for all API traffic (required)
 - **SQL injection protection** — parameterized queries
 - **SSRF guard** — outgoing requests validated
@@ -97,9 +98,9 @@ Dowaba uses these subprocessors:
 ## 10. Plugin removal
 
 When you uninstall the plugin:
-- `oc_setting` rows under code `module_dowaba_ai` deleted
-- `dowaba_audit` table **NOT** automatically dropped (data preservation by default)
-- To purge audit data: `DROP TABLE oc_dowaba_audit` manually
+- The API stops answering at once, also for a valid key
+- Settings (`oc_setting` rows under code `module_dowaba_ai`, including the key hash) and the `dowaba_audit` and `dowaba_preview` tables are kept, so an upgrade does not break the connection
+- To delete them: `DELETE FROM oc_setting WHERE code = 'module_dowaba_ai'` and `DROP TABLE oc_dowaba_audit, oc_dowaba_preview`
 
 Dowaba account deletion (separate): https://dowaba.com/account/delete
 
@@ -120,7 +121,7 @@ Dowaba account deletion (separate): https://dowaba.com/account/delete
 Plugin Dowaba ile OpenCart arasında bir REST API köprüsü. Müşteri WhatsApp/IG'den ürün sorduğunda Dowaba mağazadan **sadece o sorgu için gerekli** veriyi çeker:
 - Ürün arama: ad/SKU + sonuçlar (max 50 ürün)
 - Sipariş sorgu: order_id + email match (KVKK)
-- Müşteri sorgu: SADECE doğrulanmış müşteri (phone match)
+- Müşteri sorgu: yalnız WhatsApp'ta, yazan kişinin kanıtlanmış numarasıyla. Ad ve son 5 sipariş döner; telefon ve e-posta dönmez
 
 Müşteri verisi mağaza dışına otomatik gönderilmez — Dowaba çağrı yaptığında, çağrı bazında işlenir.
 
@@ -129,7 +130,7 @@ Müşteri verisi mağaza dışına otomatik gönderilmez — Dowaba çağrı yap
 | Veri | Süre | Nerede |
 |---|---|---|
 | Audit log | 30 gün (ayarlanabilir) | OpenCart DB (lokal) |
-| Sipariş ön izleme cache | 5 dakika | OpenCart cache |
+| Sipariş özeti (iletişim bilgisi, adres, ürünler) | 5 dakika geçerlidir, bir sonraki özette silinir. Sipariş oluşunca kişisel bilgi hemen silinir; sipariş numarası ve tutar 1 gün kalır | OpenCart `dowaba_preview` (lokal DB) |
 | API key hash | Manuel sıfırlamaya kadar | OpenCart `oc_setting` |
 | Müşteri mesajları | Dowaba retention politikası | Dowaba sunucuları (Hetzner, Almanya) |
 
@@ -144,7 +145,8 @@ Talep adresi: https://dowaba.com/destek (24 saat yanıt).
 
 ### 5. Güvenlik
 
-- sha256 hash'li bearer token
+- sha256 hash'li anahtar; yalnız istek başlığında gider
+- Müşteri bilgisi istek adresinde değil gövdesindedir
 - IP whitelist (Dowaba prod IP'leri)
 - Scope guard (yazma izni varsayılan kapalı)
 - TLS/HTTPS şifreleme
@@ -161,8 +163,9 @@ Talep adresi: https://dowaba.com/destek (24 saat yanıt).
 ### 7. Plugin kaldırma
 
 Plugin uninstall edildiğinde:
-- `oc_setting` ayarları silinir
-- `dowaba_audit` tablosu manuel silinmeli (veri korumayı amaçlar)
+- API o anda kapanır; geçerli anahtar da çalışmaz
+- Ayarlar (`oc_setting`, kod `module_dowaba_ai`; anahtarın özeti dahil), `dowaba_audit` ve `dowaba_preview` tabloları kalır, böylece yükseltme bağlantıyı koparmaz
+- Silmek için: `DELETE FROM oc_setting WHERE code = 'module_dowaba_ai'` ve `DROP TABLE oc_dowaba_audit, oc_dowaba_preview`
 
 Dowaba hesabı silme: https://dowaba.com/account/delete
 

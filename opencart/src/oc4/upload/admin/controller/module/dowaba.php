@@ -2,314 +2,427 @@
 namespace Opencart\Admin\Controller\Extension\DowabaAi\Module;
 
 /**
- * Dowaba AI Integration — Admin Controller
+ * DoWaba AI — yönetim ekranı (OpenCart 4.x)
  *
- * OpenCart 4.x extension. Setup wizard'ı 5 adım:
- *   1. API key üret + kopyala
- *   2. Manifest URL göster + kopyala
- *   3. IP whitelist (opsiyonel)
- *   4. Scope toggle'ları (read default ON, write default OFF)
- *   5. Bağlantı testi
+ * Ekranın tek ana düğmesi "Connect to DoWaba": connect() anahtarı üretir, modülü açar ve DoWaba'nın
+ * bağlama sayfasının adresini döner. Kalan her şey (elle bağlama, izinler, istek kaydı) ekranda kapalı
+ * "Settings" bölümündedir.
  *
- * Route: extension/dowaba_ai/module/dowaba
- * Permission slug: extension/dowaba_ai/module/dowaba
+ * Route ve izin adı: extension/dowaba_ai/module/dowaba
  */
 class Dowaba extends \Opencart\System\Engine\Controller {
 
-    /**
-     * Setting key prefix. Tüm ayarlar oc_setting tablosunda `module_dowaba_ai_<key>` formatında saklanır.
-     * OC4 convention: `module_<code>_<key>` (extension type + extension code + setting key).
-     */
-    private string $settingPrefix = 'module_dowaba_ai_';
+    private const ROUTE = 'extension/dowaba_ai/module/dowaba';
+
+    /** Bağlama sayfası. Anahtar adresin # bölümünde gider: tarayıcı o bölümü sunucuya göndermez, günlüğe düşmez. */
+    private const CONNECT_PAGE = 'https://dowaba.com/admin/connect';
 
     /**
-     * Default settings — fresh install veya reset durumunda.
+     * DoWaba'nın mağazaya bağlandığı adresler (23.12.2026'da ölçüldü). Yalnız uyarı metninde kullanılır;
+     * istekleri bu liste engellemez. Adres değişirse yalnız burası ve OC3 kopyası değişir.
      */
+    private const DOWABA_IPS = ['116.202.235.124', '2a01:4f8:2b02:2d5::2'];
+
+    /** Ayarlar oc_setting tablosunda `module_dowaba_ai_<anahtar>` adıyla durur. */
+    private string $settingPrefix = 'module_dowaba_ai_';
+
     private array $defaults = [
-        'status'            => 0,        // module aktif/pasif
-        'api_key_hash'      => '',       // sha256(plain_key), plain saklanmaz
-        'api_key_prefix'    => '',       // ilk 12 char (UI gösterimi için)
-        'api_key_last_used' => null,     // ISO datetime
-        'ip_whitelist'      => '',       // virgüllü liste, boş = kısıtlama yok
-        'scope_read'        => 1,        // ürün/sipariş/müşteri okuma izni
-        'scope_write'       => 0,        // sipariş oluşturma izni (default kapalı)
+        'status'               => 0,   // modül kapalıyken API her isteğe 503 döner
+        'api_key_hash'         => '',  // sha256(anahtar); anahtarın kendisi saklanmaz
+        'api_key_prefix'       => '',  // ilk 12 karakter, yalnız ekranda göstermek için
+        'api_key_last_used'    => '',  // DoWaba'nın son geçerli isteği
+        'ip_whitelist'         => '',  // virgüllü liste; boş = kısıtlama yok
+        'scope_read'           => 1,   // ürün, stok, kategori, sipariş, müşteri okuma
+        'scope_write'          => 0,   // sipariş oluşturma: mağaza sahibi açana kadar kapalı
         'audit_retention_days' => 30,
     ];
 
     public function index(): void {
-        $this->load->language('extension/dowaba_ai/module/dowaba');
-
+        $this->load->language(self::ROUTE);
         $this->document->setTitle($this->language->get('heading_title'));
 
-        // Permission check
-        if (!$this->user->hasPermission('modify', 'extension/dowaba_ai/module/dowaba')) {
-            $this->session->data['error_warning'] = $this->language->get('error_permission');
+        $warning = '';
+
+        if ($this->request->server['REQUEST_METHOD'] === 'POST') {
+            $warning = $this->validateForm();
+
+            if ($warning === '') {
+                $this->saveForm();
+                $this->session->data['success'] = $this->language->get('text_success');
+                $this->response->redirect($this->url->link(self::ROUTE, 'user_token=' . $this->session->data['user_token'], true));
+                return;
+            }
+        } elseif (!$this->canModify()) {
+            $warning = $this->language->get('error_permission');
         }
 
-        // POST → settings kaydet
-        if (($this->request->server['REQUEST_METHOD'] === 'POST') && $this->validate()) {
-            $this->load->model('setting/setting');
-
-            // 2026-05-29 (v0.2.20) BUG FIX: editSetting() gruptaki TÜM ayarları silip yeniden yazar.
-            // Form'da api_key_hash/prefix/last_used input'u YOK (gizli) → her Kaydet'te API anahtarı
-            // hash'i siliniyordu ("API key not yet generated"). Form'da bulunmayan key alanlarını
-            // mevcut DB değerinden koru. (status/scope checkbox'ları eski mantıkla kalır: işaretsizse
-            // post'ta gelmez, silinir = pasif; bu doğru davranış.)
-            $existing = $this->model_setting_setting->getSetting('module_dowaba_ai');
-
-            $settings = [];
-            foreach (array_keys($this->defaults) as $key) {
-                $postKey = $this->settingPrefix . $key;
-                if (isset($this->request->post[$postKey])) {
-                    $settings[$postKey] = $this->request->post[$postKey];
-                }
-            }
-            foreach (['api_key_hash', 'api_key_prefix', 'api_key_last_used'] as $keep) {
-                $keepKey = $this->settingPrefix . $keep;
-                if (!isset($settings[$keepKey]) && isset($existing[$keepKey])) {
-                    $settings[$keepKey] = $existing[$keepKey];
-                }
-            }
-            $this->model_setting_setting->editSetting('module_dowaba_ai', $settings);
-
-            $this->session->data['success'] = $this->language->get('text_success');
-            $this->response->redirect(
-                $this->url->link('marketplace/extension', 'user_token=' . $this->session->data['user_token'] . '&type=module', true)
-            );
+        try {
+            $this->load->model(self::ROUTE);
+            $this->model_extension_dowaba_ai_module_dowaba->createTables();
+        } catch (\Throwable $e) {
+            $this->log->write('DoWaba AI: tables could not be created: ' . $e->getMessage());
         }
 
-        $data = $this->buildViewData();
-        $this->response->setOutput($this->load->view('extension/dowaba_ai/module/dowaba', $data));
+        // Yönetim adresinde oturum belirteci vardır; ekrandan açılan DoWaba sayfasına gönderilmez.
+        $this->response->addHeader('Referrer-Policy: same-origin');
+        $this->response->setOutput($this->load->view(self::ROUTE, $this->viewData($warning)));
     }
 
-    /**
-     * Install hook — extension activate edildiğinde çağrılır.
-     * dowaba_audit tablosunu oluşturur (Faz 2'de Model'e taşınacak).
-     */
+    /** Modül listesindeki "+" düğmesi: tablolar, izin ve sol menü bağlantısı. */
     public function install(): void {
-        $this->load->model('extension/dowaba_ai/module/dowaba');
+        if (!$this->canInstall()) return;
+
+        $this->load->model(self::ROUTE);
         $this->model_extension_dowaba_ai_module_dowaba->install();
     }
 
-    /**
-     * Uninstall hook — extension deactivate edildiğinde.
-     * Şu an audit tablosu DROP edilmiyor (data preservation). Faz 4'te opsiyonel flag eklenir.
-     */
     public function uninstall(): void {
-        $this->load->model('extension/dowaba_ai/module/dowaba');
+        if (!$this->canInstall()) return;
+
+        $this->load->model(self::ROUTE);
         $this->model_extension_dowaba_ai_module_dowaba->uninstall();
     }
 
-    /**
-     * AJAX endpoint: Yeni API key üret.
-     * Plain key sadece bu HTTP yanıtında döner. Sonrasında DB'de sadece sha256 hash + prefix saklanır.
-     * Route: extension/dowaba_ai/module/dowaba|regenerateKey
-     */
-    public function regenerateKey(): void {
-        $this->load->language('extension/dowaba_ai/module/dowaba');
-        $this->response->addHeader('Content-Type: application/json');
-
-        if (!$this->user->hasPermission('modify', 'extension/dowaba_ai/module/dowaba')) {
-            $this->response->setOutput(json_encode([
-                'success' => false,
-                'error'   => $this->language->get('error_permission'),
-            ]));
+    /** Olay (admin/view/common/column_left/before): sol menüye "DoWaba AI" bağlantısı ekler. */
+    public function menu(string &$route, array &$data): void {
+        if (!$this->user->hasPermission('access', self::ROUTE) || !isset($data['menus']) || !isset($this->session->data['user_token'])) {
             return;
         }
 
-        // Generate: opc_ + 64 hex chars
-        $plainKey = 'opc_' . bin2hex(random_bytes(32));
-        $hash = hash('sha256', $plainKey);
-        $prefix = substr($plainKey, 0, 12); // 'opc_xxxxxxxx' for UI display
+        // 0.2.22 ve öncesi bağlantıyı OCMOD ile ekliyordu; o değişiklik önbellekte duruyorsa ikinci satır eklenmez.
+        if (in_array('dwb-menu-dowaba-ai', array_column($data['menus'], 'id'), true)) {
+            return;
+        }
 
-        $this->load->model('setting/setting');
-        // 2026-05-29 (v0.2.20) BUG FIX: editSetting() tüm grubu replace ediyor → sadece key alanlarını
-        // yazmak status/scope/ip_whitelist/retention ayarlarını siliyordu (modül pasifleşiyordu).
-        // Mevcut ayarları oku, sadece key alanlarını güncelle, tam set kaydet.
-        // (last_used '' — PHP 8 strict, DB::escape() null kabul etmiyor.)
-        $existing = $this->model_setting_setting->getSetting('module_dowaba_ai');
-        $existing[$this->settingPrefix . 'api_key_hash']      = $hash;
-        $existing[$this->settingPrefix . 'api_key_prefix']    = $prefix;
-        $existing[$this->settingPrefix . 'api_key_last_used'] = '';
-        $this->model_setting_setting->editSetting('module_dowaba_ai', $existing);
-
-        $this->response->setOutput(json_encode([
-            'success'   => true,
-            'plain_key' => $plainKey,  // SADECE BU YANITTA. Sonra ulaşılamaz.
-            'prefix'    => $prefix,
-        ]));
+        $data['menus'][] = [
+            'id'       => 'menu-dowaba-ai',
+            'icon'     => 'fa-solid fa-comments',
+            'name'     => 'DoWaba AI',
+            'href'     => $this->url->link(self::ROUTE, 'user_token=' . $this->session->data['user_token']),
+            'children' => [],
+        ];
     }
 
     /**
-     * AJAX endpoint: Bağlantı testi — kendi manifest URL'ini fetch et + JSON valid mi check.
-     * Route: extension/dowaba_ai/module/dowaba|testConnection
+     * Ana düğme (AJAX, POST): yeni anahtar üretir, modülü açar ve bağlama adresini döner.
+     * Sipariş oluşturma iznine dokunmaz: kapalıysa kapalı kalır.
+     */
+    public function connect(): void {
+        if (!$this->guardPost()) return;
+
+        $key = $this->createKey(true);
+
+        // Eski sürümden yükselten mağazada install() yeniden çalışmaz; menü bağlantısı burada tamamlanır.
+        $this->load->model(self::ROUTE);
+        $this->model_extension_dowaba_ai_module_dowaba->addMenuLink();
+
+        $this->json([
+            'success'     => true,
+            'connect_url' => $this->connectPageUrl() . '#k=' . rawurlencode($key),
+            'prefix'      => substr($key, 0, 12),
+        ]);
+    }
+
+    /** Elle bağlama (AJAX, POST): anahtar üretir ve bir kez gösterir. Modülün açık/kapalı durumunu değiştirmez. */
+    public function regenerateKey(): void {
+        if (!$this->guardPost()) return;
+
+        $key = $this->createKey(false);
+
+        $this->json([
+            'success'   => true,
+            'plain_key' => $key,
+            'prefix'    => substr($key, 0, 12),
+        ]);
+    }
+
+    /**
+     * "Bağlantıyı denetle" (AJAX): DoWaba'nın mağazaya ulaşmasını engelleyebilecek her şeyi sırayla arar ve
+     * ilk engeli, ne yapılacağını söyleyerek döner.
      */
     public function testConnection(): void {
-        $this->load->language('extension/dowaba_ai/module/dowaba');
+        $this->load->language(self::ROUTE);
+
+        if (!$this->user->hasPermission('access', self::ROUTE)) {
+            $this->json(['success' => false, 'error' => $this->language->get('error_permission')]);
+            return;
+        }
+
+        $url = $this->manifestUrl();
+
+        if (!$this->config->get($this->settingPrefix . 'status')) {
+            $this->json(['success' => false, 'code' => 'disabled', 'error' => $this->language->get('error_check_disabled')]);
+            return;
+        }
+        if ((string)$this->config->get($this->settingPrefix . 'api_key_hash') === '') {
+            $this->json(['success' => false, 'code' => 'no_key', 'error' => $this->language->get('error_check_no_key')]);
+            return;
+        }
+
+        [$status, $body, $error] = $this->fetch($url);
+        $manifest = json_decode($body, true);
+
+        if ($error !== '') {
+            $this->json(['success' => false, 'code' => 'unreachable', 'error' => sprintf($this->language->get('error_check_unreachable'), $url, $error)]);
+            return;
+        }
+        if ($status !== 200) {
+            $this->json(['success' => false, 'code' => 'http', 'error' => sprintf($this->language->get('error_check_http'), $url, $status)]);
+            return;
+        }
+        if (!is_array($manifest) || empty($manifest['functions'])) {
+            $this->json(['success' => false, 'code' => 'content', 'error' => sprintf($this->language->get('error_check_content'), $url)]);
+            return;
+        }
+
+        $host = (string)parse_url($url, PHP_URL_HOST);
+        if (!self::isPublicHost($host)) {
+            $this->json(['success' => false, 'code' => 'local', 'error' => sprintf($this->language->get('error_check_local'), $host)]);
+            return;
+        }
+
+        $this->json([
+            'success'        => true,
+            'function_count' => count($manifest['functions']),
+            'message'        => sprintf($this->language->get('text_check_ok'), count($manifest['functions'])),
+        ]);
+    }
+
+    /** İstek kaydı (AJAX): DoWaba'nın son istekleri. */
+    public function auditLog(): void {
+        $this->load->language(self::ROUTE);
+
+        if (!$this->user->hasPermission('access', self::ROUTE)) {
+            $this->json(['success' => false, 'error' => $this->language->get('error_permission')]);
+            return;
+        }
+
+        $limit = max(10, min(500, (int)($this->text($this->request->get, 'limit') ?: 100)));
+        $slug = $this->text($this->request->get, 'function_slug') ?: null;
+        $status = (int)$this->text($this->request->get, 'status') ?: null;
+
+        $this->load->model(self::ROUTE);
+        $rows = $this->model_extension_dowaba_ai_module_dowaba->getAuditLog($limit, $slug, $status);
+
+        $this->json([
+            'success' => true,
+            'count'   => count($rows),
+            'rows'    => array_map(fn(array $r): array => [
+                'function_slug' => $r['function_slug'],
+                'request_ip'    => $r['request_ip'],
+                'status_code'   => (int)$r['status_code'],
+                'duration_ms'   => (int)$r['duration_ms'],
+                'error_message' => $r['error_message'],
+                'created_at'    => $r['created_at'],
+            ], $rows),
+        ]);
+    }
+
+    /** Adres internetten erişilebilir mi? localhost, .local/.test ve özel IP aralıkları → hayır. */
+    public static function isPublicHost(string $host): bool {
+        $host = strtolower(trim($host, '[]'));
+
+        if ($host === '') return false;
+
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            return (bool)filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
+        }
+
+        return strpos($host, '.') !== false && !preg_match('/\.(local|localhost|test|internal|lan|example|invalid)$/', $host);
+    }
+
+    // ---------------------------------------------------------------- yardımcılar
+
+    /**
+     * install() ve uninstall() adresleri tarayıcıdan da açılabilir. OpenCart kurulum ekranı bu metotları çağırırken modülün
+     * izni kullanıcının oturumuna henüz yüklenmemiştir; o ekranın kendi izni de yeterlidir.
+     */
+    private function canInstall(): bool {
+        return $this->canModify() || $this->user->hasPermission('modify', 'extension/module');
+    }
+
+    private function canModify(): bool {
+        return (bool)$this->user->hasPermission('modify', self::ROUTE);
+    }
+
+    /** Tek değer beklenen alan; dizi gelirse boş. */
+    private function text(array $source, string $key): string {
+        $value = $source[$key] ?? '';
+
+        return is_scalar($value) ? trim((string)$value) : '';
+    }
+
+    private function json(array $payload): void {
         $this->response->addHeader('Content-Type: application/json');
+        $this->response->addHeader('Cache-Control: no-store, private');  // yanıtta yeni anahtar olabilir
+        $this->response->setOutput(json_encode($payload));
+    }
 
-        $manifestUrl = $this->buildManifestUrl();
+    /** Ayar değiştiren AJAX uçları: yalnız POST ve yalnız "modify" izni olan yönetici. */
+    private function guardPost(): bool {
+        $this->load->language(self::ROUTE);
 
-        $ch = curl_init($manifestUrl);
+        if (!$this->canModify()) {
+            $this->json(['success' => false, 'error' => $this->language->get('error_permission')]);
+            return false;
+        }
+        if ($this->request->server['REQUEST_METHOD'] !== 'POST') {
+            $this->json(['success' => false, 'error' => 'POST required']);
+            return false;
+        }
+
+        return true;
+    }
+
+    /** Kayıtlı ayarlar; hiç yazılmamış olanlar varsayılanıyla gelir. */
+    private function settings(): array {
+        $this->load->model('setting/setting');
+        $stored = $this->model_setting_setting->getSetting('module_dowaba_ai');
+
+        foreach ($this->defaults as $key => $default) {
+            $stored[$this->settingPrefix . $key] ??= $default;
+        }
+
+        return $stored;
+    }
+
+    /**
+     * Anahtar üretir: opc_ + 64 onaltılık karakter. Veritabanına yalnız sha256 özeti ve ilk 12 karakter yazılır;
+     * eski anahtar o anda geçersiz olur. editSetting() gruptaki bütün satırları silip yeniden yazdığı için
+     * bütün ayarlar birlikte gönderilir.
+     */
+    private function createKey(bool $enable): string {
+        $key = 'opc_' . bin2hex(random_bytes(32));
+        $settings = $this->settings();
+
+        $settings[$this->settingPrefix . 'api_key_hash'] = hash('sha256', $key);
+        $settings[$this->settingPrefix . 'api_key_prefix'] = substr($key, 0, 12);
+        $settings[$this->settingPrefix . 'api_key_last_used'] = '';
+
+        if ($enable) {
+            $settings[$this->settingPrefix . 'status'] = 1;
+        }
+
+        $this->model_setting_setting->editSetting('module_dowaba_ai', $settings);
+
+        return $key;
+    }
+
+    /** Formda bulunan alanları günceller; anahtar alanları formda yoktur ve korunur. */
+    private function saveForm(): void {
+        $post = $this->request->post;
+        $settings = $this->settings();
+
+        foreach (['status', 'scope_read', 'scope_write'] as $flag) {
+            $settings[$this->settingPrefix . $flag] = empty($post[$this->settingPrefix . $flag]) ? 0 : 1;
+        }
+        // validateForm() hepsinin geçerli olduğunu gördü; IPv6 tek yazımla saklanır (2A01:04F8:0::2 → 2a01:4f8::2).
+        $settings[$this->settingPrefix . 'ip_whitelist'] = implode(', ', array_map(function ($ip) {
+            return inet_ntop(inet_pton($ip));
+        }, $this->ipList($this->text($post, $this->settingPrefix . 'ip_whitelist'))));
+        $settings[$this->settingPrefix . 'audit_retention_days'] = max(1, min(365, (int)($this->text($post, $this->settingPrefix . 'audit_retention_days') ?: 30)));
+
+        $this->model_setting_setting->editSetting('module_dowaba_ai', $settings);
+    }
+
+    /** @return string Hata metni; sorun yoksa boş. */
+    private function validateForm(): string {
+        if (!$this->canModify()) {
+            return $this->language->get('error_permission');
+        }
+
+        foreach ($this->ipList($this->text($this->request->post, $this->settingPrefix . 'ip_whitelist')) as $ip) {
+            if (!filter_var($ip, FILTER_VALIDATE_IP)) {
+                return sprintf($this->language->get('error_invalid_ip'), $this->plain($ip));
+            }
+        }
+
+        return '';
+    }
+
+    private function ipList(string $value): array {
+        return array_values(array_filter(array_map('trim', explode(',', $value)), fn(string $ip): bool => $ip !== ''));
+    }
+
+    private function viewData(string $warning): array {
+        $token = 'user_token=' . $this->session->data['user_token'];
+        $data = [];
+
+        // Kayıtlı ayarlar; hatalı formda kullanıcının yazdığı değerler ekranda kalır.
+        foreach ($this->settings() as $key => $value) {
+            $data[$key] = isset($this->request->post[$key]) ? $this->plain($this->text($this->request->post, $key)) : $value;
+        }
+
+        // url->link() adresi &amp; ile döner. Şablona düz adres verilir; kaçışı şablon yapar.
+        $data['action'] = $this->plain($this->url->link(self::ROUTE, $token, true));
+        $data['cancel'] = $this->plain($this->url->link('marketplace/extension', $token . '&type=module', true));
+        $data['dashboard_url'] = $this->plain($this->url->link('common/dashboard', $token, true));
+        foreach (['connect' => 'connect', 'regenerate' => 'regenerateKey', 'test' => 'testConnection', 'audit_log' => 'auditLog'] as $name => $method) {
+            $data[$name . '_url'] = $this->plain($this->url->link(self::ROUTE . '.' . $method, $token, true));
+        }
+
+        $data['manifest_url'] = $this->manifestUrl();
+        $data['connect_page_url'] = $this->connectPageUrl();
+        $data['connected'] = $data['module_dowaba_ai_status'] && $data['module_dowaba_ai_api_key_hash'] !== '';
+        $data['last_request'] = $data['module_dowaba_ai_api_key_last_used']
+            ? sprintf($this->language->get('text_last_request'), $data['module_dowaba_ai_api_key_last_used'])
+            : $this->language->get('text_no_request');
+        unset($data['module_dowaba_ai_api_key_hash']);
+
+        $data['help_ip_whitelist'] = sprintf($this->language->get('help_ip_whitelist'), implode(', ', self::DOWABA_IPS));
+        $ips = $this->ipList((string)$data['module_dowaba_ai_ip_whitelist']);
+        $data['warning_ip'] = $ips && !array_intersect($ips, self::DOWABA_IPS) ? $this->language->get('warning_ip_whitelist') : '';
+
+        $data['error_warning'] = $warning;
+        $data['success'] = $this->session->data['success'] ?? '';
+        unset($this->session->data['success']);
+
+        $data['header'] = $this->load->controller('common/header');
+        $data['column_left'] = $this->load->controller('common/column_left');
+        $data['footer'] = $this->load->controller('common/footer');
+
+        return $data;
+    }
+
+    private function plain(string $value): string {
+        return html_entity_decode($value, ENT_QUOTES, 'UTF-8');
+    }
+
+    private function connectPageUrl(): string {
+        return self::CONNECT_PAGE . '?platform=opencart&manifest=' . rawurlencode($this->manifestUrl());
+    }
+
+    /** Mağazanın bağlantı bilgisini veren herkese açık adres. */
+    private function manifestUrl(): string {
+        $base = (string)$this->config->get('config_url');
+        if ($base === '') {
+            $base = defined('HTTP_CATALOG') ? HTTP_CATALOG : '';
+        }
+
+        // Yönetim paneli https ile açıldıysa mağaza da https'tir. Ayarda http kalmışsa DoWaba yönlendirmeye takılmasın.
+        $server = $this->request->server;
+        $https = (!empty($server['HTTPS']) && $server['HTTPS'] !== 'off') || ($server['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+        if ($https && stripos($base, 'http://') === 0) {
+            $base = 'https://' . substr($base, 7);
+        }
+
+        return rtrim($base, '/') . '/index.php?route=extension/dowaba_ai/manifest';
+    }
+
+    /** @return array{0:int,1:string,2:string} [HTTP kodu, gövde, bağlantı hatası] */
+    private function fetch(string $url): array {
+        $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT        => 10,
             CURLOPT_CONNECTTIMEOUT => 5,
             CURLOPT_FOLLOWLOCATION => false,
-            CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_HTTPHEADER     => ['Accept: application/json'],
         ]);
         $body = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $error = curl_error($ch);
+        $result = [(int)curl_getinfo($ch, CURLINFO_HTTP_CODE), is_string($body) ? $body : '', curl_error($ch)];
         curl_close($ch);
 
-        if ($error) {
-            $this->response->setOutput(json_encode([
-                'success' => false,
-                'error'   => 'Connection error: ' . $error,
-                'url'     => $manifestUrl,
-            ]));
-            return;
-        }
-
-        if ($httpCode !== 200) {
-            $this->response->setOutput(json_encode([
-                'success' => false,
-                'error'   => 'HTTP ' . $httpCode,
-                'url'     => $manifestUrl,
-            ]));
-            return;
-        }
-
-        $manifest = json_decode($body, true);
-        if (!is_array($manifest) || !isset($manifest['schema_version'])) {
-            $this->response->setOutput(json_encode([
-                'success' => false,
-                'error'   => 'Invalid manifest JSON',
-                'url'     => $manifestUrl,
-            ]));
-            return;
-        }
-
-        $this->response->setOutput(json_encode([
-            'success'        => true,
-            'url'            => $manifestUrl,
-            'schema_version' => $manifest['schema_version'],
-            'function_count' => count($manifest['functions'] ?? []),
-        ]));
-    }
-
-    /**
-     * AJAX endpoint: Audit log — son N kayıt + opsiyonel filter.
-     * Route: extension/dowaba_ai/module/dowaba|auditLog
-     */
-    public function auditLog(): void {
-        $this->load->language('extension/dowaba_ai/module/dowaba');
-        $this->response->addHeader('Content-Type: application/json');
-
-        if (!$this->user->hasPermission('access', 'extension/dowaba_ai/module/dowaba')) {
-            $this->response->setOutput(json_encode([
-                'success' => false,
-                'error'   => $this->language->get('error_permission'),
-            ]));
-            return;
-        }
-
-        $limit = max(10, min(500, (int) ($this->request->get['limit'] ?? 100)));
-        $functionSlug = trim((string) ($this->request->get['function_slug'] ?? '')) ?: null;
-        $statusFilter = isset($this->request->get['status']) ? (int) $this->request->get['status'] : null;
-
-        $this->load->model('extension/dowaba_ai/module/dowaba');
-        $rows = $this->model_extension_dowaba_ai_module_dowaba->getAuditLog($limit, $functionSlug, $statusFilter);
-
-        $this->response->setOutput(json_encode([
-            'success' => true,
-            'count'   => count($rows),
-            'rows'    => array_map(fn($r) => [
-                'audit_id'      => (int) $r['audit_id'],
-                'function_slug' => $r['function_slug'],
-                'request_ip'    => $r['request_ip'],
-                'status_code'   => (int) $r['status_code'],
-                'duration_ms'   => (int) $r['duration_ms'],
-                'error_message' => $r['error_message'],
-                'created_at'    => $r['created_at'],
-            ], $rows),
-        ]));
-    }
-
-    // ---------------------------------------------------------------- helpers
-
-    /**
-     * View'a aktarılan veri seti.
-     */
-    private function buildViewData(): array {
-        $this->load->model('setting/setting');
-
-        $data = [];
-
-        // Heading + breadcrumbs + form action URLs
-        $data['heading_title']    = $this->language->get('heading_title');
-        $data['user_token']       = $this->session->data['user_token'];
-        $data['action']           = $this->url->link('extension/dowaba_ai/module/dowaba', 'user_token=' . $data['user_token'], true);
-        $data['cancel']           = $this->url->link('marketplace/extension', 'user_token=' . $data['user_token'] . '&type=module', true);
-        // Breadcrumb URL'leri — OC4 Twig'de url() function tanımlı DEĞİL, controller'dan string olarak veriyoruz
-        $data['dashboard_url']    = $this->url->link('common/dashboard', 'user_token=' . $data['user_token'], true);
-        $data['extension_url']    = $this->url->link('marketplace/extension', 'user_token=' . $data['user_token'] . '&type=module', true);
-        // OpenCart'ın url->link() metodu URL'i `&amp;` HTML-encoded döndürür (href attribute için).
-        // JS fetch'te bu string literal `&amp;` olur → user_token parse edilemez → admin login redirect → JSON parse fail.
-        // html_entity_decode ile `&amp;` → `&` geri döndürüyoruz (JS context için).
-        $data['regenerate_url']   = html_entity_decode($this->url->link('extension/dowaba_ai/module/dowaba.regenerateKey', 'user_token=' . $data['user_token'], true), ENT_QUOTES, 'UTF-8');
-        $data['test_url']         = html_entity_decode($this->url->link('extension/dowaba_ai/module/dowaba.testConnection', 'user_token=' . $data['user_token'], true), ENT_QUOTES, 'UTF-8');
-        $data['audit_log_url']    = html_entity_decode($this->url->link('extension/dowaba_ai/module/dowaba.auditLog', 'user_token=' . $data['user_token'], true), ENT_QUOTES, 'UTF-8');
-        $data['manifest_url']     = $this->buildManifestUrl();
-
-        // Mevcut ayarlar
-        foreach ($this->defaults as $key => $default) {
-            $settingKey = $this->settingPrefix . $key;
-            $data[$settingKey] = $this->config->get($settingKey) ?? $default;
-        }
-
-        // Header / footer / column_left
-        $data['header']      = $this->load->controller('common/header');
-        $data['column_left'] = $this->load->controller('common/column_left');
-        $data['footer']      = $this->load->controller('common/footer');
-
-        return $data;
-    }
-
-    /**
-     * Manifest URL'ini OpenCart'ın config_url'inden inşa eder.
-     * Storefront base + ?route=extension/dowaba_ai/manifest
-     */
-    private function buildManifestUrl(): string {
-        // 3 katman fallback — config_url admin'de set edilmemiş olabilir, HTTP_CATALOG constant'ı admin context'te tanımlı.
-        $configUrl = (string)$this->config->get('config_url');
-        $base = $configUrl !== '' ? $configUrl : (defined('HTTP_CATALOG') ? HTTP_CATALOG : '');
-        return rtrim($base, '/') . '/index.php?route=extension/dowaba_ai/manifest';
-    }
-
-    /**
-     * Form validation. Şu an minimum: permission check.
-     */
-    private function validate(): bool {
-        if (!$this->user->hasPermission('modify', 'extension/dowaba_ai/module/dowaba')) {
-            $this->session->data['error_warning'] = $this->language->get('error_permission');
-            return false;
-        }
-
-        // IP whitelist sanity check
-        $ipWhitelist = trim($this->request->post[$this->settingPrefix . 'ip_whitelist'] ?? '');
-        if ($ipWhitelist !== '') {
-            $ips = array_map('trim', explode(',', $ipWhitelist));
-            foreach ($ips as $ip) {
-                if (!filter_var($ip, FILTER_VALIDATE_IP)) {
-                    $this->session->data['error_warning'] = sprintf($this->language->get('error_invalid_ip'), $ip);
-                    return false;
-                }
-            }
-        }
-
-        return true;
+        return $result;
     }
 }
