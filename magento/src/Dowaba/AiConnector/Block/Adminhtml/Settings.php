@@ -21,8 +21,8 @@ use Magento\Store\Model\StoreManagerInterface;
 
 class Settings extends Template
 {
-    /** Dowaba production egress IPs (server2 + server3) — suggested whitelist. */
-    public const DOWABA_PROD_IPS = '178.105.68.170, 49.13.120.112';
+    /** Outgoing addresses of DoWaba (measured on 2026-12-23), shown as the suggested allow list. */
+    public const DOWABA_PROD_IPS = '116.202.235.124, 2a01:4f8:2b02:2d5::2';
 
     public function __construct(
         Context $context,

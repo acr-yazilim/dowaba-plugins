@@ -1,0 +1,185 @@
+{
+  "_aciklama": "SiteIkasIntegrationView.vue metinleri. Her dildeki nesne resources/lang/<dil>.json → views.integrations.site_ikas_integration_view içine DERİN birleştirilir (errors ve scopes alt nesnedir; öteki errors anahtarları kalır). Ekran artık kullanmıyor, silinebilir: beta_tag, beta_warning, how_step_4.",
+  "tr": {
+    "page_subtitle": "İkas mağazanı bağla. Bot müşterinin sorduğu ürünü bulur, fiyatını ve stoğunu söyler, siparişinin kargo durumunu bildirir ve satın alma bağlantısını gönderir.",
+    "method_quick_tab": "Özel Uygulama anahtarıyla",
+    "method_oauth_tab": "İkas onayıyla",
+    "quick_subtitle": "İkas panelinde kendi mağazan için bir özel uygulama açarsın ve iki anahtarını buraya yapıştırırsın. Kod yazman gerekmez.",
+    "quick_how_step_1": "İkas panelinde <strong>Uygulamalar → Uygulamalarım</strong> sayfasını aç ve <strong>Özel Uygulamalar'a Git</strong> düğmesine bas.",
+    "quick_how_step_2": "Yeni bir uygulama oluştur ve <strong>Standart Uygulama</strong> seç. İzinlerde ürünleri, siparişleri ve müşterileri <strong>görüntüleme</strong> iznini ver. Düzenleme izni gerekmez.",
+    "quick_how_step_3": "İkas'ın gösterdiği <strong>Client ID</strong> ve <strong>Client Secret</strong> değerlerini kopyala. Client Secret yalnız bir kez gösterilir.",
+    "quick_how_step_4": "Mağaza adını ve iki anahtarı bu sayfadaki forma yapıştır, sonra <strong>Bağlan</strong> düğmesine bas.",
+    "quick_failed": "Bağlantı kurulamadı. Mağaza adını, Client ID ve Client Secret değerlerini kontrol et.",
+    "store_address_label": "İkas mağaza adı",
+    "store_address_placeholder": "magazam",
+    "store_address_hint": "İkas panelinin adresinin başındaki ad. Adres https://magazam.myikas.com ise magazam yaz. Adresin tamamını da yapıştırabilirsin.",
+    "how_step_5": "Bot fonksiyonları kendiliğinden yüklenir.",
+    "expired_help": "İkas bağlantısı kesildi; bot mağazandan bilgi okuyamıyor. Aşağıdan yeniden bağlan.",
+    "functions_missing": "Bot fonksiyonları yüklenemedi. Aşağıdaki adresi içe aktar ya da bağlantıyı kaldırıp yeniden bağlan.",
+    "missing_scopes": "Eksik izin var; bot bu bilgileri okuyamaz. İkas'ta bu izinleri de taşıyan yeni bir özel uygulama aç. Sonra bu bağlantıyı kaldır ve yeni anahtarlarla yeniden bağlan:",
+    "scopes": {
+      "read_products": "Ürünler",
+      "read_orders": "Siparişler",
+      "read_customers": "Müşteriler"
+    },
+    "errors": {
+      "store_name_invalid": "Bu bir ikas mağaza adı değil. İkas panelinin adresinin başındaki adı yaz: https://magazam.myikas.com için magazam."
+    }
+  },
+  "en": {
+    "page_subtitle": "Connect your ikas store. The bot finds the product a customer asks about, tells its price and stock, reports the shipping status of their order and sends the purchase link.",
+    "method_quick_tab": "With a private app key",
+    "method_oauth_tab": "With ikas approval",
+    "quick_subtitle": "You create a private app for your own store in the ikas panel and paste its two keys here. No coding needed.",
+    "quick_how_step_1": "In the ikas panel open <strong>Apps → My Apps</strong> and click <strong>Go to Private Apps</strong>.",
+    "quick_how_step_2": "Create a new app and choose <strong>Standard App</strong>. Allow it to <strong>view</strong> products, orders and customers. It does not need permission to edit.",
+    "quick_how_step_3": "Copy the <strong>Client ID</strong> and <strong>Client Secret</strong> that ikas shows. The Client Secret is shown only once.",
+    "quick_how_step_4": "Paste the store name and the two keys into the form on this page, then click <strong>Connect</strong>.",
+    "quick_failed": "Could not connect. Check the store name, Client ID and Client Secret.",
+    "store_address_label": "ikas store name",
+    "store_address_placeholder": "mystore",
+    "store_address_hint": "The name at the start of your ikas panel address. If the address is https://mystore.myikas.com, enter mystore. You can also paste the full address.",
+    "how_step_5": "The bot functions are installed automatically.",
+    "expired_help": "The ikas connection was lost; the bot cannot read your store. Reconnect below.",
+    "functions_missing": "The bot functions could not be installed. Import the address below, or remove the connection and connect again.",
+    "missing_scopes": "A permission is missing, so the bot cannot read this information. In ikas, create a new private app that also has these permissions. Then remove this connection and connect again with the new keys:",
+    "scopes": {
+      "read_products": "Products",
+      "read_orders": "Orders",
+      "read_customers": "Customers"
+    },
+    "errors": {
+      "store_name_invalid": "This is not an ikas store name. Enter the name at the start of your ikas panel address: mystore for https://mystore.myikas.com."
+    }
+  },
+  "ru": {
+    "page_subtitle": "Подключите магазин ikas. Бот находит нужный покупателю товар, сообщает цену и наличие, показывает статус доставки заказа и отправляет ссылку на покупку.",
+    "method_quick_tab": "С ключом частного приложения",
+    "method_oauth_tab": "Через подтверждение ikas",
+    "quick_subtitle": "Вы создаёте в панели ikas частное приложение для своего магазина и вставляете сюда два его ключа. Программировать не нужно.",
+    "quick_how_step_1": "В панели ikas откройте <strong>Uygulamalar → Uygulamalarım</strong> (Приложения → Мои приложения) и нажмите <strong>Özel Uygulamalar'a Git</strong> (Перейти к частным приложениям).",
+    "quick_how_step_2": "Создайте новое приложение и выберите <strong>Standart Uygulama</strong> (Стандартное приложение). Разрешите <strong>просмотр</strong> товаров, заказов и клиентов. Разрешение на изменение не нужно.",
+    "quick_how_step_3": "Скопируйте <strong>Client ID</strong> и <strong>Client Secret</strong>, которые покажет ikas. Client Secret показывается только один раз.",
+    "quick_how_step_4": "Вставьте имя магазина и два ключа в форму на этой странице и нажмите <strong>Подключить</strong>.",
+    "quick_failed": "Не удалось подключить. Проверьте имя магазина, Client ID и Client Secret.",
+    "store_address_label": "Имя магазина ikas",
+    "store_address_placeholder": "mystore",
+    "store_address_hint": "Имя в начале адреса панели ikas. Если адрес https://mystore.myikas.com, введите mystore. Можно вставить и адрес целиком.",
+    "how_step_5": "Функции бота устанавливаются автоматически.",
+    "expired_help": "Связь с ikas прервана; бот не может читать данные магазина. Подключите его заново ниже.",
+    "functions_missing": "Не удалось установить функции бота. Импортируйте адрес ниже или удалите подключение и подключите магазин заново.",
+    "missing_scopes": "Не хватает разрешения, бот не может прочитать эти данные. Создайте в ikas новое частное приложение с этими разрешениями. Затем удалите это подключение и подключите магазин заново с новыми ключами:",
+    "scopes": {
+      "read_products": "Товары",
+      "read_orders": "Заказы",
+      "read_customers": "Клиенты"
+    },
+    "errors": {
+      "store_name_invalid": "Это не имя магазина ikas. Введите имя в начале адреса панели ikas: mystore для https://mystore.myikas.com."
+    }
+  },
+  "de": {
+    "page_subtitle": "Verbinde deinen ikas-Shop. Der Bot findet das gesuchte Produkt, nennt Preis und Bestand, gibt den Versandstatus der Bestellung an und sendet den Kauflink.",
+    "method_quick_tab": "Mit Schlüssel einer privaten App",
+    "method_oauth_tab": "Mit ikas-Freigabe",
+    "quick_subtitle": "Du legst im ikas-Panel eine private App für deinen eigenen Shop an und fügst ihre zwei Schlüssel hier ein. Programmieren ist nicht nötig.",
+    "quick_how_step_1": "Öffne im ikas-Panel <strong>Uygulamalar → Uygulamalarım</strong> (Apps → Meine Apps) und klicke auf <strong>Özel Uygulamalar'a Git</strong> (Zu den privaten Apps).",
+    "quick_how_step_2": "Lege eine neue App an und wähle <strong>Standart Uygulama</strong> (Standard-App). Erlaube das <strong>Ansehen</strong> von Produkten, Bestellungen und Kunden. Eine Bearbeitungsberechtigung ist nicht nötig.",
+    "quick_how_step_3": "Kopiere <strong>Client ID</strong> und <strong>Client Secret</strong>, die ikas anzeigt. Das Client Secret wird nur einmal angezeigt.",
+    "quick_how_step_4": "Füge den Shopnamen und die zwei Schlüssel in das Formular auf dieser Seite ein und klicke auf <strong>Verbinden</strong>.",
+    "quick_failed": "Verbindung fehlgeschlagen. Prüfe Shopname, Client ID und Client Secret.",
+    "store_address_label": "ikas-Shopname",
+    "store_address_placeholder": "meinshop",
+    "store_address_hint": "Der Name am Anfang deiner ikas-Panel-Adresse. Lautet die Adresse https://meinshop.myikas.com, gib meinshop ein. Du kannst auch die ganze Adresse einfügen.",
+    "how_step_5": "Die Bot-Funktionen werden automatisch installiert.",
+    "expired_help": "Die ikas-Verbindung wurde getrennt; der Bot kann deinen Shop nicht lesen. Verbinde ihn unten erneut.",
+    "functions_missing": "Die Bot-Funktionen konnten nicht installiert werden. Importiere die Adresse unten oder entferne die Verbindung und verbinde den Shop erneut.",
+    "missing_scopes": "Eine Berechtigung fehlt; der Bot kann diese Daten nicht lesen. Lege in ikas eine neue private App mit diesen Berechtigungen an. Entferne dann diese Verbindung und verbinde den Shop mit den neuen Schlüsseln erneut:",
+    "scopes": {
+      "read_products": "Produkte",
+      "read_orders": "Bestellungen",
+      "read_customers": "Kunden"
+    },
+    "errors": {
+      "store_name_invalid": "Das ist kein ikas-Shopname. Gib den Namen am Anfang deiner ikas-Panel-Adresse ein: meinshop für https://meinshop.myikas.com."
+    }
+  },
+  "ar": {
+    "page_subtitle": "اربط متجرك على ikas. يعثر البوت على المنتج الذي يسأل عنه العميل ويذكر السعر والمخزون وحالة شحن الطلب ويرسل رابط الشراء.",
+    "method_quick_tab": "بمفتاح تطبيق خاص",
+    "method_oauth_tab": "بموافقة ikas",
+    "quick_subtitle": "تنشئ في لوحة ikas تطبيقا خاصا لمتجرك وتلصق مفتاحيه هنا. لا حاجة إلى كتابة أي كود.",
+    "quick_how_step_1": "في لوحة ikas افتح <strong>Uygulamalar → Uygulamalarım</strong> (التطبيقات ← تطبيقاتي) واضغط <strong>Özel Uygulamalar'a Git</strong> (الانتقال إلى التطبيقات الخاصة).",
+    "quick_how_step_2": "أنشئ تطبيقا جديدا واختر <strong>Standart Uygulama</strong> (تطبيق قياسي). امنحه إذن <strong>عرض</strong> المنتجات والطلبات والعملاء. لا حاجة إلى إذن التعديل.",
+    "quick_how_step_3": "انسخ <strong>Client ID</strong> و<strong>Client Secret</strong> اللذين يعرضهما ikas. يظهر Client Secret مرة واحدة فقط.",
+    "quick_how_step_4": "الصق اسم المتجر والمفتاحين في النموذج في هذه الصفحة ثم اضغط <strong>اتصال</strong>.",
+    "quick_failed": "تعذر الربط. تحقق من اسم المتجر وClient ID وClient Secret.",
+    "store_address_label": "اسم متجر ikas",
+    "store_address_placeholder": "mystore",
+    "store_address_hint": "الاسم في بداية عنوان لوحة ikas. إذا كان العنوان https://mystore.myikas.com فاكتب mystore. يمكنك أيضا لصق العنوان كاملا.",
+    "how_step_5": "تثبت وظائف البوت تلقائيا.",
+    "expired_help": "انقطع الاتصال مع ikas ولا يستطيع البوت قراءة متجرك. أعد الربط أدناه.",
+    "functions_missing": "تعذر تثبيت وظائف البوت. استورد العنوان أدناه أو أزل الربط ثم اربط المتجر من جديد.",
+    "missing_scopes": "ينقص إذن، لذلك لا يستطيع البوت قراءة هذه المعلومات. أنشئ في ikas تطبيقا خاصا جديدا يحمل هذه الأذونات أيضا. ثم أزل هذا الربط واربط المتجر من جديد بالمفاتيح الجديدة:",
+    "scopes": {
+      "read_products": "المنتجات",
+      "read_orders": "الطلبات",
+      "read_customers": "العملاء"
+    },
+    "errors": {
+      "store_name_invalid": "هذا ليس اسم متجر ikas. اكتب الاسم في بداية عنوان لوحة ikas: ‏mystore للعنوان https://mystore.myikas.com."
+    }
+  },
+  "fr": {
+    "page_subtitle": "Connectez votre boutique ikas. Le bot trouve le produit demandé, indique son prix et son stock, donne l'état de livraison de la commande et envoie le lien d'achat.",
+    "method_quick_tab": "Avec la clé d'une application privée",
+    "method_oauth_tab": "Avec l'autorisation ikas",
+    "quick_subtitle": "Vous créez une application privée pour votre boutique dans le panneau ikas et collez ses deux clés ici. Aucun code n'est nécessaire.",
+    "quick_how_step_1": "Dans le panneau ikas, ouvrez <strong>Uygulamalar → Uygulamalarım</strong> (Applications → Mes applications) et cliquez sur <strong>Özel Uygulamalar'a Git</strong> (Aller aux applications privées).",
+    "quick_how_step_2": "Créez une application et choisissez <strong>Standart Uygulama</strong> (Application standard). Autorisez la <strong>consultation</strong> des produits, des commandes et des clients. Aucun droit de modification n'est nécessaire.",
+    "quick_how_step_3": "Copiez le <strong>Client ID</strong> et le <strong>Client Secret</strong> affichés par ikas. Le Client Secret n'est affiché qu'une seule fois.",
+    "quick_how_step_4": "Collez le nom de la boutique et les deux clés dans le formulaire de cette page, puis cliquez sur <strong>Connecter</strong>.",
+    "quick_failed": "Connexion impossible. Vérifiez le nom de la boutique, le Client ID et le Client Secret.",
+    "store_address_label": "Nom de la boutique ikas",
+    "store_address_placeholder": "maboutique",
+    "store_address_hint": "Le nom au début de l'adresse de votre panneau ikas. Si l'adresse est https://maboutique.myikas.com, saisissez maboutique. Vous pouvez aussi coller l'adresse complète.",
+    "how_step_5": "Les fonctions du bot sont installées automatiquement.",
+    "expired_help": "La connexion ikas est interrompue ; le bot ne peut pas lire votre boutique. Reconnectez-la ci-dessous.",
+    "functions_missing": "Les fonctions du bot n'ont pas pu être installées. Importez l'adresse ci-dessous ou supprimez la connexion puis reconnectez la boutique.",
+    "missing_scopes": "Une autorisation manque ; le bot ne peut pas lire ces données. Dans ikas, créez une nouvelle application privée avec ces autorisations. Supprimez ensuite cette connexion et reconnectez la boutique avec les nouvelles clés :",
+    "scopes": {
+      "read_products": "Produits",
+      "read_orders": "Commandes",
+      "read_customers": "Clients"
+    },
+    "errors": {
+      "store_name_invalid": "Ce n'est pas un nom de boutique ikas. Saisissez le nom au début de l'adresse de votre panneau ikas : maboutique pour https://maboutique.myikas.com."
+    }
+  },
+  "it": {
+    "page_subtitle": "Collega il tuo negozio ikas. Il bot trova il prodotto richiesto, comunica prezzo e disponibilità, indica lo stato di spedizione dell'ordine e invia il link di acquisto.",
+    "method_quick_tab": "Con la chiave di un'app privata",
+    "method_oauth_tab": "Con l'approvazione ikas",
+    "quick_subtitle": "Crei un'app privata per il tuo negozio nel pannello ikas e incolli qui le sue due chiavi. Non serve scrivere codice.",
+    "quick_how_step_1": "Nel pannello ikas apri <strong>Uygulamalar → Uygulamalarım</strong> (App → Le mie app) e fai clic su <strong>Özel Uygulamalar'a Git</strong> (Vai alle app private).",
+    "quick_how_step_2": "Crea una nuova app e scegli <strong>Standart Uygulama</strong> (App standard). Consenti la <strong>visualizzazione</strong> di prodotti, ordini e clienti. Non serve il permesso di modifica.",
+    "quick_how_step_3": "Copia il <strong>Client ID</strong> e il <strong>Client Secret</strong> mostrati da ikas. Il Client Secret viene mostrato una sola volta.",
+    "quick_how_step_4": "Incolla il nome del negozio e le due chiavi nel modulo di questa pagina, poi fai clic su <strong>Connetti</strong>.",
+    "quick_failed": "Collegamento non riuscito. Controlla il nome del negozio, il Client ID e il Client Secret.",
+    "store_address_label": "Nome del negozio ikas",
+    "store_address_placeholder": "mionegozio",
+    "store_address_hint": "Il nome all'inizio dell'indirizzo del tuo pannello ikas. Se l'indirizzo è https://mionegozio.myikas.com, scrivi mionegozio. Puoi anche incollare l'indirizzo completo.",
+    "how_step_5": "Le funzioni del bot vengono installate automaticamente.",
+    "expired_help": "Il collegamento con ikas si è interrotto; il bot non può leggere il tuo negozio. Ricollegalo qui sotto.",
+    "functions_missing": "Non è stato possibile installare le funzioni del bot. Importa l'indirizzo qui sotto oppure rimuovi il collegamento e collega di nuovo il negozio.",
+    "missing_scopes": "Manca un permesso; il bot non può leggere questi dati. In ikas crea una nuova app privata con questi permessi. Poi rimuovi questo collegamento e collega di nuovo il negozio con le nuove chiavi:",
+    "scopes": {
+      "read_products": "Prodotti",
+      "read_orders": "Ordini",
+      "read_customers": "Clienti"
+    },
+    "errors": {
+      "store_name_invalid": "Questo non è un nome di negozio ikas. Scrivi il nome all'inizio dell'indirizzo del pannello ikas: mionegozio per https://mionegozio.myikas.com."
+    }
+  }
+}

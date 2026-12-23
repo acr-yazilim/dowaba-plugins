@@ -10,8 +10,8 @@ Thumbs.db
 *~
 
 # Build artifacts
-**/dist/*.ocmod.zip
-**/dist/*.zip
+# Yüklenecek paketler. GitHub sürümünü iş akışı üretir; PrestaShop paketi yalnız Addons'tan dağıtılır.
+**/dist/
 **/build/
 
 # Docker volumes

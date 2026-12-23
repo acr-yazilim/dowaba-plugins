@@ -489,7 +489,7 @@ Bkz: `app/Http/Controllers/Api/ShopifyOAuthController.php`, `IkasOAuthController
 
 ## 8. PrestaShop Validator Compliance (zorunlu)
 
-> 📦 **Detaylar taşındı → [prestashop/MARKETPLACE.md § 5](prestashop/MARKETPLACE.md)** (PrestaShop tek otoritesi).
+> 📦 **Detaylar taşındı → dowaba deposu `magaza-basvuru/prestashop-magaza-kaydi.md` § 5** (PrestaShop tek otoritesi).
 > Tam kod örnekleri (her klasörde `index.php`, root `.htaccess`, license header, structure exit, PSR-12, SQL_MODE
 > tuzağı) + Marketplace submission/validation/fee süreci orada.
 
@@ -667,14 +667,14 @@ Manifest controller `HTTP_HOST`'tan resolve ettiği için tunnel domain'ine otom
 | 7 | Cloudflare quick tunnel her açışta URL değişir | Manifest re-import gerekir veya persistent tunnel kur |
 | 8 | OpenCart `editSetting()` aynı code grupta DELETE+INSERT — sıralı çağrılar önceki key'leri siler | Tek call'da tüm key'leri ver |
 | 9 | UnifiedAIService Gemini exception swallow | DB'den AI cevabını + audit log'unu oku, binary search |
-| 10 | PrestaShop validator strict SQL_MODE — INSERT'lerde tüm NOT NULL kolonlar dolu | `SET SESSION sql_mode=''` — detay [prestashop/MARKETPLACE.md § 5.5](prestashop/MARKETPLACE.md) |
+| 10 | PrestaShop validator strict SQL_MODE — INSERT'lerde tüm NOT NULL kolonlar dolu | `SET SESSION sql_mode=''` — detay dowaba deposu `magaza-basvuru/prestashop-magaza-kaydi.md` § 5.5 |
 
 ---
 
 ## 16. İlgili Dokümanlar (cross-reference)
 
 - **Bu repo:** `opencart/`, `woocommerce/`, `prestashop/`, `shopify/`, `ikas/` — her plugin kendi README + CHANGELOG
-- **PrestaShop Marketplace/validation tek otoritesi:** [prestashop/MARKETPLACE.md](prestashop/MARKETPLACE.md) — submission, validator compliance (§8 buraya taşındı), 99 € fee, 9.0 uyumluluk, panel izleme
+- **PrestaShop Marketplace/validation tek otoritesi:** dowaba deposu `magaza-basvuru/prestashop-magaza-kaydi.md` — submission, validator compliance (§8 buraya taşındı), 99 € fee, 9.0 uyumluluk, panel izleme
 - **Dowaba ana proje:** `../dowaba/PROJE_HARITASI.md` — Dowaba backend mimarisi
 - **Function gateway:** `../dowaba/.../UnifiedAIService.php`, `BundleImporter.php`, `HttpHandler.php`
 - **OpenCart memory:** `~/.claude/projects/-Users-aydinacar-Documents-dowaba/memory/feature_brand_resolver_service.md` benzeri

@@ -1,61 +1,75 @@
-# İkas Entegrasyonu — Tek Otorite Doküman
+# İkas Entegrasyonu: Tek Otorite Doküman
 
-> **Durum (2026-07-01): CANLI (Beta).** İki bağlanma yolu: **Private App "Hızlı Bağlan"** (canlı, önerilen)
-> ve **Public App OAuth** (kod hazır, İkas Partner/App Store onayı sürüyor).
-> Diğer plugin'lerden farklı: İkas SaaS olduğu için mağazaya **dosya yüklenmez** — tüm kod
-> DoWaba Laravel backend'inde yaşar (bu repoda İkas klasörü yok; bu doküman mimari referansıdır).
+> **Durum (23.12.2026):** Kod v0.2.0 hazır, dowaba deposunun yayınını bekliyor. O güne kadar canlıda v0.1 var ve hiç bağlı
+> mağaza yok.
+> İki bağlanma yolu: **Özel Uygulama anahtarı** (her mağazada çalışır, onay istemez) ve **ikas onayı / OAuth**
+> (DoWaba uygulaması ikas iş ortağı panelinde tanımlanınca açılır).
+> ikas barındırılan bir platformdur; mağazaya **dosya yüklenmez**. Bütün kod DoWaba backend'indedir.
+> Liste metni: [ikas/APP_LISTING.md](./ikas/APP_LISTING.md) ·
+> Panel çevirileri: [ikas/panel-i18n.json](./ikas/panel-i18n.json)
 
-## 1. İkas'ın iki uygulama modeli (araştırma-doğrulanmış)
+## 1. İki uygulama modeli
 
-| | **Private App (Özel Uygulama)** | **Public/Admin App (App Store)** |
+| | **Özel Uygulama (Private App)** | **Mağaza Uygulaması (Admin App)** |
 |---|---|---|
-| Grant | `client_credentials` | `authorization_code` (+ refresh, rotate edilir) |
-| Kim oluşturur | Mağaza sahibi kendi panelinden (Uygulamalar → Özel Uygulamalar) | Geliştirici, Partner hesabıyla |
-| Partner onayı | **Gerekmez** | Gerekir |
-| refresh_token | Yok (süre bitince yeniden mint) | Var |
-| Token ömrü | 14400 sn (4 saat) | Belirsiz (defensive 1 saat + refresh) |
+| Yetki | `client_credentials` | `authorization_code` + `refresh_token` (her yenilemede değişir) |
+| Kim açar | Mağaza sahibi: Uygulamalar → Uygulamalarım → Özel Uygulamalar'a Git → Standart Uygulama | DoWaba, iş ortağı panelinde |
+| ikas onayı | Gerekmez | "Herkese açık" yayında gerekir, "Gizli" yayında gerekmez |
+| Client Secret | Bir kez gösterilir | İş ortağı panelinde |
 
-- **Token endpoint (store-specific):** `https://{store}.myikas.com/api/admin/oauth/token`
-- **GraphQL endpoint (merkezi):** `https://api.myikas.com/api/v1/admin/graphql` (Bearer) — İkas yalnız GraphQL sunar, REST yok.
-- Rate limit: 10 istek/10 sn + **hata-oranı bazlı otomatik bloklama** (kalıcıya kadar gidebilir) — hatalı query akıtma.
+- **Yetkilendirme:** `https://{store}.myikas.com/api/admin/oauth/authorize` (v0.1'deki `/admin/oauth/authorize` 404 döner)
+- **Token:** `https://{store}.myikas.com/api/admin/oauth/token`
+- **GraphQL:** `https://api.myikas.com/api/v2/admin/graphql`
+- **İzinler** (virgülle ayrılır): `read_products,read_orders,read_customers`. v2'de stok okumak için `read_products` yeter.
+- **Sınır:** 10 saniyede 50 istek. Bir saatte isteklerin %25'inden fazlası hatalıysa ikas uygulamayı bir saat engeller;
+  bu yüzden sorgular yayından önce şemaya karşı doğrulanır.
 
-## 2. DoWaba implementasyonu (dowaba repo, backend/)
+## 2. DoWaba kodu (dowaba deposu, `backend/`)
 
 | Katman | Dosya |
 |---|---|
-| Migration | `2026_11_24_000001_create_ikas_connections_table.php` + `2027_01_23_000001_add_private_app_to_ikas_connections.php` (`app_type`, `client_id`, `client_secret` — encrypted) |
-| Model | `app/Models/IkasConnection.php` (`isPrivate()`, tokenUrl(), encrypted cast'ler, site_id UNIQUE) |
-| OAuth service | `app/Services/IkasOAuthService.php` — `authorizeUrl/exchangeCode/refresh` (Public) + `acquireClientCredentialsToken/remintClientCredentials` (Private); `ensureFresh()` polymorphic |
-| GraphQL service | `app/Services/IkasGraphQLService.php` — 10 fonksiyon (aşağıda) |
-| Controllers | `IkasOAuthController` (start/callback/quickConnect/index/destroy) + `IkasManifestController` + `IkasProxyController` |
-| Routes | sanctum: `POST ikas/oauth/start`, `POST ikas/connections/quick-connect`, `GET/DELETE ikas/connections*` · public: `GET ikas/oauth/callback`, throttle:120 `ikas/manifest/{token}` + `ikas/proxy/{token}/{action}` |
-| Frontend | `admin/src/views/integrations/SiteIkasIntegrationView.vue` — 2 sekme: "API Anahtarı (Hızlı)" (default) + "İkas Onayı" (OAuth popup) |
+| Model | `app/Models/IkasConnection.php` (anahtarlar şifreli, site başına bir satır, `missingScopes()`) |
+| Yetki | `app/Services/IkasOAuthService.php` (`ensureFresh()` iki modeli de yeniler; yalnız 400/401/403 bağlantıyı `expired` yapar, geçici kesinti yapmaz) |
+| Sorgular | `app/Services/IkasGraphQLService.php` |
+| Uçlar | `IkasOAuthController` (start, quickConnect, callback, install, index, destroy) · `IkasManifestController` · `IkasProxyController` |
+| Panel | `admin/src/views/integrations/SiteIkasIntegrationView.vue`, `admin/src/views/ConnectIkasStoreView.vue`, `admin/src/utils/ikasStore.js` |
+| Test | `IkasGraphQLServiceTest`, `IkasConnectTest`, `IkasBotFunctionsTest`, `tests/Concerns/FakesIkas.php` |
 
-**Akış (Hızlı Bağlan):** kullanıcı İkas'ta Özel Uygulama açar (izinler: ürün/sipariş/stok/müşteri) →
-client_id+secret'i DoWaba paneline girer → token doğrulanır → `ikas_connections` satırı (`app_type='private'`,
-anahtarlar encrypted) → `BundleImporter::importFromManifest` ile 10 AI fonksiyonu **otomatik aktif**.
-Token süresi dolunca saklı anahtarla otomatik yeniden üretilir (kullanıcı hiç uğraşmaz).
+**Mağaza sahibinin yolu:** `/connect/ikas?store=magazam` (ikas'ın Kurulum Adresi buraya getirir) → hesap yoksa kayıt →
+tek sitesi varsa doğrudan ikas ekranı → anahtar ya da ikas onayı → fonksiyonlar kendiliğinden yüklenir → ekran kalan iki
+adımı gösterir (yapay zekayı aç, kanal bağla).
 
-## 3. 10 AI fonksiyonu
+## 3. Bot fonksiyonları (10 adet, hepsi okuma)
 
-`ikas_product_search · product_detail · product_compare · stock_check · category_list ·
-order_status (KVKK email eşleşmesi) · customer_lookup · cart_recover (storefront addtocart linki) ·
-order_preview (5dk cache) · order_confirm`
+| Fonksiyon | Ne döner |
+|---|---|
+| `ikas_product_search`, `ikas_product_detail`, `ikas_product_compare` | Ürün, fiyat, seçenek, stok, görsel, ürün sayfası bağlantısı |
+| `ikas_stock_check`, `ikas_category_list` | Seçenek seçenek stok; kategoriler |
+| `ikas_order_status` | Sipariş ve kargo durumu; e-posta ya da telefon siparişle eşleşmezse bilgi vermez |
+| `ikas_customer_lookup` | Yalnız WhatsApp'ta, yazan numaranın KENDİ son 5 siparişi |
+| `ikas_cart_recover` | Ürün sayfası bağlantıları (sepete ekleme bağlantısı değil) |
+| `ikas_order_preview` | Ürün toplamı. Kargo ve ödenecek tutar boş döner, bot tutar söylemez |
+| `ikas_order_confirm` | Satın alma bağlantıları ve "Sipariş OLUŞTURULMADI" metni |
 
-⚠️ **`order_confirm` = SKELETON (v0.1):** gerçek `createOrderWithTransactions` mutation'ı finalize edilmedi —
-müşteri sepet linkiyle mağazaya yönlendirilir. Finalize için canlı İkas mağazası + GraphQL introspection gerekir.
+⚠️ **Sipariş neden açılmıyor:** `createOrderWithTransactions` ödemesi alınmış siparişi satış kanalı uygulamasından yazar
+(https://builders.ikas.com/docs/admin-api/orders). Bot ödeme almaz; bu mutation'la sipariş açmak mağazaya ödenmemiş
+siparişi ödenmiş gibi yazar. Sipariş müşterinin mağazada ödemesiyle oluşur.
 
-## 4. Açık işler
+## 4. Sorgu doğrulama
 
-1. `order_confirm` finalize (canlı mağaza gerekli)
-2. `order_preview` kargo/vergi hard-coded (≥500₺ ücretsiz / 49₺) → gerçek API'ye bağlanmalı
-3. Public App yolu: İkas Partner onayı bekleniyor (2026-05-24 başvuru) → onaylanınca App Store listing (Faz 6)
-4. Canlı credential ile GraphQL alan-eşleşmesi doğrulaması (Beta etiketi bu yüzden)
-5. v1 → v2 GraphQL geçişi (İkas v2 öneriyor; introspection diff sonrası)
+v0.1'in 8 sorgusundan 4'ü ikas'ın canlı şemasına uymuyordu ve her çağrıda hata verecekti. v0.2 sorgularının hepsi
+23.12.2026'da canlı v2 şemasına karşı doğrulandı. Sorgu değişince şema yeniden okunup doğrulama tekrarlanır.
 
-## 5. İlgili kaynaklar
+## 5. Açık işler
 
-- Memory: `project_ikas_plugin.md` + `project_tr_ecommerce_integrations_2026_07_01.md` (dowaba memory dizini)
-- İkas resmi: `ikas.dev/docs/api/getting-started/authentication` · `builders.ikas.com/docs/app-development`
-- Aynı deseni izleyen kardeş entegrasyonlar (hepsi dowaba backend'inde): Shopier (PAT), İdeaSoft (OAuth2),
-  T-Soft (rest1), N11/Hepsiburada/Pazarama/Çiçeksepeti (satıcı anahtarı), BigCommerce/Wix (token)
+1. Gerçek ikas mağazasında uçtan uca deneme. Bugüne kadar hiç yapılmadı; testler sahte yanıtla koşar.
+   Özellikle ölçülecekler: `listStorefront` üç izinle okunuyor mu, webhook gövdesinde `signature` geliyor mu.
+2. İş ortağı başvurusunun sonucu ve yayın: dowaba deposu `magaza-basvuru/ikas.md`.
+3. Bağlantı `expired` olunca mağaza sahibi yalnız panelde görür; e-posta ya da bildirim gitmez.
+
+## 6. Kaynaklar
+
+- https://builders.ikas.com/docs/app-development/private-app
+- https://builders.ikas.com/docs/app-development/admin-app/build-publish
+- https://builders.ikas.com/docs/admin-api
+- dowaba: `order-notifications.md` (sipariş webhook'u)

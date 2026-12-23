@@ -73,7 +73,7 @@ Admin → **Dowaba AI → Setup & Settings** → 5 adım:
 1. **API Key Üret** — `mgm_xxxxx...` (kopyala, bir kez gösterilir)
 2. **Manifest URL** — kopyala (`https://mağazan.com/dowaba_ai/manifest`)
 3. **Etkinleştirme & İzinler** — Modül aç + `read` (varsayılan açık) / `write` (sipariş için)
-4. **Güvenlik** (opsiyonel) — IP whitelist (`178.105.68.170, 49.13.120.112` Dowaba prod)
+4. **Güvenlik** (opsiyonel) — IP whitelist (`116.202.235.124, 2a01:4f8:2b02:2d5::2` DoWaba çıkış adresleri)
 5. **Bağlantı testi** — yeşil tik ✅
 
 ### 4. Dowaba paneline bağla

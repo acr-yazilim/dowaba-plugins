@@ -1,14 +1,17 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 #
-# DoWaba — Sell on WhatsApp, Instagram & TikTok with AI
-# Server-side OAuth proxy app — NOT embedded (no App Bridge, no Polaris UI).
-# Uses Admin GraphQL API + 3 mandatory GDPR webhooks + optional app/uninstalled.
+# DoWaba: sunucu tarafında çalışan bağımsız uygulama. Shopify yönetimine gömülü DEĞİL.
 #
-# Push config: SHOPIFY_CLI_PARTNERS_TOKEN=atkn_... shopify app deploy --force
+# SIRA: önce dowaba.com kodu canlıya çıkar (/api/shopify/install), sonra bu ayar yayınlanır:
+#   shopify app deploy
+# Ters sırada App URL 404 verir ve kurulum çalışmaz.
+#
+# IP izin listesi bu dosyada DEĞİLDİR; Dev Dashboard > Settings > IP allowlist (dowaba deposu magaza-basvuru/shopify.md, adım 1).
 
 client_id = "b7683aaeb2837957209e4d9007de1a9f"
-# §1.2.1: ?src=shopify → kayıt anında billing_source=shopify işareti, panelde off-platform ödeme gizlenir (dowaba/shopify-billing.md § 3)
-application_url = "https://dowaba.com/admin/?src=shopify"
+# Shopify uygulamayı kurunca ve her açışta bu adresi çağırır; adres hemen izin ekranına gider (App Store şartı 2.3.2).
+# Mağaza bağlanınca hesap "Shopify'dan faturalanır" diye işaretlenir (dowaba/shopify-billing.md § 3).
+application_url = "https://dowaba.com/api/shopify/install"
 embedded = false
 name = "DoWaba"
 
@@ -21,23 +24,28 @@ use_legacy_install_flow = false
 redirect_urls = [ "https://dowaba.com/api/shopify/oauth/callback" ]
 
 [webhooks]
-api_version = "2024-10"
+api_version = "2026-10"
 
-  # Mandatory GDPR compliance webhooks (App Store requirement)
-  # HMAC-SHA256 verify done in ShopifyWebhookController::verifyAndLog()
-  [webhooks.privacy_compliance]
-  customer_data_request_url = "https://dowaba.com/api/shopify/webhooks/customers-data-request"
-  customer_deletion_url = "https://dowaba.com/api/shopify/webhooks/customers-redact"
-  shop_deletion_url = "https://dowaba.com/api/shopify/webhooks/shop-redact"
+  # Zorunlu gizlilik bildirimleri (App Store şartı). İmza denetimi: ShopifyWebhookController::handle
+  [[webhooks.subscriptions]]
+  compliance_topics = [ "customers/data_request" ]
+  uri = "https://dowaba.com/api/shopify/webhooks/customers-data-request"
 
-  # Optional but recommended: app/uninstalled → mark connection as uninstalled
+  [[webhooks.subscriptions]]
+  compliance_topics = [ "customers/redact" ]
+  uri = "https://dowaba.com/api/shopify/webhooks/customers-redact"
+
+  [[webhooks.subscriptions]]
+  compliance_topics = [ "shop/redact" ]
+  uri = "https://dowaba.com/api/shopify/webhooks/shop-redact"
+
+  # Uygulama kaldırıldı: bağlantı kapanır.
   [[webhooks.subscriptions]]
   topics = [ "app/uninstalled" ]
   uri = "https://dowaba.com/api/shopify/webhooks/app-uninstalled"
 
-  # Shopify Billing API (§1.2.1 compliance) — recurring charge status changes
-  # ACTIVE → no-op (return URL callback already activated)
-  # CANCELLED / EXPIRED / DECLINED / FROZEN → UserSubscription status='cancelled'
+  # Plan durumu değişti (Shopify App Pricing). Aylık yenilemede bildirim gelmez;
+  # yenilemeyi shopify:sync-subscriptions komutu okur.
   [[webhooks.subscriptions]]
   topics = [ "app_subscriptions/update" ]
   uri = "https://dowaba.com/api/shopify/webhooks/app-subscriptions-update"

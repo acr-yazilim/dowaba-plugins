@@ -86,7 +86,7 @@ OpenCart için bulduğumuz mimari WooCommerce'e %80 port edildi. **Bu pattern he
 | Katman | Detay |
 |---|---|
 | **Bearer Token** | `opc_` + 64 hex char, SHA-256 hashed in DB |
-| **IP Whitelist** | Opsiyonel, Dowaba prod IP: `178.105.68.170, 49.13.120.112` |
+| **IP Whitelist** | Opsiyonel, DoWaba çıkış adresleri (23.12.2026 ölçüldü): `116.202.235.124, 2a01:4f8:2b02:2d5::2`. Adres değişince eklentilerdeki öneri de değişir |
 | **Scope Guard** | `read` default ON, `write` default OFF (anti prompt-injection) |
 | **Order Confirmation** | 2-step preview → "yes" → confirm (replay-protected) |
 | **Audit Log** | 30-day retention, viewable in admin |
