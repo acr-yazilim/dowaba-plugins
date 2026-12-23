@@ -4,7 +4,7 @@
 
 Magento 2 (Adobe Commerce / Open Source) mağazalarını **Dowaba AI**'ya bağlar. Müşteriler WhatsApp / Instagram / Mail / Voice (telefon) kanallarından doğal dilde ürün arar, karşılaştırır, sipariş verir. 7/24 AI asistan, Türkçe + 30+ dil.
 
-[![Latest Release](https://img.shields.io/badge/latest-v0.1.3-blue)](https://github.com/acr-yazilim/dowaba-plugins/releases/tag/magento-v0.1.3)
+[![Latest Release](https://img.shields.io/badge/latest-v0.1.4-blue)](https://github.com/acr-yazilim/dowaba-plugins/releases/tag/magento-v0.1.4)
 [![Magento 2.4.x](https://img.shields.io/badge/Magento-2.4.x-success)](https://magento.com/)
 [![PHP 8.1+](https://img.shields.io/badge/PHP-8.1%E2%80%938.3-777bb3)](https://www.php.net/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
@@ -31,10 +31,10 @@ AI özet gösterir → "Onaylıyor musun?" → Müşteri "Evet"
 
 | Function | Scope | Ne yapar? |
 |---|---|---|
-| 🔍 `mgm_product_search` | read | Ad/SKU ile ürün ara |
+| 🔍 `mgm_product_search` | read | Ad/SKU ile ürün ara: bugün geçerli, vergi dahil fiyatla |
 | 📦 `mgm_product_detail` | read | Tam ürün bilgisi + özellikler |
 | ⚖️ `mgm_product_compare` | read | 2-3 ürünü yan yana karşılaştır |
-| 📊 `mgm_stock_check` | read | Hızlı stok kontrolü (StockRegistry) |
+| 📊 `mgm_stock_check` | read | Hızlı stok kontrolü: bütün depolar, bekleyen siparişler düşülmüş |
 | 🗂️ `mgm_category_list` | read | Kategori ağacı |
 | 📋 `mgm_order_status` | read | Sipariş takibi (sipariş numarası ve siparişteki e-posta birlikte) |
 | 👤 `mgm_customer_lookup` | read | Yazan kişinin adı ve son 5 siparişi (yalnız WhatsApp, kanıtlanmış numara) |
@@ -123,7 +123,8 @@ bash build.sh
 
 # Test mağazası ve testler (Docker; ilk kurulum yaklaşık 10 dakika)
 bash docker/setup.sh
-python3 test/shop_test.py http://localhost:8087 dwb-mag-web
+python3 test/shop_test.py http://localhost:8087 dwb-mag-web      # müşteri, sipariş, e-posta
+python3 test/product_test.py http://localhost:8087 dwb-mag-web   # fiyat ve stok
 php test/unit_test.php               # Magento gerekmez
 ```
 

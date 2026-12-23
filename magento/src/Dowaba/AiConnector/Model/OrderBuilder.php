@@ -19,8 +19,8 @@ namespace Dowaba\AiConnector\Model;
 use Dowaba\AiConnector\Model\Api\ApiException;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product;
-use Magento\CatalogInventory\Api\StockRegistryInterface;
 use Magento\CatalogInventory\Model\StockStateException;
+use Magento\Checkout\Helper\Data as Checkout;
 use Magento\Customer\Api\Data\GroupInterface;
 use Magento\Directory\Helper\Data as Directory;
 use Magento\Directory\Model\AllowedCountries;
@@ -68,9 +68,10 @@ class OrderBuilder
 
     public function __construct(
         private readonly ProductRepositoryInterface $productRepository,
-        private readonly StockRegistryInterface $stockRegistry,
+        private readonly ProductStock $productStock,
         private readonly StoreManagerInterface $storeManager,
         private readonly Directory $directory,
+        private readonly Checkout $checkout,
         private readonly AllowedCountries $allowedCountries,
         private readonly RegionFactory $regionFactory,
         private readonly QuoteFactory $quoteFactory,
@@ -224,11 +225,14 @@ class OrderBuilder
         $customer = $request['customer'];
         $quote->setStore($this->storeManager->getStore());
         $quote->setCustomerIsGuest(true)->setCustomerGroupId(GroupInterface::NOT_LOGGED_IN_ID);
-        // Without an e-mail address the order gets one that nobody can guess and that no mail server delivers.
-        $quote->setCustomerEmail($customer['email'] ?: 'chat-' . bin2hex(random_bytes(6)) . '@no-email.invalid');
+        $quote->setCustomerEmail($customer['email'] ?: MissingEmail::create());
 
         foreach ($request['items'] as $productId => $quantity) {
             $this->addProduct($quote, (int) $productId, $quantity);
+        }
+        // Chat orders are guest orders. Magento checks this only in its own checkout. Some products need an account too, like downloads.
+        if (!$this->checkout->isAllowedGuestCheckout($quote)) {
+            throw new ApiException(409, 'order_on_website', 'Only customers with an account can order this in the shop. Send the product links, so that the customer can sign in and order on the website.');
         }
         $address = $this->addressData($customer) + ['email' => $quote->getCustomerEmail()];
         $quote->setCustomerFirstname($address['firstname'])->setCustomerLastname($address['lastname']);
@@ -289,7 +293,7 @@ class OrderBuilder
                 'product_id' => $productId,
                 'name'       => (string) $product->getName(),
                 'requested'  => $quantity,
-                'available'  => (int) $this->stockRegistry->getStockItem($productId)->getQty(),
+                'available'  => $this->productStock->read($productId)['stock'],
             ] + $this->customerMessage($e));
         }
         if (is_string($result)) { // size, colour or another choice is missing

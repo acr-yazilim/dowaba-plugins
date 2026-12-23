@@ -12,29 +12,30 @@ services:
     build:
       context: .
       args: { PHP_VERSION: "${PHP_VERSION:-8.3}" }
-    container_name: dwb-mag-web
+    container_name: ${SHOP_NAME:-dwb-mag}-web
     mem_limit: 1g
     depends_on:
       mysql: { condition: service_healthy }
       opensearch: { condition: service_healthy }
     ports:
-      - "127.0.0.1:8087:80"
+      - "127.0.0.1:${SHOP_PORT:-8087}:80"
     volumes:
       - ${MAGENTO_DIR:-./magento}:/var/www/html
       - ${MODULE_DIR:-../src/Dowaba}:/var/www/html/app/code/Dowaba:ro
 
   mysql:
     image: ${MYSQL_IMAGE:-mysql:8.0}
-    container_name: dwb-mag-mysql
+    container_name: ${SHOP_NAME:-dwb-mag}-mysql
     mem_limit: 640m
-    command: --log_bin_trust_function_creators=1 --performance-schema=OFF
+    # Without waiting for the disk: the installation is several times faster, and a test shop may lose data in a crash.
+    command: --log_bin_trust_function_creators=1 --performance-schema=OFF --skip-log-bin --innodb-flush-log-at-trx-commit=0 --innodb-doublewrite=0
     environment:
       MYSQL_ROOT_PASSWORD: magento_root
       MYSQL_DATABASE: magento
       MYSQL_USER: magento
       MYSQL_PASSWORD: magento
     ports:
-      - "127.0.0.1:3309:3306"
+      - "127.0.0.1:${MYSQL_PORT:-3309}:3306"
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
@@ -46,7 +47,7 @@ services:
 
   opensearch:
     image: opensearchproject/opensearch:2.12.0
-    container_name: dwb-mag-os
+    container_name: ${SHOP_NAME:-dwb-mag}-os
     mem_limit: 1g
     environment:
       discovery.type: single-node
@@ -58,7 +59,7 @@ services:
       memlock: { soft: -1, hard: -1 }
       nofile: { soft: 65536, hard: 65536 }
     ports:
-      - "127.0.0.1:9201:9200"
+      - "127.0.0.1:${OPENSEARCH_PORT:-9201}:9200"
     volumes:
       - opensearch-data:/usr/share/opensearch/data
     healthcheck:

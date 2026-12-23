@@ -2,6 +2,42 @@
 
 Tüm önemli değişiklikler bu dosyada listelenir. [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) formatı, [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kuralları.
 
+## [0.1.4] - 2026-12-24 — Doğru fiyat ve gerçek stok
+
+**Güncelleme adımı:** `bin/magento setup:upgrade`, `bin/magento setup:di:compile`, sonra DoWaba panelinde manifesti yeniden içe aktarın.
+
+### Fixed
+- **Başka para birimi gösteren mağazada fiyatın kodu yanlıştı:** 100 TL'lik ürün "100 USD" diye bildiriliyordu. Fiyat artık çevrilmiş
+  tutardır. Kuru yazılmamış para biriminde fiyat, mağazanın temel para birimiyle verilir.
+- **Süresi bitmiş ya da başlamamış indirim geçerli sayılıyordu; katalog fiyat kuralının indirimi hiç görünmüyordu.** Fiyatı artık
+  Magento'nun kendi hesabı verir; tarihli indirim ve katalog kuralı girer. İndirim yoksa `original_price` boştur.
+- **Vergiyi sonradan ekleyen mağazada ürün fiyatı vergisiz, sipariş özeti vergiliydi.** İkisi de artık vergi dahildir. Sitesinde vergisiz
+  fiyat gösteren mağazada yanıt o fiyatı da verir (`price_without_tax`).
+- **Bedeni ya da rengi seçilen ürünün fiyatı 0 görünüyordu.** Yanıt artık en ucuz seçeneğin fiyatını verir ve bunu söyler
+  (`price_from`). Seçmesi zorunlu ek seçeneği olan ürün de böyle bildirilir. Bütün seçenekleri tükenmiş ürünün fiyatı 0 değil, boştur.
+- **Çok depolu mağazada (MSI) yalnız varsayılan depo sayılıyor, henüz gönderilmemiş siparişler düşülmüyordu.** Stok artık web sitesinin
+  bütün depolarının toplamıdır ve bekleyen siparişler düşülür. Satışta olup adedi tutulmayan ya da ön siparişle satılan üründe `stock` boş,
+  `in_stock` doğrudur; teslim günü verilmez. Bu modüllerin olmadığı mağazada stok eskisi gibi okunur.
+- **E-postasız siparişte Magento, modülün yazdığı adrese (`...@no-email.invalid`) e-posta göndermeye çalışıyordu.** Bu adrese artık
+  sipariş, fatura ve kargo e-postası gitmez. Mağaza sahibine giden kopya gitmeye devam eder.
+- **Misafir alışverişi kapalı mağazada sohbetten sipariş açılabiliyordu.** Asistan artık özet vermez; müşteriye ürün bağlantısını verir
+  ve sitede hesabıyla sipariş vermesini söyler. Hesap isteyen indirilebilir ürünler için de aynısı geçerlidir.
+
+### Changed
+- Fonksiyon açıklamaları yapay zekaya yeni alanların anlamını söyler ("...den başlayan fiyat", "stokta, adedi bilinmiyor").
+
+### Bilinen sınırlar
+- Sitesinde vergisiz fiyat gösteren mağazada, kendi vergi sınıfı olmayan ürünün (paket ve grup ürünü) fiyatı vergisiz verilir.
+- Çok depo modülleri olmayan mağazada stok yalnız adede bakar. Adedi tutulmayan ürün (ör. beden seçilen ya da ön siparişle satılan)
+  stokta yok görünür. Elle "stokta yok" yapılmış ama adedi olan ürün stokta görünür.
+- Ürün fiyatındaki vergi mağazanın varsayılan ülkesine göredir. Müşteri başka ülkedeyse sipariş özetindeki fiyat onun vergisiyle hesaplanır.
+- Sabit ürün vergisi (FPT) kullanan mağazada denenmedi.
+- E-postasız siparişin ekranında Magento "müşteriye e-posta gönderildi" yazabilir; e-posta gitmez.
+
+### Test
+- Magento 2.4.7 (MSI 1.2.7) ve 2.4.8 (MSI 1.2.8), PHP 8.3: `test/product_test.py` 313 denetim, `test/shop_test.py` 347 denetim,
+  `test/e2e.sh` 7 denetim. Çok depo modülleri kapalı 2.4.7'de ürün testi 254 denetim. `test/unit_test.php` 173 denetim.
+
 ## [0.1.3] - 2026-12-23 — Sipariş mağazanın kendi sepetinden
 
 **Güncelleme adımı:** `bin/magento setup:upgrade` (yeni tablo: `dowaba_ai_preview`), `bin/magento setup:di:compile`, sonra DoWaba
@@ -41,7 +77,7 @@ panelinde manifesti yeniden içe aktarın.
 - Ödeme yöntemi seçimi: kapıda ödeme, havale ve çek; yalnız mağazada açık olanlar. Hiçbiri açık değilse müşteri siteye yönlendirilir.
 - Müşteri bilgisine posta kodu, eyalet ve ülke eklendi.
 
-### Bilinen sınırlar
+### Bilinen sınırlar (0.1.4'te giderildi)
 - Ürün araması fiyatı mağazanın temel para biriminde verir; sipariş özeti görüntüleme para birimiyle hesaplar.
 - Birden çok depo (MSI) kullanan mağazada stok sorgusu yalnız varsayılan stoğu gösterir. Sipariş sırasında Magento gerçek stoğu denetler.
 

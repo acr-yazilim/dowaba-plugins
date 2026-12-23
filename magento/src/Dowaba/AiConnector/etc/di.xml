@@ -43,6 +43,14 @@
         </arguments>
     </type>
 
+    <!-- Customers without an e-mail address. The low number runs before modules that send with their own mail server. -->
+    <type name="Magento\Sales\Model\Order\Email\Container\IdentityInterface">
+        <plugin name="dowaba_ai_skip_missing_email" type="Dowaba\AiConnector\Plugin\SkipMissingEmail"/>
+    </type>
+    <type name="Magento\Framework\Mail\TransportInterface">
+        <plugin name="dowaba_ai_skip_missing_email" type="Dowaba\AiConnector\Plugin\SkipMissingEmail" sortOrder="-100"/>
+    </type>
+
     <type name="Dowaba\AiConnector\Model\AuditLogger">
         <arguments>
             <argument name="logger" xsi:type="object">Dowaba\AiConnector\Logger\Logger</argument>

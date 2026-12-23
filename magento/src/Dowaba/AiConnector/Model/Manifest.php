@@ -26,7 +26,7 @@ namespace Dowaba\AiConnector\Model;
 class Manifest
 {
     /** Plugin version — single authority. build.sh keeps composer.json + module.xml in sync. */
-    public const PLUGIN_VERSION = '0.1.3';
+    public const PLUGIN_VERSION = '0.1.4';
 
     private const API_PATH = '/dowaba_ai/api';
 
@@ -35,6 +35,11 @@ class Manifest
      * cannot write them. Model\CustomerIdentity trusts nothing else.
      */
     private const IDENTITY = ['identity_channel' => '{{user.channel}}', 'identity_phone' => '{{user.phone}}'];
+
+    /** What the assistant must know about the answers of ProductPrice and ProductStock. */
+    private const PRICE_AND_STOCK = 'price: bugün geçerli, vergi dahil fiyat; para birimi currency alanında. price_from true ise seçime göre artar: '
+        . '"...den başlayan" de. price_without_tax varsa sitede görünen vergisiz fiyattır. price boşsa fiyat söyleme. '
+        . 'in_stock true ve stock boşsa ürün satılıyor, adedi bilinmiyor.';
 
     /** An object without properties makes Gemini refuse the whole function list. "reason" is not sent to the shop. */
     private const NO_PARAMETERS = [
@@ -100,7 +105,7 @@ class Manifest
         return [
             'slug'          => 'mgm_product_search',
             'name'          => 'Ürün ara',
-            'description'   => 'Magento mağazasında ad, SKU veya anahtar kelimeye göre ürün listele. Kullanım: müşteri "iPhone modelleriniz neler?" gibi sorduğunda.',
+            'description'   => 'Magento mağazasında ad, SKU veya anahtar kelimeye göre ürün listele. Kullanım: müşteri "iPhone modelleriniz neler?" gibi sorduğunda. ' . self::PRICE_AND_STOCK,
             'auto_activate' => true,
             'scope'         => 'read',
             'parameters' => [
@@ -116,7 +121,7 @@ class Manifest
                 'url_template'   => $this->url(),
                 'query_template' => ['action' => 'products', 'q' => '{{arg.query}}', 'limit' => '{{arg.limit}}'],
                 'timeout_ms'     => 5000,
-                'response'       => ['data_path' => 'data', 'fields' => ['product_id', 'name', 'price', 'stock', 'url', 'thumb']],
+                'response'       => ['data_path' => 'data', 'fields' => ['product_id', 'name', 'price', 'original_price', 'price_from', 'price_without_tax', 'currency', 'stock', 'in_stock', 'url', 'thumb']],
             ],
         ];
     }
@@ -126,7 +131,7 @@ class Manifest
         return [
             'slug'          => 'mgm_product_detail',
             'name'          => 'Ürün detayı',
-            'description'   => 'Belirli bir ürünün tam bilgilerini döner: ad, fiyat, stok, açıklama, görsel, özellikler. Kullanım: "iPhone 15 Pro hakkında bilgi" gibi.',
+            'description'   => 'Belirli bir ürünün tam bilgilerini döner: ad, fiyat, stok, açıklama, görsel, özellikler. Kullanım: "iPhone 15 Pro hakkında bilgi" gibi. ' . self::PRICE_AND_STOCK,
             'auto_activate' => true,
             'scope'         => 'read',
             'parameters' => [
@@ -150,7 +155,7 @@ class Manifest
         return [
             'slug'          => 'mgm_product_compare',
             'name'          => 'Ürün karşılaştır',
-            'description'   => '2 veya 3 ürünü yan yana karşılaştır. Ortak ve farklı özellikleri çıkarır: fiyat, stok, teknik özellikler. Kullanım: "iPhone 15 ile iPhone 15 Pro arasında fark nedir?" gibi.',
+            'description'   => '2 veya 3 ürünü yan yana karşılaştır. Ortak ve farklı özellikleri çıkarır: fiyat, stok, teknik özellikler. Kullanım: "iPhone 15 ile iPhone 15 Pro arasında fark nedir?" gibi. ' . self::PRICE_AND_STOCK,
             'auto_activate' => true,
             'scope'         => 'read',
             'parameters' => [
@@ -180,7 +185,7 @@ class Manifest
         return [
             'slug'          => 'mgm_stock_check',
             'name'          => 'Stok kontrolü',
-            'description'   => 'Belirli bir ürünün stok adedini hızlıca döndürür. product_detail\'den daha hafif. Kullanım: "bu üründen kaç tane var?" gibi.',
+            'description'   => 'Belirli bir ürünün stok adedini hızlıca döndürür. product_detail\'den daha hafif. in_stock true ve stock boşsa ürün satılıyor, adedi bilinmiyor. Kullanım: "bu üründen kaç tane var?" gibi.',
             'auto_activate' => true,
             'scope'         => 'read',
             'parameters' => [

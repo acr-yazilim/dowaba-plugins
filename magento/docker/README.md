@@ -5,6 +5,7 @@
 ```bash
 bash docker/setup.sh          # Magento 2.4.7, http://localhost:8087 (yaklaşık 10 dakika)
 python3 test/shop_test.py http://localhost:8087 dwb-mag-web
+python3 test/product_test.py http://localhost:8087 dwb-mag-web   # fiyat ve stok; öteki testle aynı anda koşmayın
 docker compose -f docker/docker-compose.yml down -v    # test bitince kapları ve verilerini siler
 ```
 
@@ -12,6 +13,10 @@ docker compose -f docker/docker-compose.yml down -v    # test bitince kapları v
 betiği yeniden koşun. Başka sürüm: `MAGENTO_VERSION=2.4.8 MYSQL_IMAGE=mysql:8.4 bash docker/setup.sh`. Magento'nun kaynağı
 `~/magento-test-<sürüm>` klasöründe kalır (`MAGENTO_DIR` ile değişir). `down -v` sonrası yeniden kurmak için
 önce o klasördeki `app/etc/env.php` dosyasını silin.
+
+**Çok depolu mağaza (MSI):** Magento'nun herkese açık deposunda bu modüller yoktur; Composer ile kurulan mağazaların çoğunda vardır.
+`INVENTORY_VERSION=1.2.7 bash docker/setup.sh` onları da kurar (2.4.8 için `1.2.8`). Ürün testini ikisiyle de koşun: depo denetimleri
+yalnız MSI kuruluyken çalışır. İkinci bir mağazayı yan yana açmak için `SHOP_NAME`, `SHOP_PORT`, `MYSQL_PORT` ve `OPENSEARCH_PORT` verin.
 
 ## Elle kurulum (PHP bilgisayarda)
 

@@ -9,7 +9,7 @@ set_error_handler(function ($no, $message, $file, $line) {
     throw new ErrorException($message, 0, $no, $file, $line);
 });
 $module = dirname(__DIR__) . '/src/Dowaba/AiConnector';
-foreach (['Phone', 'CustomerIdentity', 'Manifest', 'Auth'] as $class) {
+foreach (['Phone', 'CustomerIdentity', 'Manifest', 'Auth', 'MissingEmail'] as $class) {
     require "$module/Model/$class.php";
 }
 
@@ -206,6 +206,16 @@ foreach ([
 }
 check('mapped address in the list', Dowaba\AiConnector\Model\Auth::isInList('10.0.0.1', '::ffff:10.0.0.1'));
 check('list without an address', !Dowaba\AiConnector\Model\Auth::isInList('', ' , '));
+
+// ---------------------------------------------------------------- customers without an e-mail address
+$first = Dowaba\AiConnector\Model\MissingEmail::create();
+check('two placeholders are different', $first !== Dowaba\AiConnector\Model\MissingEmail::create());
+foreach ([
+    $first => true, strtoupper($first) => true, 'guest@dowaba.local' => true, 'Guest@Dowaba.Local' => true,
+    'ayse@example.com' => false, "$first.example.com" => false, 'no-email.invalid@example.com' => false, 'ayse@dowaba.local' => false, '' => false,
+] as $email => $expected) {
+    check("placeholder $email", Dowaba\AiConnector\Model\MissingEmail::is((string) $email) === $expected);
+}
 
 // ---------------------------------------------------------------- orders
 $confirmFields = array_keys($functions['mgm_order_confirm']['parameters']['properties']);

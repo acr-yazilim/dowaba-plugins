@@ -61,6 +61,125 @@ function productWithOption(): int
     return $id;
 }
 
+/** @param array $sizes SKU of a simple product => size. The customer chooses one of them. */
+function configurable(string $sku, array $sizes): int
+{
+    global $magento;
+    $repository = $magento->get(\Magento\Catalog\Api\ProductRepositoryInterface::class);
+    $eav = $magento->get(\Magento\Eav\Setup\EavSetupFactory::class)->create(['setup' => $magento->create(\Magento\Setup\Module\DataSetup::class)]);
+    if (!$eav->getAttributeId('catalog_product', 'dwb_size')) {
+        $eav->addAttribute('catalog_product', 'dwb_size', ['type' => 'int', 'label' => 'Size', 'input' => 'select', 'required' => false, 'global' => 1,
+            'user_defined' => true, 'apply_to' => 'simple', 'group' => 'General', 'option' => ['values' => array_values($sizes)]]);
+        $magento->get(\Magento\Eav\Model\Config::class)->clear();
+    }
+    $attribute = $magento->get(\Magento\Eav\Model\Config::class)->getAttribute('catalog_product', 'dwb_size');
+    $values = $children = [];
+    foreach ($sizes as $child => $size) {
+        $simple = $repository->get($child, true, 0, true);
+        $option = $attribute->setStoreId(0)->getSource()->getOptionId($size);
+        $repository->save($simple->setCustomAttribute('dwb_size', $option)->setVisibility(1));
+        $children[] = $simple->getId();
+        $values[] = ['label' => $size, 'attribute_id' => $attribute->getId(), 'value_index' => $option];
+    }
+    product($sku, 0.0, name: 'Special');
+    $product = $repository->get($sku, true, 0, true);
+    $options = $magento->get(\Magento\ConfigurableProduct\Helper\Product\Options\Factory::class)
+        ->create([['attribute_id' => $attribute->getId(), 'code' => 'dwb_size', 'label' => 'Size', 'position' => 0, 'values' => $values]]);
+    $product->setTypeId('configurable')->getExtensionAttributes()->setConfigurableProductOptions($options)->setConfigurableProductLinks($children);
+    return (int) $repository->save($product)->getId();
+}
+
+/** Special price of a product. Dates like "+1 day"; null = no limit. A price of null removes it. */
+function specialPrice(string $sku, ?float $price, ?string $from = null, ?string $to = null): void
+{
+    global $magento;
+    $date = fn(?string $when): ?string => $when ? date('Y-m-d 00:00:00', strtotime($when)) : null;
+    $product = $magento->create(\Magento\Catalog\Model\Product::class)->setStoreId(0);
+    $product->load($product->getIdBySku($sku));
+    $product->setSpecialPrice($price)->setSpecialFromDate($date($from))->setSpecialToDate($date($to))->save();
+}
+
+/** Catalog rule: this percentage off for one product. 0 removes the rule. */
+function catalogRule(string $sku, int $percent): void
+{
+    global $magento, $db;
+    $db->delete($db->getTableName('catalogrule'), "name = 'dwb'");
+    if ($percent) {
+        $rule = $magento->create(\Magento\CatalogRule\Model\Rule::class)->setData(['name' => 'dwb', 'is_active' => 1, 'website_ids' => [1],
+            'customer_group_ids' => [0], 'simple_action' => 'by_percent', 'discount_amount' => $percent, 'stop_rules_processing' => 0]);
+        $rule->getConditions()->loadArray(['type' => \Magento\CatalogRule\Model\Rule\Condition\Combine::class, 'value' => '1', 'aggregator' => 'all',
+            'conditions' => [['type' => \Magento\CatalogRule\Model\Rule\Condition\Product::class, 'attribute' => 'sku', 'operator' => '==', 'value' => $sku]]]);
+        $rule->save();
+    }
+    $magento->create(\Magento\CatalogRule\Model\Indexer\IndexBuilder::class)->reindexFull();
+}
+
+function reindex(string ...$indexes): void
+{
+    global $magento;
+    foreach ($indexes as $index) {
+        $magento->create(\Magento\Indexer\Model\Indexer::class)->load($index)->reindexAll();
+    }
+}
+
+/** Does this shop have the modules for several stocks (MSI)? */
+/** Stock first: the price index leaves out products that are sold out. */
+function reindexStock(): void
+{
+    reindex(...array_filter(['cataloginventory_stock', hasInventory() ? 'inventory' : null, 'catalog_product_price']));
+}
+
+function hasInventory(): bool
+{
+    global $magento;
+    return $magento->get(\Magento\Framework\Module\Manager::class)->isEnabled('Magento_InventorySalesApi');
+}
+
+/**
+ * Sells the products of the first website from two warehouses.
+ *
+ * @param array $quantities SKU => [quantity in the default warehouse, quantity in the west]. Empty = one warehouse again.
+ */
+function twoWarehouses(array $quantities): void
+{
+    global $magento;
+    // Magento saves only an object that says it has changes.
+    $new = fn(string $class, array $data) => $magento->create('Magento\\' . $class, ['data' => $data])->setDataChanges(true);
+    $stocks = $magento->get(\Magento\InventoryApi\Api\StockRepositoryInterface::class);
+    $sell = function ($stock, string ...$websites) use ($stocks, $new): int {
+        $stock->getExtensionAttributes()->setSalesChannels(array_map(
+            fn(string $website) => $new('InventorySalesApi\Api\Data\SalesChannelInterface', ['type' => 'website', 'code' => $website]),
+            $websites
+        ));
+        return (int) $stocks->save($stock);
+    };
+    foreach ($stocks->getList()->getItems() as $old) {
+        if ($old->getName() === 'dwb') {
+            $sell($stocks->get(1), 'base', 'dwb_second');
+            $stocks->deleteById((int) $old->getStockId());
+        }
+    }
+    if ($quantities) {
+        // Magento keeps the default warehouse for the default stock.
+        foreach (['dwb_east', 'dwb_west'] as $code) {
+            $magento->get(\Magento\InventoryApi\Api\SourceRepositoryInterface::class)->save($new('InventoryApi\Api\Data\SourceInterface',
+                ['source_code' => $code, 'name' => $code, 'enabled' => true, 'country_id' => 'TR', 'postcode' => '35000']));
+        }
+        $stockId = $sell($new('InventoryApi\Api\Data\StockInterface', ['name' => 'dwb']), 'base');
+        $links = $items = [];
+        foreach (['dwb_east', 'dwb_west'] as $place => $code) {
+            $links[] = $new('InventoryApi\Api\Data\StockSourceLinkInterface', ['source_code' => $code, 'stock_id' => $stockId, 'priority' => $place + 1]);
+            foreach ($quantities as $sku => $quantity) {
+                $items[] = $new('InventoryApi\Api\Data\SourceItemInterface',
+                    ['source_code' => $code, 'sku' => $sku, 'quantity' => $quantity[$place], 'status' => (int) ($quantity[$place] > 0)]);
+            }
+        }
+        $magento->get(\Magento\InventoryApi\Api\StockSourceLinksSaveInterface::class)->execute($links);
+        $magento->get(\Magento\InventoryApi\Api\SourceItemsSaveInterface::class)->execute($items);
+    }
+    reindexStock();
+}
+
 /** 10% discount if the customer pays by bank transfer. */
 function bankTransferDiscount(bool $active): void
 {
@@ -163,7 +282,14 @@ function run(string $action, array $args)
                 'carriers/flatrate/active' => 1, 'carriers/flatrate/price' => 7.5, 'carriers/flatrate/type' => 'O',
                 'carriers/flatrate/sallowspecific' => 0, 'carriers/freeshipping/active' => 0, 'sales/minimum_order/active' => 0,
                 'payment/checkmo/active' => 1, 'payment/cashondelivery/active' => 0, 'payment/banktransfer/active' => 0,
+                'currency/options/allow' => 'TRY', 'currency/options/default' => 'TRY', 'checkout/options/guest_checkout' => 1,
+                'tax/defaults/country' => 'TR', 'tax/calculation/price_includes_tax' => 0, 'tax/display/type' => 1,
+                'sales_email/general/async_sending' => 0, 'sales_email/order/copy_to' => null, 'sales_email/shipment/copy_to' => null,
             ]);
+            if (hasInventory()) {
+                $db->delete($db->getTableName('inventory_reservation')); // pieces in the orders of earlier tests
+                twoWarehouses([]);
+            }
             germanTax();
 
             $collection = $magento->create(\Magento\Customer\Model\ResourceModel\Customer\Collection::class)
@@ -176,6 +302,8 @@ function run(string $action, array $args)
             $special = ['few' => product('DWB-FEW', 10.0, 3, name: 'Special'), 'elsewhere' => product('DWB-ELSE', 10.0, 10, [$websiteId], 'Special'), 'option' => productWithOption(),
                 'free' => product('DWB-FREE', 0.0, name: 'Special')];
             bankTransferDiscount(false);
+            catalogRule('DWB-ONE', 0);
+            specialPrice('DWB-ONE', null);
             // A new website makes the indexes invalid. Without the stock index no product can be bought.
             $magento->get(\Magento\Indexer\Model\Processor::class)->reindexAllInvalid();
             $magento->get(\Magento\Framework\Indexer\IndexerRegistry::class)->get('cataloginventory_stock')->reindexAll();
@@ -212,6 +340,69 @@ function run(string $action, array $args)
         case 'bank_transfer_discount': // true or false
             bankTransferDiscount($args[0]);
             return true;
+
+        case 'special_price': // SKU, price, first day, last day
+            specialPrice(...$args);
+            return true;
+
+        case 'catalog_rule': // SKU, percent
+            catalogRule(...$args);
+            return true;
+
+        case 'currency_rate': // from, to, rate
+            $db->insertOnDuplicate($db->getTableName('directory_currency_rate'), ['currency_from' => $args[0], 'currency_to' => $args[1], 'rate' => $args[2]]);
+            return true;
+
+        case 'choices': // a product in two sizes: 50 and 70
+            product('DWB-S', 50.0, name: 'Special');
+            product('DWB-L', 70.0, name: 'Special');
+            $id = configurable('DWB-SIZES', ['DWB-S' => 'Small', 'DWB-L' => 'Large']);
+            reindexStock();
+            return $id;
+
+        case 'stock_settings': // SKU, {column of the stock table: value}
+            $product = $magento->get(\Magento\Catalog\Api\ProductRepositoryInterface::class)->get($args[0], true, 0, true);
+            $magento->get(\Magento\Catalog\Api\ProductRepositoryInterface::class)->save($product->setStockData($args[1]));
+            reindexStock();
+            return true;
+
+        case 'download': // a product that the customer gets as a file; its ID
+            $id = product('DWB-FILE', 5.0, name: 'Special');
+            $product = $magento->create(\Magento\Catalog\Model\Product::class)->load($id);
+            if ($product->getTypeId() !== 'downloadable') {
+                $product->setTypeId('downloadable')->setLinksPurchasedSeparately(0)->save();
+                $file = $magento->create(\Magento\Downloadable\Api\Data\File\ContentInterface::class)->setName('test.txt')->setFileData(base64_encode('test'));
+                $link = $magento->create(\Magento\Downloadable\Api\Data\LinkInterface::class)->setTitle('File')->setLinkType('file')->setLinkFileContent($file)
+                    ->setPrice(0)->setNumberOfDownloads(0)->setIsShareable(1)->setSortOrder(1);
+                $magento->get(\Magento\Downloadable\Api\LinkRepositoryInterface::class)->save('DWB-FILE', $link);
+            }
+            reindexStock();
+            return $id;
+
+        case 'send': // an e-mail of another module: to, blind copy
+            $mail = $magento->create(\Magento\Framework\Mail\Template\TransportBuilder::class)
+                ->setTemplateIdentifier('contact_email_email_template')->setTemplateOptions(['area' => 'frontend', 'store' => 1])
+                ->setTemplateVars(['data' => new \Magento\Framework\DataObject(['name' => 'Test'])])->setFromByScope('general')->addTo($args[0]);
+            if (isset($args[1])) {
+                $mail->addBcc($args[1]);
+            }
+            $mail->getTransport()->sendMessage();
+            return true;
+
+        case 'has_inventory':
+            return hasInventory();
+
+        case 'two_warehouses': // {SKU: [quantity, quantity]}
+            twoWarehouses($args[0]);
+            return true;
+
+        case 'send_emails': // the job that sends the e-mails of new orders when the shop does not send them at once
+            $magento->create('SalesOrderSendEmailsCron')->execute();
+            return true;
+
+        case 'ship': // order number; the customer gets an e-mail about it
+            $order = $magento->create(\Magento\Sales\Model\Order::class)->loadByIncrementId($args[0]);
+            return (int) $magento->create(\Magento\Sales\Api\ShipOrderInterface::class)->execute($order->getId(), [], true);
 
         case 'order_email': // order number
             return $db->fetchOne("SELECT customer_email FROM $orders WHERE increment_id = ?", [$args[0]]);

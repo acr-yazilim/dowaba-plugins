@@ -16,13 +16,15 @@ declare(strict_types=1);
 namespace Dowaba\AiConnector\Model\Api;
 
 use Dowaba\AiConnector\Model\CustomerIdentity;
+use Dowaba\AiConnector\Model\MissingEmail;
 use Dowaba\AiConnector\Model\OrderBuilder;
 use Dowaba\AiConnector\Model\OrderPreview;
+use Dowaba\AiConnector\Model\ProductPrice;
+use Dowaba\AiConnector\Model\ProductStock;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product\Attribute\Source\Status as ProductStatus;
 use Magento\Catalog\Model\ResourceModel\Category\CollectionFactory as CategoryCollectionFactory;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory as ProductCollectionFactory;
-use Magento\CatalogInventory\Api\StockRegistryInterface;
 use Magento\Customer\Api\CustomerRepositoryInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\UrlInterface;
@@ -38,7 +40,6 @@ class Dispatcher
         private readonly ProductRepositoryInterface $productRepository,
         private readonly ProductCollectionFactory $productCollectionFactory,
         private readonly CategoryCollectionFactory $categoryCollectionFactory,
-        private readonly StockRegistryInterface $stockRegistry,
         private readonly OrderCollectionFactory $orderCollectionFactory,
         private readonly CustomerRepositoryInterface $customerRepository,
         private readonly StoreManagerInterface $storeManager,
@@ -46,7 +47,9 @@ class Dispatcher
         private readonly CartRepositoryInterface $cartRepository,
         private readonly OrderRepositoryInterface $orderRepository,
         private readonly OrderBuilder $orderBuilder,
-        private readonly OrderPreview $orderPreview
+        private readonly OrderPreview $orderPreview,
+        private readonly ProductPrice $productPrice,
+        private readonly ProductStock $productStock
     ) {
     }
 
@@ -62,7 +65,7 @@ class Dispatcher
         }
 
         $collection = $this->productCollectionFactory->create();
-        $collection->addAttributeToSelect(['name', 'sku', 'price', 'special_price', 'image', 'status', 'visibility']);
+        $collection->addAttributeToSelect(['name', 'sku', 'image', 'status', 'visibility', ...ProductPrice::ATTRIBUTES]);
         $collection->addAttributeToFilter('status', ProductStatus::STATUS_ENABLED);
         $collection->addAttributeToFilter([
             ['attribute' => 'name', 'like' => '%' . $query . '%'],
@@ -147,13 +150,15 @@ class Dispatcher
             }
         }
 
+        $prices = array_filter(array_column($products, 'price'), 'is_float');
+
         return ['status' => 200, 'body' => ['data' => [
             'products'           => $products,
             'common_attributes'  => $common,
             'unique_differences' => $differences,
             'price_range' => [
-                'min' => min(array_column($products, 'price')),
-                'max' => max(array_column($products, 'price')),
+                'min' => $prices ? min($prices) : null,
+                'max' => $prices ? max($prices) : null,
             ],
         ]]];
     }
@@ -175,14 +180,13 @@ class Dispatcher
             return ['status' => 404, 'body' => ['error' => 'product not found']];
         }
 
-        $stock = $this->stockQty((int) $product->getId());
+        $stock = $this->productStock->read((int) $product->getId());
         return ['status' => 200, 'body' => ['data' => [
             'product_id' => (int) $product->getId(),
             'name'       => (string) $product->getName(),
             'sku'        => (string) $product->getSku(),
-            'stock'      => $stock,
-            'in_stock'   => $stock > 0,
-            'eta_days'   => $stock > 0 ? 0 : null,
+            ...$stock,
+            'eta_days'   => $stock['stock'] > 0 ? 0 : null, // goods that the shop does not count can still have to arrive
         ]]];
     }
 
@@ -395,10 +399,6 @@ class Dispatcher
 
     private function shapeProduct($product): array
     {
-        $price = (float) $product->getPrice();
-        $special = (float) $product->getSpecialPrice();
-        $finalPrice = ($special > 0 && $special < $price) ? $special : $price;
-
         $store = $this->storeManager->getStore();
         $mediaBase = rtrim($store->getBaseUrl(UrlInterface::URL_TYPE_MEDIA), '/') . '/catalog/product';
         $imagePath = (string) $product->getData('image');
@@ -411,17 +411,12 @@ class Dispatcher
             $url = rtrim($store->getBaseUrl(), '/') . '/catalog/product/view/id/' . (int) $product->getId();
         }
 
-        $stock = $this->stockQty((int) $product->getId());
-
         return [
             'product_id'     => (int) $product->getId(),
             'name'           => html_entity_decode((string) $product->getName(), ENT_QUOTES, 'UTF-8'),
             'sku'            => (string) $product->getSku(),
-            'price'          => $finalPrice,
-            'original_price' => $special > 0 ? $price : null,
-            'currency'       => (string) $store->getCurrentCurrencyCode(),
-            'stock'          => $stock,
-            'in_stock'       => $stock > 0,
+            ...$this->productPrice->read($product),
+            ...$this->productStock->read((int) $product->getId()),
             'url'            => $url,
             'thumb'          => $imageUrl,
             'image'          => $imageUrl,
@@ -491,16 +486,6 @@ class Dispatcher
         return $flat;
     }
 
-    private function stockQty(int $productId): int
-    {
-        try {
-            $stockItem = $this->stockRegistry->getStockItem($productId);
-            return (int) $stockItem->getQty();
-        } catch (\Throwable $e) {
-            return 0;
-        }
-    }
-
     /**
      * The order with this number and this e-mail address. Only the number that the customer knows
      * (increment_id) is searched, not the internal entity_id: that one is easy to guess in every shop.
@@ -520,14 +505,13 @@ class Dispatcher
     }
 
     /**
-     * A placeholder ("-") in an imported order is not an e-mail address. Orders without an address get one
-     * from this module (see OrderBuilder); the customer does not know it, so it proves nothing.
-     * Version 0.1.1 wrote the same guest@dowaba.local into all of them.
+     * A placeholder ("-") in an imported order is not an e-mail address. The one of this module (MissingEmail)
+     * proves nothing either: the customer does not know it.
      */
     private function isRealEmail(string $email): bool
     {
         return filter_var($email, FILTER_VALIDATE_EMAIL, FILTER_FLAG_EMAIL_UNICODE) !== false
-            && !str_ends_with($email, '@dowaba.local') && !str_ends_with($email, '.invalid');
+            && !str_ends_with(strtolower($email), '.invalid') && !MissingEmail::is($email);
     }
 
     /**

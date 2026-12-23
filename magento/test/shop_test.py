@@ -3,152 +3,25 @@
 
     python3 test/shop_test.py http://localhost:8087 dwb-mag-web
 
-First argument: shop address. Second argument: name of its Docker container (for test data and logs).
-Start the shop with docker/setup.sh. Only for test shops: orders and customers are created.
+Prices and stock are in product_test.py. Both change settings, so do not run them in one shop at the same time.
 """
 import hashlib
 import html
 import json
 import re
-import subprocess
-import sys
 import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-SHOP, CONTAINER = sys.argv[1].rstrip('/'), sys.argv[2]
-API = f'{SHOP}/dowaba_ai/api'
-VERSION = json.loads((Path(__file__).parent / '../src/Dowaba/AiConnector/composer.json').read_text())['version']
-FROM_MANIFEST = 'DoWaba-manifest'  # User-Agent of the requests that are built like DoWaba builds them
-passed, failed = 0, []
+from client import (API, CONTAINER, FROM_MANIFEST, GERMAN, SHOP, SHOPPER, VERSION, ask, ask_status, buy, call, check, docker, finish, http, inside,
+                    manifest, manifest_answer, preview, shop, summary, while_table_is_missing)
 
-
-def check(name, condition, detail=''):
-    global passed
-    if condition:
-        passed += 1
-    else:
-        failed.append(name)
-        print(f'  FAIL {name}: {str(detail)[:500]}', flush=True)
-
-
-def docker(*command):
-    return subprocess.run(['docker', *command], capture_output=True, text=True, timeout=120)
-
-
-docker('cp', str(Path(__file__).parent / 'shop.php'), f'{CONTAINER}:/tmp/shop.php').check_returncode()
-helper = subprocess.Popen(['docker', 'exec', '-i', '-u', 'www-data', CONTAINER, 'php', '/tmp/shop.php'],
-                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-
-
-def inside(*command):
-    """Runs one action of shop.php in the container."""
-    helper.stdin.write(json.dumps(command) + '\n')
-    helper.stdin.flush()
-    for line in helper.stdout:
-        if line.startswith('#JSON#'):
-            result = json.loads(line[6:])
-            if isinstance(result, dict) and 'exception' in result:
-                raise RuntimeError(f'{command}: {result["exception"]}')
-            return result
-    raise RuntimeError(f'shop.php stopped at {command}')
-
-
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    """DoWaba does not follow redirects, so a redirect must be visible here as well."""
-
-    def redirect_request(self, *args):
-        return None
-
-
-urllib.request.install_opener(urllib.request.build_opener(NoRedirect))
-
-
-def http(query, body=None, headers=None, url=None):
-    """One request. Returns status, decoded JSON and headers."""
-    data = body.encode() if isinstance(body, str) else None if body is None else json.dumps(body).encode()
-    request = urllib.request.Request((url or API) + '?' + urllib.parse.urlencode(query), data=data,
-                                     headers={'Content-Type': 'application/json', **(headers or {})})
-    try:
-        with urllib.request.urlopen(request, timeout=120) as response:
-            status, text, received = response.status, response.read().decode(), response.headers
-    except urllib.error.HTTPError as error:
-        status, text, received = error.code, error.read().decode(), error.headers
-    try:
-        return status, json.loads(text), received
-    except ValueError:
-        return status, {'not_json': text[:300]}, received
-
-
-def call(action, query=None, body=None, **headers):
-    """A request with the right key, but not built from the manifest."""
-    status, answer, _ = http({'action': action, **(query or {})}, body, {'Authorization': f'Bearer {shop["key"]}', **headers})
-    return status, answer
-
-
-def ask_status(query):
-    return http(query, headers={'X-Dowaba-Key': shop['key']})[0]
-
-
-def fill(template, values):
-    """Fills {{...}} like DoWaba does: empty values and empty groups are dropped."""
-    if isinstance(template, dict):
-        filled = {name: fill(child, values) for name, child in template.items()}
-        return {name: value for name, value in filled.items() if value not in (None, '', {}, [])}
-    placeholder = re.fullmatch(r'\{\{([\w.]+)\}\}', template)
-    return values.get(placeholder[1]) if placeholder else template
-
-
-def ask(slug, arguments=None, channel='', phone=''):
-    """Calls a function exactly as the manifest describes it."""
-    config = next(f for f in manifest['functions'] if f['slug'] == slug)['http_config']
-    values = {'user.channel': channel, 'user.phone': phone, 'connection.credentials.token': shop['key'],
-              **{f'arg.{name}': value for name, value in (arguments or {}).items()}}
-    url = config['url_template'].replace('{{connection.base_url}}', manifest['connection']['base_url'])
-    body = fill(config['body_template'], values) if config['method'] == 'POST' else None
-    status, answer, headers = http(fill(config['query_template'], values), body,
-                                   {'Authorization': f'Bearer {shop["key"]}', 'User-Agent': FROM_MANIFEST, **fill(config['headers'], values)}, url)
-    check(f'{slug} answer is not stored in a cache', 'no-store' in headers.get('Cache-Control', ''), headers)
-    return status, answer
-
-
-def summary(customer, items=None):
-    """Answer of mgm_order_preview. Without items: one piece of the first product."""
-    items = items or {shop['products'][0]: 1}
-    return ask('mgm_order_preview', {'items': [{'product_id': i, 'quantity': q} for i, q in items.items()], 'customer': customer})
-
-
-def preview(customer, product=0):
-    status, answer = summary(customer, {shop['products'][product]: 1})
-    assert status == 200, answer
-    return {'preview_id': answer.get('preview_id'), 'confirmed': True}
-
-
-def buy(customer, product=0):
-    """Orders one product and returns the order number."""
-    status, order = ask('mgm_order_confirm', preview(customer, product))
-    assert status == 200, order
-    return order['data']['order_id']
-
-
-def while_table_is_missing(table, slug, *arguments):
-    """The answer of a function while the database has an error."""
-    inside('rename_table', table, 'dwb_away')
-    try:
-        return ask(slug, *arguments)
-    finally:
-        inside('rename_table', 'dwb_away', table)
-
-
-shop = inside('prepare')
-print(f'{SHOP}: Magento {shop["version"]}, PHP {shop["php"]}')
 STARTED = docker('exec', CONTAINER, 'date', '-u', '+%Y-%m-%dT%H:%M:%SZ').stdout.strip()
 
 # ---------------------------------------------------------------- manifest
-status, manifest, _ = http({}, url=f'{SHOP}/dowaba_ai/manifest')
-check('manifest answers with 10 functions', status == 200 and len(manifest['functions']) == 10, manifest)
+check('manifest answers with 10 functions', manifest_answer[0] == 200 and len(manifest['functions']) == 10, manifest)
 check('manifest version is the package version', manifest['plugin_version'] == VERSION, manifest['plugin_version'])
 inside('settings', {'web/url/redirect_to_base': 0})  # by default Magento redirects a foreign Host before the module runs
 for header in ['Host', 'X-Forwarded-Host', 'X-Original-Host', 'Forwarded']:
@@ -189,8 +62,6 @@ config = next(f for f in manifest['functions'] if f['slug'] == 'mgm_product_comp
 check('compare', ask('mgm_product_compare', {name: f'{one},{two}' for name in config['parameters']['properties']})[0] == 200)
 
 # ---------------------------------------------------------------- order status: number and e-mail together
-SHOPPER = {'name': 'Zeynep Kurt', 'phone': '0538 777 88 99', 'email': 'zeynep@dwb-test.example', 'address': 'Test 5', 'city': 'Ankara',
-           'postcode': '06100'}
 number = buy(SHOPPER)
 status, answer = ask('mgm_order_status', {'order_id': number, 'email': 'Zeynep@DWB-test.example'})
 check('order status with number and e-mail', status == 200 and answer['data']['order_id'] == number, answer)
@@ -304,12 +175,10 @@ check('two lines of one product', status == 200 and answer['summary']['items'][0
 
 status, answer = summary({'phone': '0538 777 88 99'})
 check('missing fields are named', status == 422 and set(answer.get('missing', [])) == {'name', 'address', 'city', 'postcode'} and answer['country'] == 'TR', answer)
-GERMAN = {**SHOPPER, 'country': 'de', 'city': 'Berlin', 'postcode': '10115'}
-status, answer = summary(GERMAN)
+status, answer = summary({**GERMAN, 'state': ''})
 check('Germany needs a state', status == 422 and answer.get('missing', []) == ['state'], answer)
 status, answer = summary({**GERMAN, 'state': 'Atlantis'})
 check('unknown state', status == 422 and answer.get('missing', []) == ['state'], answer)
-GERMAN['state'] = 'Berlin'
 status, answer = summary(GERMAN)
 check('tax of the country of the customer', status == 200 and total(answer) == 126.5 and answer['summary']['tax_in_the_total'] == 19, answer)
 status, answer = ask('mgm_order_confirm', {'preview_id': answer.get('preview_id'), 'confirmed': True})
@@ -399,6 +268,61 @@ check('order without a payment', status == 200 and answer['data']['total'] == 0,
 inside('settings', {'carriers/flatrate/price': 7.5, 'payment/cashondelivery/active': 0, 'payment/banktransfer/active': 0})
 check('no carts are left after refused orders', inside('count', 'quote') - carts == inside('count', 'sales_order') - orders,
       (inside('count', 'quote') - carts, inside('count', 'sales_order') - orders))
+
+# ---------------------------------------------------------------- shop that sells only to customers with an account
+yes, orders_before = preview(SHOPPER), inside('count', 'sales_order')
+inside('settings', {'checkout/options/guest_checkout': 0})
+for name, (status, answer) in {'summary': summary({'phone': '1'}), 'order': ask('mgm_order_confirm', yes)}.items():
+    check(f'no guest orders: {name}', status == 409 and answer.get('error') == 'order_on_website' and 'account' in answer.get('note', ''), answer)
+check('no guest orders: nothing was created', inside('count', 'sales_order') == orders_before)
+inside('settings', {'checkout/options/guest_checkout': 1})
+status, answer = summary(SHOPPER, {inside('download'): 1})
+check('downloads need an account', status == 409 and answer.get('error') == 'order_on_website', answer)
+
+# ---------------------------------------------------------------- e-mails: the test mail server writes down who gets one
+docker('cp', str(Path(__file__).parent / 'smtp.php'), f'{CONTAINER}:/tmp/smtp.php').check_returncode()
+docker('exec', '-d', CONTAINER, 'php', '/tmp/smtp.php').check_returncode()
+
+
+def mails():
+    """Recipients of the e-mails since the last call."""
+    lines = docker('exec', CONTAINER, 'sh', '-c', 'cat /tmp/dwb-mails; rm -f /tmp/dwb-mails').stdout.splitlines()
+    return sorted(json.loads(line) for line in lines)
+
+
+OWNERS = {f'sales_email/{kind}/copy_to': 'owner@dwb-test.example,office@dwb-test.example' for kind in ('order', 'shipment')}
+inside('settings', {'system/smtp/disable': 0, 'system/smtp/transport': 'smtp', 'system/smtp/host': '127.0.0.1', 'system/smtp/port': 1025,
+                    'system/smtp/auth': 'none', 'system/smtp/ssl': ''})
+mails()
+buy(SHOPPER)
+check('e-mail of an order', mails() == [[SHOPPER['email']]])
+silent = buy({**SHOPPER, 'email': ''})
+check('order without an e-mail address: no e-mail', mails() == [])
+inside('ship', silent)
+check('shipment of an order without an e-mail address: no e-mail', mails() == [])
+for method in ['bcc', 'copy']:
+    inside('settings', {**OWNERS, 'sales_email/order/copy_method': method, 'sales_email/shipment/copy_method': method})
+    owners = [['office@dwb-test.example'], ['owner@dwb-test.example']]
+    buy(SHOPPER)
+    everybody = [[SHOPPER['email'], 'owner@dwb-test.example', 'office@dwb-test.example']] if method == 'bcc' else sorted([[SHOPPER['email']], *owners])
+    check(f'e-mail of an order, copy to the owner as {method}', (sent := mails()) == everybody, sent)
+    silent = buy({**SHOPPER, 'email': ''})
+    check(f'order without an e-mail address, copy to the owner as {method}', (sent := mails()) == owners, sent)
+    inside('ship', silent)
+    check(f'shipment without an e-mail address, copy to the owner as {method}', (sent := mails()) == owners, sent)
+nobody = 'chat-000000000000@no-email.invalid'
+inside('send', nobody)
+check('e-mail of another module to nobody', (sent := mails()) == [], sent)
+inside('send', nobody, 'owner@dwb-test.example')
+check('e-mail of another module with a blind copy', (sent := mails()) == [[nobody, 'owner@dwb-test.example']], sent)
+inside('send', 'zeynep@dwb-test.example')
+check('e-mail of another module to a customer', (sent := mails()) == [['zeynep@dwb-test.example']], sent)
+inside('settings', {'sales_email/general/async_sending': 1})
+buy({**SHOPPER, 'email': ''})
+check('shop that sends e-mails later: nothing at once', mails() == [])
+inside('send_emails')
+check('shop that sends e-mails later: only the owner', (sent := mails()) == owners, sent)
+inside('settings', {'sales_email/general/async_sending': 0, 'system/smtp/disable': 1, **{path: None for path in OWNERS}})
 
 # ---------------------------------------------------------------- one yes makes one order
 inside('settings', {'carriers/flatrate/price': 7.51})
@@ -556,6 +480,4 @@ save = re.search(r'<form action="([^"]+)" method="post" id="dwb-settings-form"',
 page(html.unescape(save), {'form_key': form_key, 'status': 1, 'scope_read': 1, 'manifest_base_url': 'javascript:alert(1)'})
 check('invalid address is not saved', http({}, url=f'{SHOP}/dowaba_ai/manifest')[1]['connection']['base_url'] == SHOP)
 
-helper.stdin.close()
-print(f'{passed} passed, {len(failed)} failed')
-sys.exit(1 if failed else 0)
+finish()
