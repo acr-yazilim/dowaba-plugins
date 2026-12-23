@@ -106,6 +106,8 @@ function run(string $action, array $args)
             }
             [$websiteId, $storeId] = secondWebsite();
             $products = [product('DWB-ONE', 100.0), product('DWB-TWO', 250.0)];
+            // A new website makes the indexes invalid. Without the stock index no product can be bought.
+            $magento->get(\Magento\Indexer\Model\Processor::class)->reindexAllInvalid();
 
             $ayse = customer('ayse', 'Ayşe', 'Yılmaz', [['AYŞE', 'YILMAZ', '0532 111 22 33', 'TR']]);
             // The same last digits in another country. This is another number.
@@ -115,6 +117,9 @@ function run(string $action, array $args)
             // One number in two accounts.
             customer('can1', 'Can', 'Demir', [['Can', 'Demir', '0535 444 55 66', 'TR']]);
             customer('can2', 'Can', 'Demir', [['Can', 'Demir', '905354445566', 'TR']]);
+            // The same for a short number (Vienna).
+            customer('eva1', 'Eva', 'Huber', [['Eva', 'Huber', '+43 1 51234', 'AT']]);
+            customer('eva2', 'Eva', 'Huber', [['Eva', 'Huber', '01 51234', 'AT']]);
             $closed = customer('ece', 'Ece', 'Ak', [['Ece', 'Ak', '0536 555 66 77', 'TR']]);
             $db->update($db->getTableName('customer_entity'), ['is_active' => 0], ['entity_id = ?' => $closed]);
             customer('mert', 'Mert', 'Su', [['Mert', 'Su', '0537 666 77 88', 'TR']], $websiteId, $storeId);

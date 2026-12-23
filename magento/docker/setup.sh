@@ -28,7 +28,6 @@ fi
 web php bin/magento module:enable Dowaba_AiConnector
 web php bin/magento setup:upgrade
 web php bin/magento setup:di:compile    # production shops do this too; it finds wrong constructors
-web php bin/magento indexer:reindex     # without an index no product of a new shop can be bought
 web chown -R www-data: var generated pub/static pub/media app/etc
 echo "Ready: http://localhost:8087/dowaba_ai/manifest"
 echo "Tests: python3 test/shop_test.py http://localhost:8087 dwb-mag-web"

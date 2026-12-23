@@ -20,16 +20,33 @@ class Phone
     /** The shortest number that counts as a proof, with the country code. */
     public const MIN_DIGITS = 8;
 
-    /**
-     * From this length, digits that start with the country code count as a complete number. Shorter ones can
-     * be a national number that was typed without its zero: 4921 123456 in Emden is not +49 211 23456 in
-     * Düsseldorf. National numbers are longer in Austria and Germany than in the other countries.
-     */
+    /** From this length, digits that start with the country code are a complete number ("905321234567"). */
     private const MIN_COMPLETE_DIGITS = 11;
-    private const MIN_COMPLETE_DIGITS_LONG = ['43' => 12, '49' => 12];
 
-    /** In Italy the first zero belongs to the number: 0331 1234567 is a landline, 331 1234567 a mobile phone. */
-    private const ITALY = '39';
+    /**
+     * Country code => first digits that have two meanings when "+" and the first zero are missing. In Germany
+     * 49 211 234567 can be Düsseldorf (+49 211 234567) or a town with the area code 04921. National numbers of
+     * these countries have different lengths, so the length does not help.
+     */
+    private const TWO_MEANINGS = [
+        '39' => '390', '43' => '43', '46' => '46', '49' => '49', '62' => '62', '95' => '95', '352' => '352',
+        '358' => '358',
+    ];
+
+    /**
+     * People in these countries do not dial "00" for another country, but 001, 009, 0011, 011... After "001 65..."
+     * the country is Singapore (65), not the USA (1). Source: Google libphonenumber.
+     */
+    private const OTHER_EXIT_CODE = [
+        '1', '7', '53', '55', '57', '61', '62', '65', '66', '81', '82', '234', '254', '255', '256', '375', '591', '592',
+        '680', '691', '692', '852', '855', '886', '976', '992', '993',
+    ];
+
+    /**
+     * Italy, Ivory Coast, Congo: the first zero belongs to the number. In Italy 0331 1234567 is a landline and
+     * 331 1234567 is the mobile phone of another person.
+     */
+    private const ZERO_STAYS = ['39', '225', '242'];
 
     /** Calling code => countries (ISO 3166). Magento has no such list. Source: Google libphonenumber. */
     private const COUNTRIES = [
@@ -77,7 +94,7 @@ class Phone
         $verified = $this->digits($verified);
 
         return strlen($verified) >= self::MIN_DIGITS
-            && in_array($verified, $this->internationalForms($stored, $this->callingCode($countryId)), true);
+            && $verified === $this->international($stored, $this->callingCode($countryId));
     }
 
     /** Calling code of a country, or an empty string if it is unknown. */
@@ -91,36 +108,40 @@ class Phone
         return '';
     }
 
-    /**
-     * The typed text as an international number.
-     *
-     * @return string[] one number, or the possible readings if the country code was not typed clearly
-     */
-    private function internationalForms(string $stored, string $code): array
+    /** The typed text as an international number. Empty if its meaning is not clear: nothing is guessed. */
+    private function international(string $stored, string $code): string
     {
-        if ($code !== self::ITALY && !preg_match('/^\D*(00)?39/', $stored)) {
-            $stored = str_replace('(0)', '', $stored); // "+44 (0)20...": this zero is never dialled
+        // An extension ("... ext. 56", "... / 56") would become part of the number. So only spaces, dashes, dots,
+        // brackets and slashes may follow a digit, and no short group may stand after a bracket or slash.
+        if (preg_match('~\d.*[^\d\p{Z}\p{Cc}\p{Cf}\p{Pd}.()/]|\d\D*[(/]\D*(\d\D*){1,5}$~su', $stored) !== 0) {
+            return '';
         }
-        $stored = ltrim($stored, ' (');                // "(+90) 532...": the bracket is not needed
+        $stored = str_replace('＋', '+', $stored); // the wide plus sign of Asian keyboards
+
+        // "+44 (0)20...": this zero is never dialled, except in Italy.
+        if ($code !== '39' && !preg_match('/^(00)?39/', $this->digits($stored))) {
+            $stored = str_replace('(0)', '', $stored);
+        }
         $digits = $this->digits($stored);
 
-        // With "+" or "00" the number is complete and has exactly one meaning. A zero after the country
-        // code stays: in Italy it belongs to the number ("+39 06..."). Without it, it would be another number.
-        if (str_starts_with($stored, '+')) {
-            return [$digits];
-        }
-        if (str_starts_with($digits, '00')) {
-            return [substr($digits, 2)];
+        // With "+" or "00" the number is complete. A zero after the country code stays: "+39 06..." is correct.
+        // Copied numbers can have an invisible character or a word before the plus sign.
+        if (preg_match('/^\D*\+/', $stored)) {
+            return $digits;
         }
         if ($digits === '' || $code === '') {
-            return []; // Unknown country: nothing is guessed.
+            return '';
+        }
+        if (str_starts_with($digits, '00')) {
+            return in_array($code, self::OTHER_EXIT_CODE, true) ? '' : substr($digits, 2);
+        }
+        if (str_starts_with($digits, self::TWO_MEANINGS[$code] ?? ' ')) {
+            return '';
+        }
+        if (str_starts_with($digits, $code) && strlen($digits) >= self::MIN_COMPLETE_DIGITS) {
+            return $digits;
         }
 
-        // "0532..." becomes 90532...
-        $forms = [$code . ($code === self::ITALY ? $digits : ltrim($digits, '0'))];
-        if (str_starts_with($digits, $code) && strlen($digits) >= (self::MIN_COMPLETE_DIGITS_LONG[$code] ?? self::MIN_COMPLETE_DIGITS)) {
-            $forms[] = $digits; // "90532..." without a plus sign
-        }
-        return $forms;
+        return $code . (in_array($code, self::ZERO_STAYS, true) ? $digits : ltrim($digits, '0'));
     }
 }

@@ -229,6 +229,7 @@ check('own address of Ali', status == 200 and answer['data']['first_name'] == 'A
 for name, phone in {
     'person who received a gift from Ali': '905343334455',
     'one number in two accounts': '905354445566',
+    'one short number in two accounts': '43151234',
     'closed account': '905365556677',
     'account of the other website': '905376667788',
     'unknown number': '905300000000',

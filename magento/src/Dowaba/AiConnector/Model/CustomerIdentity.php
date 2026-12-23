@@ -59,7 +59,10 @@ class CustomerIdentity
     public function findCustomerId(string $verifiedPhone): ?int
     {
         // The database finds the numbers with the same last digits. Phone::matches() then compares completely.
-        $ending = implode('[^0-9]*', str_split(substr($verifiedPhone, -7))) . '[^0-9]*$';
+        // In a short number the last digits must not reach into the country code (3 digits at most): the second
+        // account with the number would not be found.
+        $length = min(7, strlen($verifiedPhone) - 3);
+        $ending = implode('[^0-9]*', str_split(substr($verifiedPhone, -$length))) . '[^0-9]*$';
 
         // Two queries: in one query with a join, MySQL reads all customers first. In a shop with 400,000
         // addresses that takes ten times longer.
