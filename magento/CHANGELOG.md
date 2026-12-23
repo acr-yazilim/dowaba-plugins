@@ -2,6 +2,36 @@
 
 Tüm önemli değişiklikler bu dosyada listelenir. [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) formatı, [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kuralları.
 
+## [0.1.2] - 2026-12-23 — Müşteri verisi yalnız kanıtlı kişiye
+
+**Güncelleme adımı:** `bin/magento setup:upgrade`, sonra DoWaba panelinde manifesti yeniden içe aktarın. Eski fonksiyon tanımları
+anahtarı ve kişisel veriyi istek adresinde gönderir; bu sürüm onları okumaz.
+
+### Security
+- **Müşteri sorgusu, sohbette yazılan her telefon ve e-posta ile kayıt açıyordu.** Artık müşteri kaydı yalnız WhatsApp'ta, gönderenin
+  kanıtlanmış numarasıyla açılır. Numarayı DoWaba doldurur, yapay zeka yazamaz.
+- Numara ülke koduyla birlikte tam karşılaştırılır. Hediye gönderilen kişinin numarası, kapalı hesap ve başka web sitesinin hesabı
+  kayıt açmaz. İki hesapta aynı numara varsa hiçbiri seçilmez.
+- Yanıtta yalnız ad, kayıt tarihi ve son 5 sipariş bulunur. E-posta, telefon, soyad ve müşteri numarası gönderilmez.
+- Sipariş durumu, sipariş numarası ve e-postayı birlikte ister. Yanlış e-posta ile bilinmeyen numara aynı yanıtı alır. Müşterinin
+  görmediği iç kayıt numarası (`entity_id`) artık sipariş numarası yerine geçmez.
+- E-postasız siparişlerin hepsi aynı adresi (`guest@dowaba.local`) alıyordu; bu adresle siparişler okunabiliyordu. Artık her siparişe
+  tahmin edilemeyen ayrı bir adres yazılır ve modülün yazdığı adresler sipariş açmaz.
+- Kişisel veri yalnız istek gövdesinde, anahtar yalnız başlıkta (`Authorization` ve `X-Dowaba-Key`) gider. Web sunucusu istek
+  adreslerini günlüğe yazdığı için adresteki anahtar ve kişisel alanlar okunmaz.
+- Yanıtlar önbelleğe alınmaz (`no-store`). Hata yanıtı ve günlük, veritabanı sorgusunu ve telefon numarasını içermez.
+
+### Fixed
+- **0.1.0 ve 0.1.1 paketlerinde `Model/Config.php` eksikti, modül çalışmıyordu.** Dosya eklendi; `build.sh` artık eksik dosyada durur.
+- Kayıtlı sepet uydurma bir bağlantı veriyordu. Artık müşterinin sepetindeki gerçek ürünleri ve giriş sayfasının bağlantısını verir.
+- Aynı Magento'nun iki mağazasında aynı numaralı sipariş varsa doğru sipariş bulunur.
+
+### Added
+- Testler: `test/unit_test.php` (Magento gerekmez) ve `test/shop_test.py` (gerçek Magento'ya HTTP ile). `docker/setup.sh` test mağazasını kurar.
+
+### Test
+- Magento 2.4.7, PHP 8.3, MySQL 8.0: `test/shop_test.py` 150 denetim, `test/unit_test.php` 92 denetim.
+
 ## [0.1.1] - 2026-06-01 — Galeri doğrulandı + Tek-tık "Connect to DoWaba"
 
 ### Added

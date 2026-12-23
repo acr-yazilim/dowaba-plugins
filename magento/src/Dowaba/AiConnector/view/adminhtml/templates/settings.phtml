@@ -55,7 +55,7 @@
             <p><?= $escaper->escapeHtml(__('On some Apache/LiteSpeed/FastCGI hosts the Authorization header is stripped. If so, add these two lines to your store root .htaccess:')) ?></p>
             <pre class="dwb-pre" style="user-select:all;">RewriteCond %{HTTP:Authorization} ^(.*)
 RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]</pre>
-            <p class="dwb-muted"><?= $escaper->escapeHtml(__('If you cannot edit .htaccess, the connection still works — the token is also passed as a query parameter automatically.')) ?></p>
+            <p class="dwb-muted"><?= $escaper->escapeHtml(__('If you cannot edit .htaccess, the connection still works: DoWaba also sends the key in the X-Dowaba-Key header.')) ?></p>
         </div>
     </section>
 

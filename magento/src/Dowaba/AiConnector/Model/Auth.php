@@ -3,7 +3,7 @@
  * Dowaba AI Connector — Bearer Auth + IP whitelist verifier.
  *
  * Validates each inbound request:
- *   - Authorization: Bearer <mgm_xxx>  (or ?token= / ?api_key= fallback)
+ *   - Authorization: Bearer <mgm_xxx>, or X-Dowaba-Key: <mgm_xxx>
  *   - sha256(provided) === stored_hash (constant-time)
  *   - optional IP whitelist
  *   - touches api_key_last_used (silent, direct DB — never breaks the request)
@@ -42,12 +42,11 @@ class Auth
             return $this->fail(503, 'Dowaba AI module is disabled', $clientIp);
         }
 
-        // 2) Authorization header parse
-        $authHeader = $this->authHeader($request);
-        if ($authHeader === '' || !preg_match('/^Bearer\s+(\S+)$/i', $authHeader, $m)) {
+        // 2) Key from the request headers
+        $providedKey = $this->providedKey($request);
+        if ($providedKey === '') {
             return $this->fail(401, 'Bearer token required', $clientIp);
         }
-        $providedKey = $m[1];
 
         // 3) Plain key format sanity
         if (!preg_match(self::KEY_PATTERN, $providedKey)) {
@@ -90,39 +89,25 @@ class Auth
     }
 
     /**
-     * Authorization header with multi-source fallback.
-     *
-     * Many Apache/LiteSpeed/FastCGI setups do not pass HTTP_AUTHORIZATION to PHP
-     * (no `RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]` in .htaccess)
-     * → header is empty. The manifest also injects the token into the query string,
-     * so we read ?token= / ?api_key= as a last resort. Same opc/mgm format + sha256
-     * verify is applied either way.
+     * DoWaba sends the key in two headers. Some servers do not pass the Authorization header to PHP;
+     * X-Dowaba-Key arrives on every server. A key in the address of the request is not read, because web
+     * servers write addresses to their access log.
      */
-    private function authHeader(HttpRequest $request): string
+    private function providedKey(HttpRequest $request): string
     {
-        foreach (['HTTP_AUTHORIZATION', 'REDIRECT_HTTP_AUTHORIZATION'] as $key) {
-            $value = (string) ($request->getServer($key) ?? '');
-            if ($value !== '') {
-                return $value;
+        $headers = function_exists('getallheaders') ? array_change_key_case((array) getallheaders()) : [];
+
+        $authorization = [
+            $request->getServer('HTTP_AUTHORIZATION'),
+            $request->getServer('REDIRECT_HTTP_AUTHORIZATION'),
+            $headers['authorization'] ?? '',
+        ];
+        foreach ($authorization as $value) {
+            if (preg_match('/^Bearer\s+(\S+)$/i', trim((string) $value), $m)) {
+                return $m[1];
             }
         }
 
-        if (function_exists('getallheaders')) {
-            $headers = getallheaders();
-            foreach (['Authorization', 'authorization'] as $key) {
-                if (!empty($headers[$key])) {
-                    return (string) $headers[$key];
-                }
-            }
-        }
-
-        foreach (['token', 'api_key'] as $qk) {
-            $value = (string) ($request->getParam($qk) ?? '');
-            if ($value !== '') {
-                return 'Bearer ' . $value;
-            }
-        }
-
-        return '';
+        return trim((string) ($request->getServer('HTTP_X_DOWABA_KEY') ?: ($headers['x-dowaba-key'] ?? '')));
     }
 }

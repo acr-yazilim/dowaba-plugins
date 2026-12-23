@@ -12,7 +12,7 @@
 "Copy","Kopyala"
 "Recommended: Authorization header passthrough","Önerilen: Authorization header geçişi"
 "On some Apache/LiteSpeed/FastCGI hosts the Authorization header is stripped. If so, add these two lines to your store root .htaccess:","Bazı Apache/LiteSpeed/FastCGI sunucularında Authorization header silinir. Bu durumda mağaza kök .htaccess dosyanıza şu iki satırı ekleyin:"
-"If you cannot edit .htaccess, the connection still works — the token is also passed as a query parameter automatically.","htaccess dosyasını düzenleyemiyorsanız bağlantı yine çalışır — token otomatik olarak query parametresi olarak da gönderilir."
+"If you cannot edit .htaccess, the connection still works: DoWaba also sends the key in the X-Dowaba-Key header.",".htaccess dosyasını düzenleyemiyorsanız bağlantı yine çalışır: DoWaba anahtarı X-Dowaba-Key başlığında da gönderir."
 "Copy the Manifest URL","Manifest URL'ini kopyalayın"
 "Paste this together with your API key into the Dowaba panel → Site → Integrations → Bundle Import.","Bunu API anahtarınızla birlikte Dowaba paneli → Site → Entegrasyonlar → Bundle Import alanına yapıştırın."
 "Activation & Scopes","Etkinleştirme & İzinler"

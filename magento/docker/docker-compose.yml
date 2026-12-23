@@ -1,30 +1,33 @@
-# Lokal Magento test ortamı — DB + Search servisleri.
+# Test Magento: web (PHP + Apache), MySQL, OpenSearch. Kurulum: bash docker/setup.sh (ayrıntı: README.md)
 #
-# ⚠️ NEDEN sadece MySQL + OpenSearch?
-#   Bitnami'nin hazır `bitnami/magento` imajı 2025'te ücretsiz katalogdan KALDIRILDI
-#   (artık çekilemiyor). `composer create-project magento/project-community-edition`
-#   ise Adobe `repo.magento.com` auth key'i ister. EN GÜVENİLİR no-auth yol:
-#   Magento'yu PUBLIC GitHub source'undan kurmak (self-contained, key gerektirmez) —
-#   bu compose sadece Magento'nun ihtiyaç duyduğu DB + arama motorunu sağlar,
-#   Magento'nun kendisi host'ta (veya bir PHP container'ında) kurulur.
-#   Tam runbook: docker/README.md  (2026-05-30 canlı doğrulandı — e2e 7/0 PASS)
+# Magento'nun kendisi imajın içinde değildir: bitnami/magento 2025'te kaldırıldı, repo.magento.com ise Adobe
+# anahtarı ister. setup.sh Magento'yu herkese açık GitHub deposundan MAGENTO_DIR klasörüne indirir.
 #
-# Usage:
-#   cd docker/ && docker compose up -d
-#   # sonra README.md'deki GitHub-source kurulum adımlarını izle
-#
-# Servisler:
+# Yalnız MySQL ve OpenSearch: docker compose up -d mysql opensearch
 #   MySQL 8.0      → 127.0.0.1:3309  (db=magento, user=magento/magento, root=magento_root)
 #   OpenSearch 2.x → 127.0.0.1:9201
 
 services:
+  web:
+    build:
+      context: .
+      args: { PHP_VERSION: "${PHP_VERSION:-8.3}" }
+    container_name: dwb-mag-web
+    mem_limit: 1g
+    depends_on:
+      mysql: { condition: service_healthy }
+      opensearch: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:8087:80"
+    volumes:
+      - ${MAGENTO_DIR:-./magento}:/var/www/html
+      - ${MODULE_DIR:-../src/Dowaba}:/var/www/html/app/code/Dowaba:ro
+
   mysql:
-    image: mysql:8.0
+    image: ${MYSQL_IMAGE:-mysql:8.0}
     container_name: dwb-mag-mysql
-    restart: unless-stopped
-    command: >-
-      --default-authentication-plugin=mysql_native_password
-      --log_bin_trust_function_creators=1
+    mem_limit: 640m
+    command: --log_bin_trust_function_creators=1 --performance-schema=OFF
     environment:
       MYSQL_ROOT_PASSWORD: magento_root
       MYSQL_DATABASE: magento
@@ -36,19 +39,19 @@ services:
       - mysql-data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-uroot", "-pmagento_root"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 20
+      retries: 40
 
   opensearch:
     image: opensearchproject/opensearch:2.12.0
     container_name: dwb-mag-os
-    restart: unless-stopped
+    mem_limit: 1g
     environment:
       discovery.type: single-node
       plugins.security.disabled: "true"
-      OPENSEARCH_INITIAL_ADMIN_PASSWORD: Dowaba_OS_2026!
-      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      OPENSEARCH_JAVA_OPTS: "-Xms384m -Xmx384m"
     ulimits:
       memlock: { soft: -1, hard: -1 }
       nofile: { soft: 65536, hard: 65536 }
@@ -56,6 +59,11 @@ services:
       - "127.0.0.1:9201:9200"
     volumes:
       - opensearch-data:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
 
 volumes:
   mysql-data:

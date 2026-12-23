@@ -37,17 +37,22 @@ use Psr\Log\LoggerInterface;
 
 class Index implements HttpGetActionInterface, HttpPostActionInterface, CsrfAwareActionInterface
 {
-    /** action → [slug, required scope, dispatcher method]. Whitelist = no arbitrary method call. */
+    /**
+     * action → [slug, required scope, dispatcher method]. Whitelist = no arbitrary method call.
+     *
+     * personal: the fields name a person. They are read from the request body only, because web servers
+     * write the address of every request to their access log.
+     */
     private const ACTIONS = [
         'products'        => ['slug' => 'mgm_product_search',  'scope' => 'read',  'fn' => 'products'],
         'product'         => ['slug' => 'mgm_product_detail',  'scope' => 'read',  'fn' => 'product'],
         'compare'         => ['slug' => 'mgm_product_compare', 'scope' => 'read',  'fn' => 'compare'],
         'stock'           => ['slug' => 'mgm_stock_check',     'scope' => 'read',  'fn' => 'stock'],
         'categories'      => ['slug' => 'mgm_category_list',   'scope' => 'read',  'fn' => 'categories'],
-        'order'           => ['slug' => 'mgm_order_status',    'scope' => 'read',  'fn' => 'order'],
-        'customer_lookup' => ['slug' => 'mgm_customer_lookup', 'scope' => 'read',  'fn' => 'customerLookup'],
-        'cart_recover'    => ['slug' => 'mgm_cart_recover',    'scope' => 'read',  'fn' => 'cartRecover'],
-        'order_preview'   => ['slug' => 'mgm_order_preview',   'scope' => 'write', 'fn' => 'orderPreview'],
+        'order'           => ['slug' => 'mgm_order_status',    'scope' => 'read',  'fn' => 'order', 'personal' => true],
+        'customer_lookup' => ['slug' => 'mgm_customer_lookup', 'scope' => 'read',  'fn' => 'customerLookup', 'personal' => true],
+        'cart_recover'    => ['slug' => 'mgm_cart_recover',    'scope' => 'read',  'fn' => 'cartRecover', 'personal' => true],
+        'order_preview'   => ['slug' => 'mgm_order_preview',   'scope' => 'write', 'fn' => 'orderPreview', 'personal' => true],
         'order_confirm'   => ['slug' => 'mgm_order_confirm',   'scope' => 'write', 'fn' => 'orderConfirm'],
     ];
 
@@ -94,41 +99,36 @@ class Index implements HttpGetActionInterface, HttpPostActionInterface, CsrfAwar
         }
 
         // 3) Dispatch
-        $params = $this->collectParams();
+        $params = $this->bodyParams();
+        if (empty($meta['personal'])) {
+            $params = array_merge($this->request->getParams(), $params);
+        }
         try {
             $fn = $meta['fn'];
             $result = $this->dispatcher->$fn($params);
         } catch (\Throwable $e) {
-            $this->logger->error('Dowaba dispatch ' . $action . ' failed: ' . $e->getMessage());
-            return $this->respond($meta['slug'], 500, [
-                'error'  => 'internal error',
-                'detail' => $e->getMessage(),
-            ]);
+            // The message of a database error contains the query, and with it the phone number. So only the
+            // type and the place of the error are written.
+            $this->logger->error('Dowaba dispatch ' . $action . ' failed: ' . get_class($e) . ' in '
+                . basename($e->getFile()) . ':' . $e->getLine());
+            return $this->respond($meta['slug'], 500, ['error' => 'the shop could not complete this request']);
         }
 
         return $this->respond($meta['slug'], (int) $result['status'], (array) $result['body']);
     }
 
     /**
-     * Merge GET/form params with a JSON request body (write functions post JSON).
+     * Fields of the request body: JSON, or a posted form.
      */
-    private function collectParams(): array
+    private function bodyParams(): array
     {
-        $params = $this->request->getParams();
-
-        $content = (string) $this->request->getContent();
-        if ($content !== '') {
-            try {
-                $json = $this->jsonSerializer->unserialize($content);
-                if (is_array($json) && !empty($json)) {
-                    $params = array_merge($params, $json);
-                }
-            } catch (\Throwable $e) {
-                // not JSON — form params already captured above
-            }
+        try {
+            $json = $this->jsonSerializer->unserialize((string) $this->request->getContent());
+        } catch (\InvalidArgumentException $e) {
+            $json = null; // no JSON body
         }
 
-        return $params;
+        return is_array($json) ? $json : (array) $this->request->getPostValue();
     }
 
     private function respond(string $slug, int $status, array $payload)
@@ -146,6 +146,7 @@ class Index implements HttpGetActionInterface, HttpPostActionInterface, CsrfAwar
         $result = $this->jsonFactory->create();
         $result->setHttpResponseCode($status);
         $result->setHeader('X-Dowaba-Duration', (string) $duration);
+        $result->setHeader('Cache-Control', 'no-store, private', true); // the answer can contain customer data
         $result->setData($payload);
         return $result;
     }

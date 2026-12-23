@@ -13,7 +13,7 @@ Modül, yalnızca Dowaba AI bir müşteri sorusunu yanıtlarken ve **yalnızca i
 | Ürün adı, fiyat, stok, açıklama, görsel | product_search / detail / compare / stock | Müşteriye ürün bilgisi |
 | Kategori adları | category_list | Gezinme |
 | Sipariş durumu, tutarı, tarihi | order_status | **Yalnızca e-posta eşleşmesiyle** sipariş takibi |
-| Müşteri adı, e-posta, telefon, son 5 sipariş | customer_lookup | Kişiselleştirilmiş yanıt (doğrulanmış müşteri) |
+| Müşterinin ilk adı, kayıt tarihi, son 5 siparişi; kayıtlı sepeti | customer_lookup, cart_recover | Kişiselleştirilmiş yanıt (yalnız WhatsApp, gönderenin kanıtlanmış numarası) |
 | Sipariş kalemleri + teslimat bilgisi | order_preview / confirm | Müşteri onayıyla sipariş oluşturma |
 
 **Erişilmeyen veriler:** ödeme kartı bilgileri, parolalar, yönetici hesapları, başka müşterilerin verileri.
@@ -45,7 +45,8 @@ Her API isteği `dowaba_ai_audit` tablosuna yazılır: fonksiyon adı, IP, durum
 
 ## 5. KVKK / GDPR
 
-- Müşteri sipariş/profil sorgusu **yalnızca e-posta veya telefon eşleşmesiyle** döner — başkasının verisi sızmaz.
+- Müşteri kaydı yalnız **WhatsApp'ta, gönderenin kanıtlanmış numarasıyla** açılır. Tek sipariş için **sipariş numarası ve siparişteki e-posta birlikte** gerekir. Sohbette yazılan telefon ya da e-posta tek başına kayıt açmaz.
+- Kişisel veri istek gövdesinde, anahtar başlıkta gider; ikisi de istek adresine yazılmaz.
 - Veri sorumlusu mağaza sahibidir; Dowaba veri işleyendir. Sözleşme/DPA için: [dowaba.com/destek](https://dowaba.com/destek).
 - Modülü kaldırırsanız audit tablosu manuel silinebilir (`DROP TABLE dowaba_ai_audit`).
 
@@ -53,4 +54,4 @@ Her API isteği `dowaba_ai_audit` tablosuna yazılır: fonksiyon adı, IP, durum
 
 ## English summary
 
-This module bridges your Magento store with the **Dowaba AI** platform. It accesses product/category/order/customer data **only when the relevant AI function is invoked** to answer a customer. It never accesses payment card data, passwords, or admin accounts. Data travels over **HTTPS with sha256 Bearer authentication** and is not stored outside your store. Order/customer lookups require an **email or phone match** (no cross-customer leakage). An audit log (function, IP, status — **no personal data**) is kept for 30 days by default. The `write` scope (order creation) is **off by default**. Data controller: the store owner; data processor: Dowaba — see [dowaba.com](https://dowaba.com).
+This module bridges your Magento store with the **Dowaba AI** platform. It accesses product/category/order/customer data **only when the relevant AI function is invoked** to answer a customer. It never accesses payment card data, passwords, or admin accounts. Data travels over **HTTPS with sha256 Bearer authentication** and is not stored outside your store. A customer account opens only on **WhatsApp, with the proven number of the sender**; one order needs its **number and e-mail address together**. A phone number or an e-mail address typed in a chat opens nothing. Personal data travels in the request body and the key in a header, never in the address. An audit log (function, IP, status — **no personal data**) is kept for 30 days by default. The `write` scope (order creation) is **off by default**. Data controller: the store owner; data processor: Dowaba — see [dowaba.com](https://dowaba.com).

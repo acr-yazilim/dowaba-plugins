@@ -31,6 +31,8 @@ composer.lock
 **/.env.*.local
 **/secrets/
 **/config.php
+# This class is source code. macOS does not see the difference between Config.php and config.php.
+!magento/src/Dowaba/AiConnector/Model/Config.php
 **/database/database.sqlite
 
 # OS-specific test artifacts

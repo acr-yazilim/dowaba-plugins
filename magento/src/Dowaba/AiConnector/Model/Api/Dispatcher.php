@@ -3,7 +3,7 @@
  * Dowaba AI Connector — API function dispatcher.
  *
  * The 10 manifest functions implemented against Magento's service contracts.
- * Each method takes a flat params array (GET query merged with JSON body) and
+ * Each method takes a flat params array (see Controller\Api\Index::ACTIONS) and
  * returns ['status' => int, 'body' => array]. HTTP/auth/audit concerns live in
  * Controller\Api\Index — this class is pure store logic.
  *
@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Dowaba\AiConnector\Model\Api;
 
+use Dowaba\AiConnector\Model\CustomerIdentity;
 use Dowaba\AiConnector\Model\OrderPreview;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product\Attribute\Source\Status as ProductStatus;
@@ -22,8 +23,10 @@ use Magento\Catalog\Model\ResourceModel\Category\CollectionFactory as CategoryCo
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory as ProductCollectionFactory;
 use Magento\CatalogInventory\Api\StockRegistryInterface;
 use Magento\Customer\Api\CustomerRepositoryInterface;
-use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\UrlInterface;
+use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Model\QuoteFactory;
 use Magento\Quote\Model\QuoteManagement;
 use Magento\Sales\Model\ResourceModel\Order\CollectionFactory as OrderCollectionFactory;
@@ -40,7 +43,8 @@ class Dispatcher
         private readonly OrderCollectionFactory $orderCollectionFactory,
         private readonly CustomerRepositoryInterface $customerRepository,
         private readonly StoreManagerInterface $storeManager,
-        private readonly ResourceConnection $resource,
+        private readonly CustomerIdentity $identity,
+        private readonly CartRepositoryInterface $cartRepository,
         private readonly QuoteFactory $quoteFactory,
         private readonly QuoteManagement $quoteManagement,
         private readonly OrderPreview $orderPreview,
@@ -211,18 +215,19 @@ class Dispatcher
         return ['status' => 200, 'body' => ['data' => $data, 'count' => count($data), 'parent_id' => $parentId]];
     }
 
+    /** The order number alone is not enough: numbers are easy to guess. The e-mail address must match too. */
     public function order(array $p): array
     {
-        $orderId = trim((string) ($p['id'] ?? ''));
-        $email = strtolower(trim((string) ($p['email'] ?? '')));
+        $orderId = $this->text($p, 'id');
+        $email = strtolower($this->text($p, 'email'));
 
         if ($orderId === '' || $email === '') {
-            return ['status' => 400, 'body' => ['error' => 'id and email required']];
+            return ['status' => 400, 'body' => ['error' => 'id and email required in the request body']];
         }
 
-        $order = $this->findOrder($orderId);
-        if ($order === null || strtolower((string) $order->getCustomerEmail()) !== $email) {
-            // Generic 404 — IDOR guard: correct id + wrong email is indistinguishable from "not found"
+        $order = $this->isRealEmail($email) ? $this->findOrder($orderId, $email) : null;
+        if ($order === null) {
+            // The same answer for "no such order" and "not your order".
             return ['status' => 404, 'body' => ['error' => 'order not found']];
         }
 
@@ -239,60 +244,56 @@ class Dispatcher
         ]]];
     }
 
+    /** Greets a returning customer: first name and last orders of the person who writes now. */
     public function customerLookup(array $p): array
     {
-        $phone = trim((string) ($p['phone'] ?? ''));
-        $email = strtolower(trim((string) ($p['email'] ?? '')));
-
-        if ($phone === '' && $email === '') {
-            return ['status' => 400, 'body' => ['error' => 'phone or email required']];
+        $person = $this->personInChat($p);
+        if (is_array($person)) {
+            return $person;
         }
 
-        $customer = null;
-        if ($email !== '') {
-            try {
-                $customer = $this->customerRepository->get($email);
-            } catch (\Throwable $e) {
-                $customer = null;
-            }
-        }
-        if ($customer === null && $phone !== '') {
-            $customer = $this->findCustomerByPhone($phone);
-        }
-
-        if ($customer === null) {
-            return ['status' => 404, 'body' => ['error' => 'customer not found']];
-        }
-
-        $recentOrders = $this->recentOrdersForCustomer((int) $customer->getId());
+        $customer = $this->customerRepository->getById($person);
 
         return ['status' => 200, 'body' => ['data' => [
-            'customer_id' => (int) $customer->getId(),
-            'name'        => trim($customer->getFirstname() . ' ' . $customer->getLastname()),
-            'email'       => (string) $customer->getEmail(),
-            'phone'       => $phone,
-            'created_at'  => (string) $customer->getCreatedAt(),
-            'recent_orders' => $recentOrders,
+            'first_name'     => (string) $customer->getFirstname(),
+            'customer_since' => (string) $customer->getCreatedAt(),
+            'recent_orders'  => $this->recentOrdersForCustomer($person),
         ]]];
     }
 
+    /** Tells the person who writes now what is still in the cart that Magento saved for the account. */
     public function cartRecover(array $p): array
     {
-        $email = strtolower(trim((string) ($p['email'] ?? '')));
-        $customerId = (int) ($p['customer_id'] ?? 0);
-
-        if ($email === '' && $customerId <= 0) {
-            return ['status' => 400, 'body' => ['error' => 'email or customer_id required']];
+        $person = $this->personInChat($p);
+        if (is_array($person)) {
+            return $person;
         }
 
-        $base = rtrim($this->storeManager->getStore()->getBaseUrl(), '/');
-        $token = bin2hex(random_bytes(16));
-        $link = $base . '/customer/account/login/?recover=' . $token;
+        try {
+            $lines = $this->cartRepository->getActiveForCustomer($person)->getAllVisibleItems();
+        } catch (NoSuchEntityException $e) {
+            $lines = [];
+        }
+        if (!$lines) {
+            return ['status' => 404, 'body' => [
+                'error'   => 'no_saved_cart',
+                'message' => 'This customer has no saved cart.',
+            ]];
+        }
+
+        $items = [];
+        foreach ($lines as $line) {
+            $items[] = [
+                'product_id' => (int) $line->getProductId(),
+                'name'       => (string) $line->getName(),
+                'quantity'   => (float) $line->getQty(),
+            ];
+        }
 
         return ['status' => 200, 'body' => ['data' => [
-            'recover_link' => $link,
-            'expires_in'   => 86400,
-            'note'         => 'Token Faz 2\'de DB\'ye kaydedilip auto-login için bind edilecek',
+            'recover_link' => rtrim($this->storeManager->getStore()->getBaseUrl(), '/') . '/customer/account/login/',
+            'items'        => $items,
+            'note'         => 'The link opens the sign-in page. After signing in, the customer sees this cart.',
         ]]];
     }
 
@@ -419,10 +420,13 @@ class Dispatcher
         try {
             $order = $this->createOrderFromPreview($preview);
         } catch (\Throwable $e) {
-            $this->logger->error('Dowaba order create failed: ' . $e->getMessage());
+            // Only a LocalizedException is written for customers. Every other message can contain the database
+            // query, and with it the phone number and the address.
+            $this->logger->error('Dowaba order create failed: ' . get_class($e) . ' in '
+                . basename($e->getFile()) . ':' . $e->getLine());
             return ['status' => 500, 'body' => [
                 'error'  => 'order creation failed',
-                'detail' => $e->getMessage(),
+                'detail' => $e instanceof LocalizedException ? $e->getMessage() : 'technical error',
                 'note'   => 'AI\'ya: müşteriye teknik bir hata oluştu, sipariş veritabanına yazılmadı. Manuel deneyecek.',
             ]];
         }
@@ -450,7 +454,8 @@ class Dispatcher
     {
         $store = $this->storeManager->getStore();
         $customer = $preview['customer'];
-        $email = $customer['email'] !== '' ? $customer['email'] : 'guest@dowaba.local';
+        // Without an e-mail address the order gets one that nobody can guess and that no mail server delivers.
+        $email = $customer['email'] !== '' ? $customer['email'] : 'chat-' . bin2hex(random_bytes(6)) . '@no-email.invalid';
 
         $nameParts = preg_split('/\s+/', trim((string) $customer['name']), 2);
         $firstname = $nameParts[0] ?: 'Misafir';
@@ -614,26 +619,18 @@ class Dispatcher
     }
 
     /**
-     * Resolve an order by increment_id, falling back to numeric entity_id.
+     * The order with this number and this e-mail address. Only the number that the customer knows
+     * (increment_id) is searched, not the internal entity_id: that one is easy to guess in every shop.
      *
      * @return \Magento\Sales\Api\Data\OrderInterface|null
      */
-    private function findOrder(string $orderId)
+    private function findOrder(string $orderId, string $email)
     {
         $collection = $this->orderCollectionFactory->create();
         $collection->addFieldToFilter('increment_id', $orderId);
-        $collection->setPageSize(1);
-        $order = $collection->getFirstItem();
-        if ($order->getId()) {
-            return $order;
-        }
-
-        if (ctype_digit($orderId)) {
-            $collection = $this->orderCollectionFactory->create();
-            $collection->addFieldToFilter('entity_id', (int) $orderId);
-            $collection->setPageSize(1);
-            $order = $collection->getFirstItem();
-            if ($order->getId()) {
+        // Two stores of one Magento can use the same number, so every order with the number is compared.
+        foreach ($collection as $order) {
+            if (strtolower((string) $order->getCustomerEmail()) === $email) {
                 return $order;
             }
         }
@@ -642,29 +639,44 @@ class Dispatcher
     }
 
     /**
-     * @return \Magento\Customer\Api\Data\CustomerInterface|null
+     * A placeholder ("-") in an imported order is not an e-mail address. Orders without an address get one
+     * from this module (see createOrderFromPreview); the customer does not know it, so it proves nothing.
+     * Version 0.1.1 wrote the same guest@dowaba.local into all of them.
      */
-    private function findCustomerByPhone(string $phone)
+    private function isRealEmail(string $email): bool
     {
-        try {
-            $norm = preg_replace('/\D+/', '', $phone);
-            if ($norm === '') {
-                return null;
-            }
-            $connection = $this->resource->getConnection();
-            $table = $this->resource->getTableName('customer_address_entity');
-            $select = $connection->select()
-                ->from($table, 'parent_id')
-                ->where("REPLACE(REPLACE(REPLACE(telephone, ' ', ''), '-', ''), '+', '') = ?", $norm)
-                ->limit(1);
-            $customerId = $connection->fetchOne($select);
-            if (!$customerId) {
-                return null;
-            }
-            return $this->customerRepository->getById((int) $customerId);
-        } catch (\Throwable $e) {
-            return null;
+        return filter_var($email, FILTER_VALIDATE_EMAIL, FILTER_FLAG_EMAIL_UNICODE) !== false
+            && !str_ends_with($email, '@dowaba.local') && !str_ends_with($email, '.invalid');
+    }
+
+    /**
+     * Account ID of the customer who writes now, or the answer that explains why there is none.
+     *
+     * @return int|array
+     */
+    private function personInChat(array $p): int|array
+    {
+        $phone = $this->identity->verifiedPhone($p);
+        if ($phone === '') {
+            return ['status' => 403, 'body' => [
+                'error'   => 'identity_not_verified',
+                'message' => 'Customer data is available only on WhatsApp, where the phone number of the sender is proven. '
+                    . 'For one order, ask for the order number and the e-mail address of the order and call mgm_order_status.',
+            ]];
         }
+
+        return $this->identity->findCustomerId($phone) ?? ['status' => 404, 'body' => [
+            'error'   => 'customer_not_found',
+            'message' => 'No single customer account has this WhatsApp number. Continue as with a new customer.',
+        ]];
+    }
+
+    /** One text field. A list or an object counts as empty. */
+    private function text(array $p, string $key): string
+    {
+        $value = $p[$key] ?? '';
+
+        return is_scalar($value) ? trim((string) $value) : '';
     }
 
     private function recentOrdersForCustomer(int $customerId): array

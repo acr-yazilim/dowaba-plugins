@@ -31,7 +31,7 @@ Müşteri: "Sipariş et" → AI özet → "Onaylıyor musun?" → "Evet"
 | **OpenCart 4.x** | **v0.2.23** | [⬇️ OC4 ZIP](https://github.com/acr-yazilim/dowaba-plugins/releases/download/opencart-v0.2.23/dowaba_ai.ocmod.zip) | [📦 OpenCart Marketplace](https://www.opencart.com/index.php?route=marketplace/extension/info&extension_id=48534) |
 | **OpenCart 3.x** | **v0.2.23** | [⬇️ OC3 ZIP](https://github.com/acr-yazilim/dowaba-plugins/releases/download/opencart-v0.2.23/dowaba-opencart-oc3-0.2.23.ocmod.zip) | [📦 OpenCart Marketplace](https://www.opencart.com/index.php?route=marketplace/extension/info&extension_id=48534) (aynı listing) |
 | **WooCommerce 9.0+** (WordPress 6.5+) | **v0.4.0** | [⬇️ ZIP indir](https://github.com/acr-yazilim/dowaba-plugins/releases/download/woocommerce-v0.4.0/dowaba-ai-0.4.0.zip) | ⏳ WordPress.org başvurusu hazırlanıyor |
-| **Magento 2.4.x** | **v0.1.1** | [⬇️ ZIP indir](https://github.com/acr-yazilim/dowaba-plugins/releases/download/magento-v0.1.1/dowaba-magento-aiconnector-0.1.1.zip) | ⏳ Adobe Commerce Marketplace submission |
+| **Magento 2.4.x** | **v0.1.2** | [⬇️ ZIP indir](https://github.com/acr-yazilim/dowaba-plugins/releases/download/magento-v0.1.2/dowaba-magento-aiconnector-0.1.2.zip) | ⏳ Adobe Commerce Marketplace submission |
 | **Shopify** | — | Shopify App Store'dan kurulur (dosya yok) | ⏳ App Store incelemesi; henüz yayında değil |
 | **ikas** | — | DoWaba panelinden bağlanır (dosya yok) | Kendi ikas panelinde açılan özel uygulamayla bağlanır ([ikas.md](./ikas.md)); ikas App Store başvurusu hazırlanıyor |
 | **Shopier · İdeaSoft · T-Soft · Ticimax · N11 · Hepsiburada · Pazarama · Çiçeksepeti · BigCommerce · Wix** | — | Panelden bağlanır (download yok) | ✅ Beta — API anahtarı yapıştır, kod DoWaba backend'inde (bu repoda dosya yok) |
@@ -60,7 +60,7 @@ Müşteri: "Sipariş et" → AI özet → "Onaylıyor musun?" → "Evet"
 4. Eski "dowaba-ai" eklentisi (0.3.1 ve öncesi) varsa önce onu devre dışı bırak ve sil
 
 ### Magento 2
-1. [⬇️ Magento ZIP](https://github.com/acr-yazilim/dowaba-plugins/releases/download/magento-v0.1.1/dowaba-magento-aiconnector-0.1.1.zip)'i Magento kökünde aç (`app/code/Dowaba/AiConnector`) — *Composer/Packagist paketi Adobe Marketplace onayıyla birlikte yayınlanacak*
+1. [⬇️ Magento ZIP](https://github.com/acr-yazilim/dowaba-plugins/releases/download/magento-v0.1.2/dowaba-magento-aiconnector-0.1.2.zip)'i Magento kökünde aç (`app/code/Dowaba/AiConnector`) — *Composer/Packagist paketi Adobe Marketplace onayıyla birlikte yayınlanacak*
 2. `bin/magento module:enable Dowaba_AiConnector && bin/magento setup:upgrade && bin/magento cache:flush`
 3. Admin → **Dowaba AI → Setup & Settings** → 5-step wizard → Bundle Import
 
@@ -84,7 +84,7 @@ dowaba-plugins/
 │  └─ readme.txt          # wp.org format
 ├─ magento/               # Magento 2.4.x (Dowaba_AiConnector)
 │  ├─ src/Dowaba/AiConnector/   # Modül kaynağı (etc/, Controller/, Model/, Block/, view/, i18n/)
-│  ├─ docker/             # bitnami Magento + MariaDB + OpenSearch
+│  ├─ docker/             # test mağazası: Magento + MySQL + OpenSearch
 │  ├─ marketing/          # Listing, privacy, submission checklist
 │  ├─ build.sh            # app/code zip + Marketplace package zip
 │  ├─ CHANGELOG.md

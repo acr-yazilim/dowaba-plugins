@@ -128,8 +128,8 @@ Her plugin **bu 10 fonksiyonu** sağlar (slug prefix farklı: `opc_*` OpenCart, 
 | 4 | `{prefix}_stock_check` | read | Stok adedi sorgula |
 | 5 | `{prefix}_category_list` | read | Kategori ağacı |
 | 6 | `{prefix}_order_status` | read | order_id + email ile durum (KVKK email match) |
-| 7 | `{prefix}_customer_lookup` | read | Phone/email ile müşteri profili |
-| 8 | `{prefix}_cart_recover` | read | Sepet hatırlatma link'i |
+| 7 | `{prefix}_customer_lookup` | read | Yazan kişinin profili (yalnız WhatsApp, `{{user.channel}}` + `{{user.phone}}`) |
+| 8 | `{prefix}_cart_recover` | read | Yazan kişinin kayıtlı sepeti (aynı kimlik kuralı) |
 | 9 | `{prefix}_order_preview` | write | Sipariş öncesi özet (preview_id 5dk TTL) |
 | 10 | `{prefix}_order_confirm` | write | Müşteri "Evet" sonrası gerçek sipariş |
 
@@ -718,7 +718,7 @@ Manifest controller `HTTP_HOST`'tan resolve ettiği için tunnel domain'ine otom
 2. **Config cache staleness.** WriterInterface DB'ye yazar ama ScopeConfig merged cache'i eski kalır → yeni API key auth ETMEZ. Çözüm: `Save`/`RegenerateKey` controller'da `WriterInterface::save` SONRASI `TypeListInterface::cleanType('config')`. (`Model\Config::flushConfigCache`)
 3. **`api_key_last_used` her istekte yazılır → config cache flush ETME.** Her API call'da Writer+flush = felaket (her request config rebuild). Çözüm: `Config::saveValueDirect()` raw `core_config_data` insertOnDuplicate (flush yok) + okuma da `getValueDirect()`.
 4. **Order create = Quote flow.** Guest order: `quoteFactory->create()` → setCustomerIsGuest + setCustomerEmail → addProduct → billing/shipping addData → `collectShippingRates()->setShippingMethod('flatrate_flatrate')` → `setPaymentMethod('checkmo')` → save → `payment->importData(['method'=>'checkmo'])` → collectTotals → `quoteManagement->submit($quote)`. **flatrate + checkmo default-enabled** (sample data). v0.1 sadece simple product (configurable/bundle addProduct options ister).
-5. **Authorization header strip (OpenCart'la aynı).** Apache/LiteSpeed HTTP_AUTHORIZATION düşürür → `Auth::authHeader()` `getServer()` + `getallheaders()` + `?token=` query fallback. Manifest her query_template'e `token:{{connection.credentials.token}}` enjekte eder.
+5. **Authorization header strip (OpenCart'la aynı).** Apache/LiteSpeed HTTP_AUTHORIZATION düşürür → manifest anahtarı `X-Dowaba-Key` başlığında da gönderir, `Auth::providedKey()` ikisini de okur. Anahtar adrese YAZILMAZ (0.1.2): web sunucusu adresleri günlüğe yazar.
 6. **`ObjectManager` doğrudan kullanımı = EQP red.** Sadece constructor DI. `_redirect()` deprecated → `resultRedirectFactory`. phtml'de `$escaper->escapeHtml/Url/HtmlAttr` zorunlu.
 
 ### 18.3 base_url farkı

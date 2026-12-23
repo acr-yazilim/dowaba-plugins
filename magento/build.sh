@@ -47,6 +47,26 @@ find "$MODULE_DIR" -name "*.php" -print0 | while IFS= read -r -d '' f; do
 done
 echo "✅ PHP syntax OK"
 
+# --- Every class of this module that the code uses must be in the package AND in git.
+# Versions 0.1.0 and 0.1.1 were published without Model/Config.php, because .gitignore hid it.
+echo "🔍 Module files..."
+MISSING=""
+for class in $(grep -rhoE '^use Dowaba\\AiConnector\\[A-Za-z\\]+' "$MODULE_DIR" --include='*.php' | cut -d' ' -f2 | sort -u); do
+  path="$(echo "${class#Dowaba?AiConnector?}" | tr '\\' '/').php"
+  [[ -f "$MODULE_DIR/$path" ]] || MISSING="$MISSING $path"
+done
+if git rev-parse --git-dir > /dev/null 2>&1; then
+  MISSING="$MISSING $(git ls-files --others --ignored --exclude-standard "$MODULE_DIR" | grep -E '\.(php|xml|phtml|csv|js|css)$' || true)"
+fi
+if [[ -n "${MISSING// /}" ]]; then
+  echo "❌ Missing or ignored by git: $MISSING"; exit 1
+fi
+echo "✅ Module files OK"
+
+# --- Unit tests
+echo "🧪 Unit tests..."
+php test/unit_test.php
+
 # --- XML well-formedness (if xmllint available)
 if command -v xmllint > /dev/null 2>&1; then
   echo "🔍 XML well-formedness..."

@@ -7,7 +7,9 @@
  * URL shape (Magento clean routing — no query-route hack needed):
  *   connection.base_url = https://store.com           (scheme+host, resolved at runtime)
  *   url_template        = {{connection.base_url}}/dowaba_ai/api
- *   query_template      = {action: '...', ...args, token: '{{connection.credentials.token}}'}
+ *   query_template      = {action: '...', ...args}    (no key and no personal data: web servers log addresses)
+ *   body_template       = personal data
+ *   headers             = {X-Dowaba-Key: '{{connection.credentials.token}}'}
  *
  * 🔴 Parameters use STRICT JSON Schema (array → items, object → properties). An invalid
  * schema makes Gemini reject the whole tool list → silent customer fallback. See
@@ -24,9 +26,21 @@ namespace Dowaba\AiConnector\Model;
 class Manifest
 {
     /** Plugin version — single authority. build.sh keeps composer.json + module.xml in sync. */
-    public const PLUGIN_VERSION = '0.1.1';
+    public const PLUGIN_VERSION = '0.1.2';
 
     private const API_PATH = '/dowaba_ai/api';
+
+    /**
+     * DoWaba fills these two values from the signed WhatsApp message. They are not parameters, so the AI
+     * cannot write them. Model\CustomerIdentity trusts nothing else.
+     */
+    private const IDENTITY = ['identity_channel' => '{{user.channel}}', 'identity_phone' => '{{user.phone}}'];
+
+    /** An object without properties makes Gemini refuse the whole function list. "reason" is not sent to the shop. */
+    private const NO_PARAMETERS = [
+        'type'       => 'object',
+        'properties' => ['reason' => ['type' => 'string', 'description' => 'Neden gerektiği, birkaç kelimeyle']],
+    ];
 
     /**
      * Build the full manifest array.
@@ -64,12 +78,10 @@ class Manifest
             ],
         ];
 
-        // Authorization-header strip fallback — inject token into every query_template
-        // so Auth can read it from ?token= when the server drops the Bearer header.
+        // DoWaba sends the key as "Authorization: Bearer" by itself. Some servers do not pass that header to
+        // PHP, so the key is also sent in a header of our own.
         foreach ($manifest['functions'] as &$fn) {
-            if (isset($fn['http_config']['query_template']) && is_array($fn['http_config']['query_template'])) {
-                $fn['http_config']['query_template']['token'] = '{{connection.credentials.token}}';
-            }
+            $fn['http_config']['headers'] = ['X-Dowaba-Key' => '{{connection.credentials.token}}'];
         }
         unset($fn);
 
@@ -215,21 +227,22 @@ class Manifest
         return [
             'slug'          => 'mgm_order_status',
             'name'          => 'Sipariş durumu',
-            'description'   => 'Bir siparişin durumunu ve son güncellenme tarihini döner. Email match zorunlu (KVKK). order_id Magento increment_id (örn 000000123) veya sayısal olabilir.',
+            'description'   => 'Bir siparişin durumunu ve son güncellenme tarihini döner. Sipariş numarası ve o siparişte kullanılan e-posta birlikte gerekir; ikisini de müşteriden iste.',
             'auto_activate' => true,
             'scope'         => 'read',
             'parameters' => [
                 'type'       => 'object',
                 'properties' => [
                     'order_id' => ['type' => 'string', 'description' => 'Magento sipariş numarası (increment_id, örn 000000123)'],
-                    'email'    => ['type' => 'string', 'description' => 'Müşteri email\'i — order match için zorunlu'],
+                    'email'    => ['type' => 'string', 'description' => 'Siparişte kullanılan e-posta adresi'],
                 ],
                 'required' => ['order_id', 'email'],
             ],
             'http_config' => [
-                'method'         => 'GET',
+                'method'         => 'POST',
                 'url_template'   => $this->url(),
-                'query_template' => ['action' => 'order', 'id' => '{{arg.order_id}}', 'email' => '{{arg.email}}'],
+                'query_template' => ['action' => 'order'],
+                'body_template'  => ['id' => '{{arg.order_id}}', 'email' => '{{arg.email}}'],
                 'timeout_ms'     => 5000,
             ],
         ];
@@ -239,21 +252,16 @@ class Manifest
     {
         return [
             'slug'          => 'mgm_customer_lookup',
-            'name'          => 'Müşteri sorgu',
-            'description'   => 'Email veya telefon ile müşteri profilini ve geçmiş siparişlerini getirir. KVKK gereği SADECE doğrulanmış müşteri (örn WhatsApp profile telefonuna match) için çağrılmalı.',
+            'name'          => 'Müşteriyi tanı',
+            'description'   => 'Şu anda yazan kişinin adı ve son 5 siparişi. Yalnız WhatsApp\'ta, gönderenin kanıtlanmış numarasıyla çalışır. Bunun için telefon ya da e-posta isteme. Öbür kanallarda mgm_order_status kullan.',
             'auto_activate' => true,
             'scope'         => 'read',
-            'parameters' => [
-                'type'       => 'object',
-                'properties' => [
-                    'phone' => ['type' => 'string'],
-                    'email' => ['type' => 'string'],
-                ],
-            ],
+            'parameters'    => self::NO_PARAMETERS,
             'http_config' => [
-                'method'         => 'GET',
+                'method'         => 'POST',
                 'url_template'   => $this->url(),
-                'query_template' => ['action' => 'customer_lookup', 'phone' => '{{arg.phone}}', 'email' => '{{arg.email}}'],
+                'query_template' => ['action' => 'customer_lookup'],
+                'body_template'  => self::IDENTITY,
                 'timeout_ms'     => 5000,
             ],
         ];
@@ -263,22 +271,16 @@ class Manifest
     {
         return [
             'slug'          => 'mgm_cart_recover',
-            'name'          => 'Sepet hatırlat',
-            'description'   => 'Terkedilmiş sepete dönüş link\'i üretir. Email veya customer_id gerekir. Re-engagement kampanyaları için.',
+            'name'          => 'Kayıtlı sepet',
+            'description'   => 'Şu anda yazan kişinin mağazada yarım bıraktığı sepet: ürünler ve giriş sayfasının bağlantısı. Yalnız WhatsApp\'ta, gönderenin kanıtlanmış numarasıyla çalışır.',
             'auto_activate' => true,
             'scope'         => 'read',
-            'parameters' => [
-                'type'       => 'object',
-                'properties' => [
-                    'email'       => ['type' => 'string'],
-                    'customer_id' => ['type' => 'integer'],
-                ],
-            ],
+            'parameters'    => self::NO_PARAMETERS,
             'http_config' => [
                 'method'        => 'POST',
                 'url_template'  => $this->url(),
                 'query_template' => ['action' => 'cart_recover'],
-                'body_template' => ['email' => '{{arg.email}}', 'customer_id' => '{{arg.customer_id}}'],
+                'body_template' => self::IDENTITY,
                 'timeout_ms'    => 5000,
             ],
         ];

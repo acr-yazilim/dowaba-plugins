@@ -1,4 +1,19 @@
-# Lokal Magento test ortamı — runbook (2026-05-30 canlı doğrulandı ✅)
+# Lokal Magento test ortamı
+
+## Hızlı yol: her şey kapta
+
+```bash
+bash docker/setup.sh          # Magento 2.4.7, http://localhost:8087 (yaklaşık 10 dakika)
+python3 test/shop_test.py http://localhost:8087 dwb-mag-web
+docker compose -f docker/docker-compose.yml down -v    # test bitince kapları ve verilerini siler
+```
+
+`setup.sh` Magento'yu herkese açık GitHub deposundan indirir, kurar ve modülü `src/` klasöründen bağlar. Kodu değiştirince
+betiği yeniden koşun. Başka sürüm: `MAGENTO_VERSION=2.4.8 MYSQL_IMAGE=mysql:8.4 bash docker/setup.sh`. Magento'nun kaynağı
+`~/magento-test-<sürüm>` klasöründe kalır (`MAGENTO_DIR` ile değişir). `down -v` sonrası yeniden kurmak için
+önce o klasördeki `app/etc/env.php` dosyasını silin.
+
+## Elle kurulum (PHP bilgisayarda)
 
 Magento'yu lokalde kurmak OpenCart/WooCommerce'ten zordur. İki bilinen engel + çözümleri:
 
@@ -12,7 +27,7 @@ Magento'yu lokalde kurmak OpenCart/WooCommerce'ten zordur. İki bilinen engel + 
 ## 1. DB + Search (container)
 
 ```bash
-cd docker/ && docker compose up -d
+cd docker/ && docker compose up -d mysql opensearch
 # MySQL 8.0 → 127.0.0.1:3309 | OpenSearch 2.12 → 127.0.0.1:9201
 ```
 

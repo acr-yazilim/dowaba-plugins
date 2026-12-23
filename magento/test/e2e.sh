@@ -45,7 +45,7 @@ echo ""
 
 # --- 3) Unknown action
 echo "3) GET /dowaba_ai/api?action=bogus"
-CODE=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/dowaba_ai/api?action=bogus&token=${API_KEY:-x}")
+CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "X-Dowaba-Key: ${API_KEY:-x}" "$BASE_URL/dowaba_ai/api?action=bogus")
 { [ "$CODE" = "400" ] || [ "$CODE" = "401" ]; } && ok "HTTP $CODE (reddedildi)" || bad "HTTP $CODE"
 echo ""
 
