@@ -1,0 +1,441 @@
+# Copyright (C) 2026 DoWaba
+# This file is distributed under the MIT.
+msgid ""
+msgstr ""
+"Project-Id-Version: DoWaba AI Chatbot for WooCommerce 0.4.0\n"
+"Report-Msgid-Bugs-To: https://github.com/acr-yazilim/dowaba-plugins/issues\n"
+"POT-Creation-Date: 2026-12-23T13:25:16+00:00\n"
+"PO-Revision-Date: 2026-12-23 12:00+0300\n"
+"Last-Translator: DoWaba\n"
+"Language-Team: Turkish\n"
+"Language: tr_TR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"X-Domain: dowaba-ai-chatbot-for-woocommerce\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#. Plugin Name of the plugin
+#: dowaba-ai-chatbot-for-woocommerce.php:3 admin/views/settings.php:17
+msgid "DoWaba AI Chatbot for WooCommerce"
+msgstr "DoWaba AI Chatbot for WooCommerce"
+
+#. Plugin URI of the plugin
+#: dowaba-ai-chatbot-for-woocommerce.php:4
+msgid "https://github.com/acr-yazilim/dowaba-plugins/tree/main/woocommerce"
+msgstr "https://github.com/acr-yazilim/dowaba-plugins/tree/main/woocommerce"
+
+#. Description of the plugin
+#: dowaba-ai-chatbot-for-woocommerce.php:5
+msgid "AI chatbot that answers customers with your live products, prices and stock, and takes orders after the customer approves."
+msgstr "Müşterilere mağazanızdaki güncel ürün, fiyat ve stokla cevap veren, müşteri onaylayınca sipariş alan yapay zeka sohbet botu."
+
+#. Author of the plugin
+#: dowaba-ai-chatbot-for-woocommerce.php:10
+msgid "DoWaba"
+msgstr "DoWaba"
+
+#. Author URI of the plugin
+#: dowaba-ai-chatbot-for-woocommerce.php:11
+msgid "https://dowaba.com"
+msgstr "https://dowaba.com"
+
+#: admin/views/settings.php:10
+msgid "Settings saved."
+msgstr "Ayarlar kaydedildi."
+
+#: admin/views/settings.php:11
+msgid "The connection is off and the access key is deleted."
+msgstr "Bağlantı kapatıldı ve erişim anahtarı silindi."
+
+#: admin/views/settings.php:12
+msgid "The list of allowed addresses was not saved, because one of the addresses is not valid. The other settings were saved."
+msgstr "Adreslerden biri geçerli olmadığı için izinli adres listesi kaydedilmedi. Öteki ayarlar kaydedildi."
+
+#: admin/views/settings.php:29
+msgid "Connect your store"
+msgstr "Mağazanızı bağlayın"
+
+#: admin/views/settings.php:30
+msgid "DoWaba answers your customers on WhatsApp, Instagram, Messenger, Telegram and your website. After you connect, it uses the products, prices and stock of this store."
+msgstr "DoWaba, müşterilerinize WhatsApp, Instagram, Messenger, Telegram ve web sitenizde cevap verir. Bağladıktan sonra bu mağazanın ürünlerini, fiyatlarını ve stoğunu kullanır."
+
+#: admin/views/settings.php:35
+msgid "Connect to DoWaba"
+msgstr "DoWaba'ya bağlan"
+
+#: admin/views/settings.php:36
+msgid "I have no account: create one and connect"
+msgstr "Hesabım yok: hesap aç ve bağlan"
+
+#: admin/views/settings.php:38
+msgid "DoWaba opens in a new tab. Without an account, press \"Sign Up\" there. The address and the key of this store are already filled in when you are signed in."
+msgstr "DoWaba yeni sekmede açılır. Hesabınız yoksa orada \"Kayıt Ol\" düğmesine basın. Giriş yaptığınızda bu mağazanın adresi ve anahtarı hazır gelir."
+
+#: admin/views/settings.php:40
+msgid "What happens when you press the button"
+msgstr "Düğmeye basınca ne olur?"
+
+#: admin/views/settings.php:42
+msgid "The plugin creates an access key and gives it to dowaba.com together with the address of your store. Before that, nothing is sent."
+msgstr "Eklenti bir erişim anahtarı üretir ve onu mağazanızın adresiyle birlikte dowaba.com'a verir. Bundan önce hiçbir şey gönderilmez."
+
+#: admin/views/settings.php:43
+msgid "DoWaba can then read products, stock, categories, orders and customers when it answers a question."
+msgstr "DoWaba bundan sonra bir soruya cevap verirken ürünleri, stoğu, kategorileri, siparişleri ve müşterileri okuyabilir."
+
+#: admin/views/settings.php:44
+msgid "The chatbot cannot create orders until you allow it below."
+msgstr "Siz aşağıdan izin verene kadar bot sipariş oluşturamaz."
+
+#: admin/views/settings.php:45
+msgid "You can disconnect at any time on this page."
+msgstr "Bağlantıyı istediğiniz zaman bu sayfadan kesebilirsiniz."
+
+#: admin/views/settings.php:48
+msgid "Terms of use"
+msgstr "Kullanım şartları"
+
+#: admin/views/settings.php:49
+msgid "Privacy policy"
+msgstr "Gizlilik ve aydınlatma metni"
+
+#: admin/views/settings.php:50
+msgid "Prices"
+msgstr "Fiyatlar"
+
+#: admin/views/settings.php:56
+msgid "Your store is connected"
+msgstr "Mağazanız bağlı"
+
+#. translators: %s: length of time, for example "5 minutes"
+#: admin/views/settings.php:60
+#, php-format
+msgid "DoWaba last read data from this store %s ago."
+msgstr "DoWaba bu mağazadan en son %s önce veri okudu."
+
+#: admin/views/settings.php:64
+msgid "Waiting for the first call from DoWaba"
+msgstr "DoWaba'dan ilk çağrı bekleniyor"
+
+#: admin/views/settings.php:65
+msgid "Finish the connection in the DoWaba tab. If this store was connected before, select \"Replace existing connection\" there. Then ask your chatbot about a product. If you closed the tab, connect again."
+msgstr "Bağlantıyı DoWaba sekmesinde tamamlayın. Bu mağaza daha önce bağlandıysa orada \"Mevcut bağlantıyı değiştir\" kutusunu işaretleyin. Sonra botunuza bir ürün sorun. Sekmeyi kapattıysanız yeniden bağlanın."
+
+#: admin/views/settings.php:69
+msgid "Open DoWaba"
+msgstr "DoWaba'yı aç"
+
+#: admin/views/settings.php:73
+msgid "Connect again"
+msgstr "Yeniden bağlan"
+
+#: admin/views/settings.php:78
+msgid "Disconnect"
+msgstr "Bağlantıyı kes"
+
+#: admin/views/settings.php:90
+msgid "Orders from the chat"
+msgstr "Sohbetten sipariş"
+
+#: admin/views/settings.php:91
+msgid "Let the chatbot create orders"
+msgstr "Bot sipariş oluşturabilsin"
+
+#: admin/views/settings.php:92
+msgid "The customer first sees the items, the shipping cost and the total. An order is created only after the customer approves them. It waits for payment, and the customer gets a payment link. If this is off, the chatbot sends product and checkout links instead."
+msgstr "Müşteri önce ürünleri, kargo ücretini ve toplam tutarı görür. Sipariş yalnız müşteri onayladıktan sonra oluşur, ödeme bekler ve müşteriye ödeme bağlantısı gider. Bu ayar kapalıysa bot ürün ve ödeme sayfası bağlantısı gönderir."
+
+#: admin/views/settings.php:93 admin/views/settings.php:142
+msgid "Save"
+msgstr "Kaydet"
+
+#: admin/views/settings.php:97
+msgid "Advanced settings"
+msgstr "Gelişmiş ayarlar"
+
+#: admin/views/settings.php:101
+msgid "Connection test"
+msgstr "Bağlantı denemesi"
+
+#: admin/views/settings.php:103
+msgid "Test the connection"
+msgstr "Bağlantıyı dene"
+
+#: admin/views/settings.php:108
+msgid "Read access"
+msgstr "Okuma izni"
+
+#: admin/views/settings.php:109
+msgid "The chatbot can read products, stock, orders and customers"
+msgstr "Bot ürünleri, stoğu, siparişleri ve müşterileri okuyabilsin"
+
+#: admin/views/settings.php:112
+msgid "Allowed addresses"
+msgstr "İzinli adresler"
+
+#: admin/views/settings.php:115
+msgid "Optional. IP addresses or ranges, separated by commas. Empty: any address with the correct key. Ask DoWaba support for the current addresses. Leave it empty if your store is behind Cloudflare or another proxy."
+msgstr "İsteğe bağlıdır. IP adreslerini ya da aralıklarını virgülle ayırın. Boşsa doğru anahtarı olan her adres kabul edilir. Güncel adresleri DoWaba desteğe sorun. Mağazanız Cloudflare ya da başka bir vekil sunucunun arkasındaysa boş bırakın."
+
+#: admin/views/settings.php:119
+msgid "Keep the call log for"
+msgstr "Çağrı kaydını sakla"
+
+#: admin/views/settings.php:120
+msgid "days"
+msgstr "gün"
+
+#: admin/views/settings.php:123
+msgid "Connect by copy and paste"
+msgstr "Kopyala yapıştır ile bağlan"
+
+#: admin/views/settings.php:125
+msgid "Only if the button above does not work. Paste both values in DoWaba."
+msgstr "Yalnız yukarıdaki düğme çalışmazsa kullanın. İki değeri de DoWaba'ya yapıştırın."
+
+#: admin/views/settings.php:127
+msgid "Manifest URL"
+msgstr "Manifest adresi"
+
+#: admin/views/settings.php:129 admin/views/settings.php:137
+msgid "Copy"
+msgstr "Kopyala"
+
+#: admin/views/settings.php:132
+msgid "Create a new access key"
+msgstr "Yeni erişim anahtarı üret"
+
+#: admin/views/settings.php:135
+msgid "Access key. It is shown only once."
+msgstr "Erişim anahtarı. Yalnız bir kez gösterilir."
+
+#: admin/views/settings.php:144
+msgid "Last calls from DoWaba"
+msgstr "DoWaba'dan gelen son çağrılar"
+
+#: admin/views/settings.php:146
+msgid "There is no call yet."
+msgstr "Henüz çağrı yok."
+
+#: admin/views/settings.php:151
+msgid "Time"
+msgstr "Zaman"
+
+#: admin/views/settings.php:152
+msgid "Function"
+msgstr "Fonksiyon"
+
+#: admin/views/settings.php:153
+msgid "Address"
+msgstr "Adres"
+
+#: admin/views/settings.php:154
+msgid "Result"
+msgstr "Sonuç"
+
+#: admin/views/settings.php:155
+msgid "Milliseconds"
+msgstr "Milisaniye"
+
+#: admin/views/settings.php:156
+msgid "Error"
+msgstr "Hata"
+
+#: admin/views/settings.php:176
+msgid "Help and support"
+msgstr "Yardım ve destek"
+
+#: dowaba-ai-chatbot-for-woocommerce.php:38
+msgid "An older DoWaba AI plugin is still active. Deactivate and delete \"DoWaba AI — Sell on WhatsApp, Instagram & TikTok\" to start using DoWaba AI Chatbot for WooCommerce. Then connect your store again."
+msgstr "Eski DoWaba AI eklentisi hala etkin. DoWaba AI Chatbot for WooCommerce'i kullanmak için \"DoWaba AI — Sell on WhatsApp, Instagram & TikTok\" eklentisini devre dışı bırakıp silin. Sonra mağazanızı yeniden bağlayın."
+
+#: includes/class-dowaba-admin.php:35
+msgid "DoWaba AI Chatbot"
+msgstr "DoWaba yapay zeka botu"
+
+#: includes/class-dowaba-admin.php:43
+msgid "Settings"
+msgstr "Ayarlar"
+
+#: includes/class-dowaba-admin.php:76
+msgid "The current access key will stop working. DoWaba must be connected again. Continue?"
+msgstr "Geçerli erişim anahtarı çalışmaz olacak. DoWaba'nın yeniden bağlanması gerekecek. Devam edilsin mi?"
+
+#: includes/class-dowaba-admin.php:77
+msgid "The chatbot will no longer see your products and orders. Continue?"
+msgstr "Bot artık ürünlerinizi ve siparişlerinizi göremeyecek. Devam edilsin mi?"
+
+#: includes/class-dowaba-admin.php:78
+msgid "Copied"
+msgstr "Kopyalandı"
+
+#: includes/class-dowaba-admin.php:79
+msgid "Select the text and copy it yourself."
+msgstr "Metni seçip kendiniz kopyalayın."
+
+#: includes/class-dowaba-admin.php:80
+msgid "Checking…"
+msgstr "Deneniyor…"
+
+#: includes/class-dowaba-admin.php:81
+msgid "The request failed. Reload the page and try again."
+msgstr "İstek başarısız oldu. Sayfayı yenileyip yeniden deneyin."
+
+#: includes/class-dowaba-admin.php:88
+msgid "You are not allowed to open this page."
+msgstr "Bu sayfayı açma yetkiniz yok."
+
+#: includes/class-dowaba-admin.php:119
+msgid "This store runs on a local address, so DoWaba cannot reach it from the internet. Connect after you move the store to its public address."
+msgstr "Bu mağaza yerel bir adreste çalışıyor, DoWaba ona internetten ulaşamaz. Mağazayı herkese açık adresine taşıdıktan sonra bağlanın."
+
+#: includes/class-dowaba-admin.php:122
+msgid "This store does not use https. The access key would travel without encryption. Install an SSL certificate before you connect."
+msgstr "Bu mağaza https kullanmıyor. Erişim anahtarı şifresiz iletilir. Bağlanmadan önce SSL sertifikası kurun."
+
+#: includes/class-dowaba-admin.php:185 includes/class-dowaba-admin.php:199
+msgid "You are not allowed to do this."
+msgstr "Bu işlem için yetkiniz yok."
+
+#: includes/class-dowaba-admin.php:216
+msgid "The store answers correctly. DoWaba can connect."
+msgstr "Mağaza doğru cevap veriyor. DoWaba bağlanabilir."
+
+#. translators: %s: error message
+#: includes/class-dowaba-admin.php:225
+#, php-format
+msgid "The store does not answer: %s"
+msgstr "Mağaza cevap vermiyor: %s"
+
+#. translators: %d: HTTP status code
+#: includes/class-dowaba-admin.php:232
+#, php-format
+msgid "The address answers with code %d instead of the function list. A security, maintenance or cache plugin may block the WordPress REST API."
+msgstr "Adres, fonksiyon listesi yerine %d koduyla cevap veriyor. Bir güvenlik, bakım ya da önbellek eklentisi WordPress REST API'yi engelliyor olabilir."
+
+#: includes/class-dowaba-admin.php:242
+msgid "Your server removes the \"Authorization\" header, so DoWaba cannot sign in. Ask your hosting company to pass this header to PHP."
+msgstr "Sunucunuz \"Authorization\" başlığını siliyor, bu yüzden DoWaba giriş yapamaz. Barındırma şirketinizden bu başlığı PHP'ye iletmesini isteyin."
+
+#: includes/class-dowaba-api.php:310
+msgid "For the AI: show this summary to the customer and ask for approval. After the approval call wcm_order_confirm."
+msgstr "Yapay zekaya: bu özeti müşteriye göster ve onay iste. Onaydan sonra wcm_order_confirm çağır."
+
+#: includes/class-dowaba-api.php:324
+msgid "For the AI: call wcm_order_preview again and ask the customer for a new approval."
+msgstr "Yapay zekaya: wcm_order_preview fonksiyonunu yeniden çağır ve müşteriden yeni onay al."
+
+#: includes/class-dowaba-api.php:358
+msgid "For the AI: tell the customer the order number and send payment_url. The customer chooses the payment method there."
+msgstr "Yapay zekaya: müşteriye sipariş numarasını söyle ve payment_url bağlantısını gönder. Müşteri ödeme yöntemini orada seçer."
+
+#: includes/class-dowaba-manifest.php:69
+msgid "Why you need it, in a few words"
+msgstr "Neden gerekli, birkaç sözcükle"
+
+#: includes/class-dowaba-manifest.php:73
+msgid "Search products"
+msgstr "Ürün ara"
+
+#: includes/class-dowaba-manifest.php:74
+msgid "Lists products by name, SKU or category, with price, stock state and picture. Send buy_url if the customer wants to buy: it opens the checkout of the shop."
+msgstr "Ürünleri ada, SKU'ya ya da kategoriye göre listeler; fiyat, stok durumu ve görsel döner. Müşteri satın almak isterse buy_url bağlantısını gönder: mağazanın ödeme sayfasını açar."
+
+#: includes/class-dowaba-manifest.php:79
+msgid "Product details"
+msgstr "Ürün detayı"
+
+#: includes/class-dowaba-manifest.php:80
+msgid "Everything about one product: description, SKU, attributes, pictures and, for a product with options, the variations. Use the product_id of the variation to order it."
+msgstr "Tek ürünün tam bilgisi: açıklama, SKU, özellikler, görseller ve seçenekli üründe varyasyonlar. Sipariş için varyasyonun product_id değerini kullan."
+
+#: includes/class-dowaba-manifest.php:84
+msgid "Compare products"
+msgstr "Ürün karşılaştır"
+
+#: includes/class-dowaba-manifest.php:85
+msgid "Shows 2 or 3 products side by side: price, pictures, common and different attributes."
+msgstr "2 ya da 3 ürünü yan yana gösterir: fiyat, görsel, ortak ve farklı özellikler."
+
+#: includes/class-dowaba-manifest.php:90
+msgid "Check stock"
+msgstr "Stok kontrol"
+
+#: includes/class-dowaba-manifest.php:91
+msgid "Tells whether a product is in stock. \"stock\" is empty if the shop does not count the items of this product."
+msgstr "Ürünün stokta olup olmadığını söyler. Mağaza bu ürünün adedini saymıyorsa \"stock\" boş döner."
+
+#: includes/class-dowaba-manifest.php:96
+msgid "List categories"
+msgstr "Kategori listesi"
+
+#: includes/class-dowaba-manifest.php:97
+msgid "Lists the product categories of the shop. Send parent_id to list the subcategories."
+msgstr "Mağazanın ürün kategorilerini listeler. Alt kategoriler için parent_id gönder."
+
+#: includes/class-dowaba-manifest.php:103
+msgid "Order status"
+msgstr "Sipariş durumu"
+
+#: includes/class-dowaba-manifest.php:104
+msgid "Shows the state of an order. The order number and the e-mail address of the order must match."
+msgstr "Siparişin durumunu gösterir. Sipariş numarası ve siparişteki e-posta adresi eşleşmelidir."
+
+#: includes/class-dowaba-manifest.php:109
+msgid "Recognize the customer"
+msgstr "Müşteriyi tanı"
+
+#: includes/class-dowaba-manifest.php:110
+msgid "First name and last orders of the person who writes now. Works only on WhatsApp, with the proven phone number of the sender. Never ask for a phone number for this."
+msgstr "Şu anda yazan kişinin adı ve son siparişleri. Yalnız WhatsApp'ta, gönderenin kanıtlı numarasıyla çalışır. Bunun için müşteriden telefon numarası isteme."
+
+#: includes/class-dowaba-manifest.php:114
+msgid "Recover cart"
+msgstr "Sepet hatırlat"
+
+#: includes/class-dowaba-manifest.php:115
+msgid "Link to the cart that the person who writes now left behind in the shop. Works only on WhatsApp, with the proven phone number of the sender."
+msgstr "Şu anda yazan kişinin mağazada yarım bıraktığı sepete bağlantı. Yalnız WhatsApp'ta, gönderenin kanıtlı numarasıyla çalışır."
+
+#: includes/class-dowaba-manifest.php:121
+msgid "Preview order"
+msgstr "Sipariş önizle"
+
+#: includes/class-dowaba-manifest.php:122
+msgid "IMPORTANT: call this BEFORE creating an order. It returns the items, shipping cost and total. Show them to the customer and ask for approval, then call wcm_order_confirm."
+msgstr "KRİTİK: sipariş oluşturmadan ÖNCE çağır. Ürünleri, kargo ücretini ve toplamı döner. Bunları müşteriye göster ve onay iste, sonra wcm_order_confirm çağır."
+
+#: includes/class-dowaba-manifest.php:127
+msgid "ID of the product. For a product with options: ID of the variation."
+msgstr "Ürünün kimliği. Seçenekli üründe varyasyonun kimliği."
+
+#: includes/class-dowaba-manifest.php:138
+msgid "Province or state"
+msgstr "İl ya da eyalet"
+
+#: includes/class-dowaba-manifest.php:145
+msgid "Confirm order"
+msgstr "Sipariş onayla"
+
+#: includes/class-dowaba-manifest.php:146
+msgid "IMPORTANT: call this ONLY after the customer approved the preview. A preview is valid for 5 minutes. The answer has a payment link for the customer."
+msgstr "KRİTİK: YALNIZ müşteri önizlemeyi onayladıktan sonra çağır. Önizleme 5 dakika geçerlidir. Cevapta müşteri için ödeme bağlantısı vardır."
+
+#: includes/class-dowaba-manifest.php:147
+msgid "true if the customer approved the preview"
+msgstr "müşteri önizlemeyi onayladıysa true"
+
+#: includes/class-dowaba-store-cart.php:127
+msgid "Created by the DoWaba chatbot after the customer approved the summary. Waiting for payment."
+msgstr "DoWaba botu, müşteri özeti onayladıktan sonra oluşturdu. Ödeme bekleniyor."
+
+#~ msgid "Find customer"
+#~ msgstr "Müşteri sorgu"
+
+#~ msgid "Finds a registered customer by phone or e-mail and lists the last orders. Contact details are masked."
+#~ msgstr "Kayıtlı müşteriyi telefon ya da e-posta ile bulur ve son siparişlerini listeler. İletişim bilgileri maskelidir."
+
+#~ msgid "Gives a link to the cart that a registered customer left behind."
+#~ msgstr "Kayıtlı müşterinin yarım bıraktığı sepete dönüş bağlantısı verir."

@@ -1,8 +1,7 @@
 <?php
 /**
- * DoWaba AI — Uninstall script.
- * Plugin tamamen kaldırıldığında (delete) çalışır. Deactivate'te değil.
- * Tüm settings ve dowaba_audit tablosunu temizler.
+ * Runs when the user deletes the plugin (not when it is deactivated).
+ * Removes the settings, the open order previews and the log table. Orders stay in the store.
  */
 
 if (!defined('WP_UNINSTALL_PLUGIN')) {
@@ -11,25 +10,15 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
 
 global $wpdb;
 
-// Settings sil
-$settings = [
-    'dowaba_ai_status',
-    'dowaba_ai_scope_read',
-    'dowaba_ai_scope_write',
-    'dowaba_ai_audit_retention_days',
-    'dowaba_ai_ip_whitelist',
-    'dowaba_ai_api_key_hash',
-    'dowaba_ai_api_key_prefix',
-    'dowaba_ai_api_key_last_used',
-    'dowaba_ai_manifest_base_url',
-];
-foreach ($settings as $key) {
-    delete_option($key);
-}
+// phpcs:disable WordPress.DB.DirectDatabaseQuery -- WordPress has no function to delete options by prefix or to drop a table.
+$wpdb->query($wpdb->prepare(
+    'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s',
+    $wpdb->options,
+    $wpdb->esc_like('dowaba_ai_') . '%',
+    $wpdb->esc_like('_transient_dowaba_ai_') . '%',
+    $wpdb->esc_like('_transient_timeout_dowaba_ai_') . '%'
+));
+$wpdb->query($wpdb->prepare('DROP TABLE IF EXISTS %i', $wpdb->prefix . 'dowaba_audit'));
+// phpcs:enable
 
-// Audit log tablosunu drop et (data preservation isteyen kullanıcı önce export etmeli)
-$table = $wpdb->prefix . 'dowaba_audit';
-$wpdb->query("DROP TABLE IF EXISTS $table");
-
-// Transients (order preview cache) temizle
-$wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_dwb_preview_%' OR option_name LIKE '_transient_timeout_dwb_preview_%'");
+wp_cache_flush();

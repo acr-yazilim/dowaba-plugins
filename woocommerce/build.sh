@@ -1,42 +1,39 @@
 #!/usr/bin/env bash
-# WooCommerce plugin build — WordPress standardı ZIP paketi.
-
+# Builds the installable zip: dist/dowaba-ai-<version>.zip
+#
+#   bash build.sh            version from the plugin header
+#   bash build.sh 0.4.0      used by the release workflow; must match the plugin header
+#
+# The folder inside the zip is the WordPress.org slug. WordPress.org needs folder = main file = text domain.
 set -euo pipefail
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$SCRIPT_DIR"
+cd "$(dirname "${BASH_SOURCE[0]}")"
 
-if [[ "${1:-}" ]]; then
-  VERSION="$1"
-else
-  VERSION=$(grep -oE "Version:\s*[0-9]+\.[0-9]+\.[0-9]+" dowaba-ai.php | head -1 | awk '{print $2}')
-fi
+SLUG="dowaba-ai-chatbot-for-woocommerce"
+fail() { echo "ERROR: $*" >&2; exit 1; }
 
-if [[ -z "${VERSION:-}" ]]; then echo "ERROR: VERSION not found" >&2; exit 1; fi
-echo "📦 Building dowaba-ai v${VERSION}..."
+HEADER=$(sed -nE 's/^ \* Version:[[:space:]]+([0-9.]+).*/\1/p' "$SLUG.php")
+CONSTANT=$(sed -nE "s/^define\('DOWABA_AI_VERSION', '([0-9.]+)'\);.*/\1/p" "$SLUG.php")
+STABLE=$(sed -nE 's/^Stable tag:[[:space:]]+([0-9.]+).*/\1/p' readme.txt)
+VERSION="${1:-$HEADER}"
+[[ -n "$VERSION" && "$VERSION" == "$HEADER" && "$VERSION" == "$CONSTANT" && "$VERSION" == "$STABLE" ]] \
+  || fail "versions differ: asked=$VERSION header=$HEADER constant=$CONSTANT readme=$STABLE"
 
-mkdir -p dist
-OUT="dist/dowaba-ai-${VERSION}.zip"
-rm -f "$OUT"
+# Only these files go into the zip. Tests, docker, marketing and build files stay out.
+FILES=("$SLUG.php" uninstall.php readme.txt LICENSE includes admin assets languages)
 
-echo "🔍 PHP syntax check..."
-find . -name "*.php" -not -path "./dist/*" -not -path "./docker/*" -print0 | while IFS= read -r -d '' f; do
-  if ! php -l "$f" > /dev/null 2>&1; then
-    echo "❌ Syntax error in $f"; php -l "$f"; exit 1
-  fi
-done
-echo "✅ PHP OK"
+while IFS= read -r -d '' file; do
+  php -n -l "$file" > /dev/null || fail "syntax error in $file"
+done < <(find "${FILES[@]}" -name '*.php' -print0)
 
 WORK=$(mktemp -d)
-mkdir -p "$WORK/dowaba-ai"
-cp -r dowaba-ai.php readme.txt uninstall.php includes admin languages "$WORK/dowaba-ai/" 2>/dev/null || true
-[[ -f LICENSE ]] && cp LICENSE "$WORK/dowaba-ai/"
+trap 'rm -rf "$WORK"' EXIT
+mkdir "$WORK/$SLUG"
+cp -R "${FILES[@]}" "$WORK/$SLUG/"
 
-cd "$WORK"
-zip -qr "$SCRIPT_DIR/$OUT" dowaba-ai/ -x "*.DS_Store" "*/.git/*"
-cd "$SCRIPT_DIR"
-rm -rf "$WORK"
+OUT="$PWD/dist/dowaba-ai-$VERSION.zip"
+mkdir -p dist
+rm -f "$OUT"
+(cd "$WORK" && zip -qrX "$OUT" "$SLUG" -x '*.DS_Store' '*/.*')
 
-SIZE=$(du -k "$OUT" | cut -f1)
-echo "✅ $OUT (${SIZE} KB)"
-echo ""
-unzip -l "$OUT" | head -15
+echo "Built $OUT ($(du -k "$OUT" | cut -f1) KB)"
+unzip -Z1 "$OUT"

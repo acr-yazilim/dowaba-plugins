@@ -1,91 +1,93 @@
-# DoWaba AI for WooCommerce
+# DoWaba AI Chatbot for WooCommerce
 
-> 🇹🇷 Türkçe | 🇬🇧 English
+WooCommerce mağazasını [DoWaba](https://dowaba.com)'ya bağlayan WordPress eklentisi. Yapay zeka botu WhatsApp, Instagram,
+Messenger, Telegram, e-posta ve web sitesi sohbetinde müşterinin sorusunu mağazanın güncel ürünü, fiyatı ve stoğuyla
+cevaplar. İzin verirseniz müşteri onaylayınca sipariş oluşturur ve ödeme bağlantısı gönderir.
 
-[![WordPress](https://img.shields.io/badge/WordPress-6.0+-blue?logo=wordpress)](https://wordpress.org/)
-[![WooCommerce](https://img.shields.io/badge/WooCommerce-7.0+-success?logo=woocommerce)](https://woocommerce.com/)
-[![PHP](https://img.shields.io/badge/PHP-8.0+-purple?logo=php)](https://www.php.net/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+*English: WordPress plugin that connects a WooCommerce store to the DoWaba AI chatbot. The user documentation in English is
+in [readme.txt](./readme.txt).*
 
-WooCommerce mağazasını **DoWaba AI**'ya bağlar. Müşteriler **WhatsApp**, **Instagram DM**, **TikTok** üzerinden ürün arar, karşılaştırır, sipariş verir. 24/7 AI, 30+ dil.
+**Gerekenler:** WordPress 6.5+, WooCommerce 9.0+, PHP 8.0+, herkese açık https adresi ve bir DoWaba hesabı.
 
-## 📥 Direkt İndir
+## Kurulum
 
-### ⬇️ [WooCommerce v0.3.1 — dowaba-ai-0.3.1.zip](https://github.com/acr-yazilim/dowaba-plugins/releases/download/woocommerce-v0.3.1/dowaba-ai-0.3.1.zip)
+1. [Releases](https://github.com/acr-yazilim/dowaba-plugins/releases) sayfasından `dowaba-ai-<sürüm>.zip` dosyasını indirin.
+2. WordPress yönetiminde **Eklentiler → Yeni ekle → Eklenti yükle** ile zip'i yükleyin ve etkinleştirin.
+3. Açılan ekranda **DoWaba'ya bağlan** düğmesine basın. Hesabınız yoksa **Hesabım yok: hesap aç ve bağlan** düğmesine basın.
+4. DoWaba'da işletmenizi seçip bağlantıyı onaylayın.
+5. Botunuza bir ürün sorun.
 
-WordPress admin → Plugins → Add New → Upload Plugin → ZIP'i yükle → Activate.
+Ekran sonradan **WooCommerce → DoWaba AI** menüsündedir. 0.3.x kullanıyorsanız [CHANGELOG](./CHANGELOG.md)'daki geçiş
+notunu okuyun.
 
-> Tüm sürümler: [GitHub Releases](https://github.com/acr-yazilim/dowaba-plugins/releases) • Değişiklikler: [CHANGELOG.md](./CHANGELOG.md)
+## Botun kullandığı 10 fonksiyon
 
-## 🎯 Ne yapar?
+Taban adres: `https://magazaniz.com/wp-json/dowaba/v1`. Liste `GET /manifest` ile herkese açıktır; öteki adresler
+`Authorization: Bearer <anahtar>` ister.
 
-```
-Müşteri Instagram'dan: "iPhone 15 Pro var mı?"
-   ↓
-DoWaba AI → WooCommerce canlı çeker → "Evet, 64.999 TL stokta"
-   ↓
-Müşteri: "Sipariş et" → AI özet → "Onaylıyor musun?" → "Evet"
-   ↓
-✅ WC Order #12345 oluştu, ödeme link'i gönderildi
-```
+| Fonksiyon | Adres | İzin |
+|---|---|---|
+| `wcm_product_search` | `GET /products?q=` | okuma |
+| `wcm_product_detail` | `GET /product/{id}` | okuma |
+| `wcm_product_compare` | `GET /compare?ids=1,2` | okuma |
+| `wcm_stock_check` | `GET /stock?sku=` ya da `?product_id=` | okuma |
+| `wcm_category_list` | `GET /categories` | okuma |
+| `wcm_order_status` | `POST /order/status` (sipariş numarası + e-posta) | okuma |
+| `wcm_customer_lookup` | `POST /customer/lookup` (yalnız kanıtlı WhatsApp numarası) | okuma |
+| `wcm_cart_recover` | `POST /cart/recover` (yalnız kanıtlı WhatsApp numarası) | okuma |
+| `wcm_order_preview` | `POST /order/preview` | yazma |
+| `wcm_order_confirm` | `POST /order/confirm` | yazma |
 
-## 🚀 Hızlı kurulum
+`wcm_*` adları DoWaba ile sözleşmedir; değiştirilmez.
 
-1. [Releases](https://github.com/acr-yazilim/dowaba-plugins/releases) sayfasından `dowaba-ai-X.Y.Z.zip` indir
-2. WP admin → **Plugins → Add New → Upload Plugin** → upload
-3. **Activate**
-4. WP admin menüsünden **DoWaba AI** → 5-step wizard
-5. Manifest URL + API Key → [dowaba.com](https://dowaba.com) → **Bundle Import**
-6. WhatsApp/Instagram'dan test: "iPhone var mı?"
+## Güvenlik
 
-## ✨ 10 AI Function
+- Anahtarın yalnız SHA-256 özeti saklanır. Anahtar bir kez gösterilir.
+- Sipariş oluşturma (yazma izni) kapalı gelir.
+- Sipariş iki adımdır: önizleme ve onay. Önizleme 5 dakika ve bir sipariş için geçerlidir. Fiyat değiştiyse sipariş oluşmaz.
+- Taslak, özel ve parolalı ürünler ile katalog görünürlüğü "Gizli" olan ürünler okunmaz ve sipariş edilemez.
+- Müşterinin adı, son siparişleri ve kayıtlı sepeti yalnız WhatsApp'ta ve yalnız yazan numaranın sahibine açılır. DoWaba
+  `identity_channel` ve `identity_phone` alanlarını imzalı WhatsApp mesajından doldurur; yapay zeka bu alanları yazamaz.
+  Öteki kanallarda bot sipariş numarasını ve siparişteki e-postayı ister (`wcm_order_status`).
+- `+` ya da `00` ile yazılmış numara olduğu gibi karşılaştırılır. Ülke kodu yazılmamış numara, yalnız müşterinin fatura
+  ülkesi biliniyorsa eşleşir; mağazanın ülkesi varsayılmaz.
+- E-posta ve telefon istek adresinde değil gövdede gider. Böylece sunucunun erişim günlüğüne düşmez.
+- Her çağrı mağazanın kendi veritabanına kaydedilir (varsayılan 30 gün). Geçerli anahtarı olmayan isteklerden dakikada en çok
+  30 satır yazılır; bağlantı kapalıyken hiç yazılmaz.
+- Eklenti kendiliğinden hiçbir sunucuya istek göndermez.
 
-| Function | Endpoint |
+## Kod haritası
+
+| Dosya | Görevi |
 |---|---|
-| `product_search` | `GET /wp-json/dowaba/v1/products?q=...` |
-| `product_detail` | `GET /wp-json/dowaba/v1/product/{id}` |
-| `product_compare` | `GET /wp-json/dowaba/v1/compare?ids=1,2,3` |
-| `stock_check` | `GET /wp-json/dowaba/v1/stock?sku=...` |
-| `category_list` | `GET /wp-json/dowaba/v1/categories` |
-| `order_status` | `GET /wp-json/dowaba/v1/order/{id}?email=...` |
-| `customer_lookup` | `GET /wp-json/dowaba/v1/customer/lookup?phone=...` |
-| `cart_recover` | `POST /wp-json/dowaba/v1/cart/recover` |
-| `order_preview` | `POST /wp-json/dowaba/v1/order/preview` |
-| `order_confirm` | `POST /wp-json/dowaba/v1/order/confirm` |
+| `dowaba-ai-chatbot-for-woocommerce.php` | Eklenti başlığı, sabitler, dosyaları yükleme |
+| `includes/class-dowaba-installer.php` | Etkinleştirme: tablo ve varsayılan ayarlar |
+| `includes/class-dowaba-api.php` | 10 adres, yetki denetimi, yanıtlar |
+| `includes/class-dowaba-auth.php`, `class-dowaba-scope-guard.php` | Anahtar, IP listesi, okuma/yazma izni |
+| `includes/class-dowaba-phone.php` | WhatsApp numarasını hesaptaki numarayla karşılaştırma |
+| `includes/class-dowaba-catalog.php` | Ürün, kategori, stok okuma |
+| `includes/class-dowaba-store-cart.php`, `class-dowaba-memory-session.php` | WooCommerce sepetiyle toplam hesaplama ve sipariş |
+| `includes/class-dowaba-order-preview.php` | Onay bekleyen önizleme |
+| `includes/class-dowaba-manifest.php` | DoWaba'nın okuduğu fonksiyon listesi |
+| `includes/class-dowaba-audit-logger.php` | Çağrı kaydı |
+| `includes/class-dowaba-admin.php`, `admin/views/settings.php`, `assets/` | Kurulum ekranı |
+| `uninstall.php` | Eklenti silinince ayarları ve tabloyu siler |
 
-## 🛡️ Güvenlik
-
-- **Bearer Token** (SHA-256 hashed, plain DB'de yok)
-- **IP Whitelist** opsiyonel
-- **Scope Guard** (write default kapalı)
-- **2-step order confirmation** (replay protection, 5-min TTL)
-- **Audit Log** 30-day retention
-
-## 🐳 Lokal geliştirme
+## Geliştirme
 
 ```bash
-cd docker/
-docker compose up -d
-# WP: http://localhost:8090 | admin: admin/admin123
-# Mailpit: http://localhost:8026
-
-bash build.sh
-# → dist/dowaba-ai-X.Y.Z.zip
+bash docker/setup.sh     # test mağazası: http://localhost:8090  (parola: docker/data/admin-password.txt)
+bash test/run.sh         # bütün testler, resmi Plugin Check dahil
+bash translate.sh        # metin değişince: .pot, .po ve .mo dosyalarını günceller
+bash build.sh            # dist/dowaba-ai-<sürüm>.zip
+docker compose -f docker/docker-compose.yml down -v   # test mağazasını siler
 ```
 
-## 📊 Test edildi
+Yeni sürümde aynı numara üç yerde yazar: eklenti başlığı, `DOWABA_AI_VERSION` ve `readme.txt` → `Stable tag`.
+`build.sh` üçü aynı değilse durur.
 
-- WordPress 6.7
-- WooCommerce 10.7
-- PHP 8.2
-- MariaDB 11
-- **Live order #16** Dowaba prod → tunnel → WC üzerinden oluşturuldu
+WordPress.org'a gönderme adımları: dowaba deposu `magaza-basvuru/woocommerce.md`.
 
-## 🆘 Destek
+## Destek ve lisans
 
-- 📧 [dowaba.com/destek](https://dowaba.com/destek)
-- 💬 [GitHub Issues](https://github.com/acr-yazilim/dowaba-plugins/issues)
-
-## 📜 Lisans
-
-[MIT](./LICENSE)
+[dowaba.com/destek](https://dowaba.com/destek) · [GitHub Issues](https://github.com/acr-yazilim/dowaba-plugins/issues) · [MIT](./LICENSE)

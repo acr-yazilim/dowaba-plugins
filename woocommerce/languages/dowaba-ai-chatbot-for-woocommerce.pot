@@ -1,0 +1,434 @@
+# Copyright (C) 2026 DoWaba
+# This file is distributed under the MIT.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-23T13:42:47+00:00\n"
+"Project-Id-Version: DoWaba AI Chatbot for WooCommerce 0.4.0\n"
+"Report-Msgid-Bugs-To: https://github.com/acr-yazilim/dowaba-plugins/issues\n"
+"X-Domain: dowaba-ai-chatbot-for-woocommerce\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#. Plugin Name of the plugin
+#: dowaba-ai-chatbot-for-woocommerce.php:3
+#: admin/views/settings.php:17
+msgid "DoWaba AI Chatbot for WooCommerce"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: dowaba-ai-chatbot-for-woocommerce.php:4
+msgid "https://github.com/acr-yazilim/dowaba-plugins/tree/main/woocommerce"
+msgstr ""
+
+#. Description of the plugin
+#: dowaba-ai-chatbot-for-woocommerce.php:5
+msgid "AI chatbot that answers customers with your live products, prices and stock, and takes orders after the customer approves."
+msgstr ""
+
+#. Author of the plugin
+#: dowaba-ai-chatbot-for-woocommerce.php:10
+msgid "DoWaba"
+msgstr ""
+
+#. Author URI of the plugin
+#: dowaba-ai-chatbot-for-woocommerce.php:11
+msgid "https://dowaba.com"
+msgstr ""
+
+#: admin/views/settings.php:10
+msgid "Settings saved."
+msgstr ""
+
+#: admin/views/settings.php:11
+msgid "The connection is off and the access key is deleted."
+msgstr ""
+
+#: admin/views/settings.php:12
+msgid "The list of allowed addresses was not saved, because one of the addresses is not valid. The other settings were saved."
+msgstr ""
+
+#: admin/views/settings.php:29
+msgid "Connect your store"
+msgstr ""
+
+#: admin/views/settings.php:30
+msgid "DoWaba answers your customers on WhatsApp, Instagram, Messenger, Telegram and your website. After you connect, it uses the products, prices and stock of this store."
+msgstr ""
+
+#: admin/views/settings.php:35
+msgid "Connect to DoWaba"
+msgstr ""
+
+#: admin/views/settings.php:36
+msgid "I have no account: create one and connect"
+msgstr ""
+
+#: admin/views/settings.php:38
+msgid "DoWaba opens in a new tab. Without an account, press \"Sign Up\" there. The address and the key of this store are already filled in when you are signed in."
+msgstr ""
+
+#: admin/views/settings.php:40
+msgid "What happens when you press the button"
+msgstr ""
+
+#: admin/views/settings.php:42
+msgid "The plugin creates an access key and gives it to dowaba.com together with the address of your store. Before that, nothing is sent."
+msgstr ""
+
+#: admin/views/settings.php:43
+msgid "DoWaba can then read products, stock, categories, orders and customers when it answers a question."
+msgstr ""
+
+#: admin/views/settings.php:44
+msgid "The chatbot cannot create orders until you allow it below."
+msgstr ""
+
+#: admin/views/settings.php:45
+msgid "You can disconnect at any time on this page."
+msgstr ""
+
+#: admin/views/settings.php:48
+msgid "Terms of use"
+msgstr ""
+
+#: admin/views/settings.php:49
+msgid "Privacy policy"
+msgstr ""
+
+#: admin/views/settings.php:50
+msgid "Prices"
+msgstr ""
+
+#: admin/views/settings.php:56
+msgid "Your store is connected"
+msgstr ""
+
+#. translators: %s: length of time, for example "5 minutes"
+#: admin/views/settings.php:60
+#, php-format
+msgid "DoWaba last read data from this store %s ago."
+msgstr ""
+
+#: admin/views/settings.php:64
+msgid "Waiting for the first call from DoWaba"
+msgstr ""
+
+#: admin/views/settings.php:65
+msgid "Finish the connection in the DoWaba tab. If this store was connected before, select \"Replace existing connection\" there. Then ask your chatbot about a product. If you closed the tab, connect again."
+msgstr ""
+
+#: admin/views/settings.php:69
+msgid "Open DoWaba"
+msgstr ""
+
+#: admin/views/settings.php:73
+msgid "Connect again"
+msgstr ""
+
+#: admin/views/settings.php:78
+msgid "Disconnect"
+msgstr ""
+
+#: admin/views/settings.php:90
+msgid "Orders from the chat"
+msgstr ""
+
+#: admin/views/settings.php:91
+msgid "Let the chatbot create orders"
+msgstr ""
+
+#: admin/views/settings.php:92
+msgid "The customer first sees the items, the shipping cost and the total. An order is created only after the customer approves them. It waits for payment, and the customer gets a payment link. If this is off, the chatbot sends product and checkout links instead."
+msgstr ""
+
+#: admin/views/settings.php:93
+#: admin/views/settings.php:142
+msgid "Save"
+msgstr ""
+
+#: admin/views/settings.php:97
+msgid "Advanced settings"
+msgstr ""
+
+#: admin/views/settings.php:101
+msgid "Connection test"
+msgstr ""
+
+#: admin/views/settings.php:103
+msgid "Test the connection"
+msgstr ""
+
+#: admin/views/settings.php:108
+msgid "Read access"
+msgstr ""
+
+#: admin/views/settings.php:109
+msgid "The chatbot can read products, stock, orders and customers"
+msgstr ""
+
+#: admin/views/settings.php:112
+msgid "Allowed addresses"
+msgstr ""
+
+#: admin/views/settings.php:115
+msgid "Optional. IP addresses or ranges, separated by commas. Empty: any address with the correct key. Ask DoWaba support for the current addresses. Leave it empty if your store is behind Cloudflare or another proxy."
+msgstr ""
+
+#: admin/views/settings.php:119
+msgid "Keep the call log for"
+msgstr ""
+
+#: admin/views/settings.php:120
+msgid "days"
+msgstr ""
+
+#: admin/views/settings.php:123
+msgid "Connect by copy and paste"
+msgstr ""
+
+#: admin/views/settings.php:125
+msgid "Only if the button above does not work. Paste both values in DoWaba."
+msgstr ""
+
+#: admin/views/settings.php:127
+msgid "Manifest URL"
+msgstr ""
+
+#: admin/views/settings.php:129
+#: admin/views/settings.php:137
+msgid "Copy"
+msgstr ""
+
+#: admin/views/settings.php:132
+msgid "Create a new access key"
+msgstr ""
+
+#: admin/views/settings.php:135
+msgid "Access key. It is shown only once."
+msgstr ""
+
+#: admin/views/settings.php:144
+msgid "Last calls from DoWaba"
+msgstr ""
+
+#: admin/views/settings.php:146
+msgid "There is no call yet."
+msgstr ""
+
+#: admin/views/settings.php:151
+msgid "Time"
+msgstr ""
+
+#: admin/views/settings.php:152
+msgid "Function"
+msgstr ""
+
+#: admin/views/settings.php:153
+msgid "Address"
+msgstr ""
+
+#: admin/views/settings.php:154
+msgid "Result"
+msgstr ""
+
+#: admin/views/settings.php:155
+msgid "Milliseconds"
+msgstr ""
+
+#: admin/views/settings.php:156
+msgid "Error"
+msgstr ""
+
+#: admin/views/settings.php:176
+msgid "Help and support"
+msgstr ""
+
+#: dowaba-ai-chatbot-for-woocommerce.php:38
+msgid "An older DoWaba AI plugin is still active. Deactivate and delete \"DoWaba AI — Sell on WhatsApp, Instagram & TikTok\" to start using DoWaba AI Chatbot for WooCommerce. Then connect your store again."
+msgstr ""
+
+#: includes/class-dowaba-admin.php:35
+msgid "DoWaba AI Chatbot"
+msgstr ""
+
+#: includes/class-dowaba-admin.php:43
+msgid "Settings"
+msgstr ""
+
+#: includes/class-dowaba-admin.php:76
+msgid "The current access key will stop working. DoWaba must be connected again. Continue?"
+msgstr ""
+
+#: includes/class-dowaba-admin.php:77
+msgid "The chatbot will no longer see your products and orders. Continue?"
+msgstr ""
+
+#: includes/class-dowaba-admin.php:78
+msgid "Copied"
+msgstr ""
+
+#: includes/class-dowaba-admin.php:79
+msgid "Select the text and copy it yourself."
+msgstr ""
+
+#: includes/class-dowaba-admin.php:80
+msgid "Checking…"
+msgstr ""
+
+#: includes/class-dowaba-admin.php:81
+msgid "The request failed. Reload the page and try again."
+msgstr ""
+
+#: includes/class-dowaba-admin.php:88
+msgid "You are not allowed to open this page."
+msgstr ""
+
+#: includes/class-dowaba-admin.php:119
+msgid "This store runs on a local address, so DoWaba cannot reach it from the internet. Connect after you move the store to its public address."
+msgstr ""
+
+#: includes/class-dowaba-admin.php:122
+msgid "This store does not use https. The access key would travel without encryption. Install an SSL certificate before you connect."
+msgstr ""
+
+#: includes/class-dowaba-admin.php:185
+#: includes/class-dowaba-admin.php:199
+msgid "You are not allowed to do this."
+msgstr ""
+
+#: includes/class-dowaba-admin.php:216
+msgid "The store answers correctly. DoWaba can connect."
+msgstr ""
+
+#. translators: %s: error message
+#: includes/class-dowaba-admin.php:225
+#, php-format
+msgid "The store does not answer: %s"
+msgstr ""
+
+#. translators: %d: HTTP status code
+#: includes/class-dowaba-admin.php:232
+#, php-format
+msgid "The address answers with code %d instead of the function list. A security, maintenance or cache plugin may block the WordPress REST API."
+msgstr ""
+
+#: includes/class-dowaba-admin.php:242
+msgid "Your server removes the \"Authorization\" header, so DoWaba cannot sign in. Ask your hosting company to pass this header to PHP."
+msgstr ""
+
+#: includes/class-dowaba-api.php:310
+msgid "For the AI: show this summary to the customer and ask for approval. After the approval call wcm_order_confirm."
+msgstr ""
+
+#: includes/class-dowaba-api.php:324
+msgid "For the AI: call wcm_order_preview again and ask the customer for a new approval."
+msgstr ""
+
+#: includes/class-dowaba-api.php:358
+msgid "For the AI: tell the customer the order number and send payment_url. The customer chooses the payment method there."
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:69
+msgid "Why you need it, in a few words"
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:73
+msgid "Search products"
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:74
+msgid "Lists products by name, SKU or category, with price, stock state and picture. Send buy_url if the customer wants to buy: it opens the checkout of the shop."
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:79
+msgid "Product details"
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:80
+msgid "Everything about one product: description, SKU, attributes, pictures and, for a product with options, the variations. Use the product_id of the variation to order it."
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:84
+msgid "Compare products"
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:85
+msgid "Shows 2 or 3 products side by side: price, pictures, common and different attributes."
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:90
+msgid "Check stock"
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:91
+msgid "Tells whether a product is in stock. \"stock\" is empty if the shop does not count the items of this product."
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:96
+msgid "List categories"
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:97
+msgid "Lists the product categories of the shop. Send parent_id to list the subcategories."
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:103
+msgid "Order status"
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:104
+msgid "Shows the state of an order. The order number and the e-mail address of the order must match."
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:109
+msgid "Recognize the customer"
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:110
+msgid "First name and last orders of the person who writes now. Works only on WhatsApp, with the proven phone number of the sender. Never ask for a phone number for this."
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:114
+msgid "Recover cart"
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:115
+msgid "Link to the cart that the person who writes now left behind in the shop. Works only on WhatsApp, with the proven phone number of the sender."
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:121
+msgid "Preview order"
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:122
+msgid "IMPORTANT: call this BEFORE creating an order. It returns the items, shipping cost and total. Show them to the customer and ask for approval, then call wcm_order_confirm."
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:127
+msgid "ID of the product. For a product with options: ID of the variation."
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:138
+msgid "Province or state"
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:145
+msgid "Confirm order"
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:146
+msgid "IMPORTANT: call this ONLY after the customer approved the preview. A preview is valid for 5 minutes. The answer has a payment link for the customer."
+msgstr ""
+
+#: includes/class-dowaba-manifest.php:147
+msgid "true if the customer approved the preview"
+msgstr ""
+
+#: includes/class-dowaba-store-cart.php:127
+msgid "Created by the DoWaba chatbot after the customer approved the summary. Waiting for payment."
+msgstr ""

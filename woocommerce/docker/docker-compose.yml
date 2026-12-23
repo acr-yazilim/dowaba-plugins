@@ -1,68 +1,60 @@
-# Lokal test: WordPress + WooCommerce + MariaDB + Mailpit
+# Local test store: current WordPress + WooCommerce + MariaDB.
 #
-# Usage:
-#   cd docker/
-#   docker compose up -d
-#   docker compose logs -f wordpress
+# Start:   bash docker/setup.sh        (installs WordPress, WooCommerce and Plugin Check)
+# Stop:    docker compose -f docker/docker-compose.yml down -v
 #
-# URLs:
-#   WordPress storefront: http://localhost:8090
-#   WP admin:             http://localhost:8090/wp-admin (admin / admin123)
-#   Mailpit:              http://localhost:8026
+# Storefront: http://localhost:8090      Admin: http://localhost:8090/wp-admin
+# The plugin is NOT mounted from source. The tests install the zip that build.sh creates,
+# so the tested files are exactly the files that go to WordPress.org.
+
+name: dwb-woo
 
 services:
   wordpress:
-    image: wordpress:6.7-php8.2-apache
-    container_name: dwb-wordpress
-    restart: unless-stopped
+    image: wordpress:php8.3-apache
+    container_name: dwb-woo-wordpress
+    # Limits, so the tests do not slow down other work on the same machine.
+    cpus: 2
+    mem_limit: 1g
     depends_on:
       mariadb:
         condition: service_healthy
     ports:
-      - "8090:80"
+      - "127.0.0.1:8090:80"
     environment:
       WORDPRESS_DB_HOST: mariadb:3306
       WORDPRESS_DB_USER: wp
       WORDPRESS_DB_PASSWORD: wptest
       WORDPRESS_DB_NAME: wptest
-      WORDPRESS_TABLE_PREFIX: wp_
       WORDPRESS_DEBUG: 1
       WORDPRESS_CONFIG_EXTRA: |
         define('WP_DEBUG_DISPLAY', false);
         define('WP_DEBUG_LOG', true);
+        define('DISABLE_WP_CRON', true);
+        define('WP_HTTP_BLOCK_EXTERNAL', true); // WooCommerce asks other servers on many admin pages; that makes the tests slow.
     volumes:
-      # Plugin source — wp-content/plugins/dowaba-ai/'e mount
-      - ..:/var/www/html/wp-content/plugins/dowaba-ai:ro
       - wp-data:/var/www/html
+      - ./php.ini:/usr/local/etc/php/conf.d/zz-test.ini:ro
 
   mariadb:
     image: mariadb:11
-    container_name: dwb-wp-mariadb
-    restart: unless-stopped
+    container_name: dwb-woo-mariadb
+    cpus: 1
+    mem_limit: 512m
     environment:
       MARIADB_ROOT_PASSWORD: wptest_root
       MARIADB_DATABASE: wptest
       MARIADB_USER: wp
       MARIADB_PASSWORD: wptest
-    volumes:
-      - mariadb-wp-data:/var/lib/mysql
+    # Test data only: the database lives in memory. This makes the tests much faster.
+    tmpfs:
+      - /var/lib/mysql
+    command: --innodb-flush-log-at-trx-commit=0 --innodb-buffer-pool-size=64M --skip-log-bin
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
-      interval: 5s
+      interval: 2s
       timeout: 3s
-      retries: 20
-
-  mailpit:
-    image: axllent/mailpit:latest
-    container_name: dwb-wp-mailpit
-    restart: unless-stopped
-    ports:
-      - "1026:1025"
-      - "8026:8025"
-    environment:
-      MP_SMTP_AUTH_ACCEPT_ANY: 1
-      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+      retries: 40
 
 volumes:
   wp-data:
-  mariadb-wp-data:

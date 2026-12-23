@@ -1,5 +1,67 @@
 # Changelog
 
+## [0.4.0] - 2026-12-23 — WordPress.org'a hazırlık
+
+### ⚠️ Değişen ad
+
+- Eklentinin adı **DoWaba AI Chatbot for WooCommerce**, klasörü ve ana dosyası `dowaba-ai-chatbot-for-woocommerce` oldu
+  (eski ana dosya: `dowaba-ai.php`). Neden: WordPress.org, adında "WhatsApp" ya da "Instagram" geçen eklentiyi yükleme
+  anında kendiliğinden reddeder; klasör, ana dosya ve metin alanı (text domain) aynı olmalıdır.
+- **0.3.x'ten geçiş:** yeni eklentiyi kurun, eskisini devre dışı bırakıp silin, WooCommerce → DoWaba AI ekranından yeniden
+  bağlanın. İki eklenti birlikte etkinse yenisi çalışmaz ve uyarı gösterir; site bozulmaz.
+- **Yeniden bağlanmak şarttır.** Eski eklenti silinirken erişim anahtarını da siler; yeniden bağlanana kadar bot mağazayı
+  okuyamaz. DoWaba'nın bağlantı ekranında "Mevcut bağlantıyı değiştir" kutusunu işaretleyin; fonksiyon listesi o zaman
+  yenilenir. Eski liste e-postayı ve telefonu istek adresinde gönderiyordu (`GET /order/5?email=…`,
+  `GET /customer/lookup?phone=…`); bu iki adres kalktı ve 404 döner.
+
+### Eklenen
+
+- Etkinleştirince kurulum ekranı kendiliğinden açılır. İlk ekranda iki düğme var: "DoWaba'ya bağlan" ve "Hesabım yok:
+  hesap aç ve bağlan". Anahtar üretme ve modülü açma adımı kalktı; düğme ikisini de yapar.
+- `buy_url`: ürünü sepete koyup ödeme sayfasını açan bağlantı (WooCommerce 10+).
+- Seçenekli üründe varyasyonlar ve fiyat aralığı (`variations`, `price_max`).
+- Bağlantı denemesi: REST API'yi engelleyen eklentiyi ve `Authorization` başlığını silen sunucuyu ayırt eder.
+- Türkçe çeviri (`languages/`), HPOS ve blok ödeme sayfası uyum beyanı.
+- IP listesinde aralık (CIDR) ve IPv6 desteği.
+
+### Düzelen
+
+- Sipariş toplamı artık WooCommerce'in kendi sepetiyle hesaplanır: kargo bölgeleri, vergi, ücretsiz kargo sınırı ve stok
+  kuralları. Önceden kodda sabit 49 TL kargo ve sabit "TR" ülkesi vardı.
+- Ödeme bağlantısı (`payment_url`) çalışır. Kapıda ödeme artık müşteri adına seçilmez.
+- Seçenekli ürünün fiyatı 0 görünüyordu. Stoğu sayılmayan ürün "0 adet" görünüyordu. Özellikler ad yerine numara dönüyordu.
+- Taslak, özel ve parolalı ürünler artık hiçbir fonksiyondan okunamaz.
+- `wcm_cart_recover` olmayan bir sepet için bağlantı uydurmaz; kayıtlı sepet yoksa 404 döner.
+- E-postasız siparişe sahte adres (`guest@dowaba.local`) yazılmaz. Eski siparişler de bu adresle sorgulanamaz.
+- İade kaydının numarası sipariş gibi sorgulanınca hata oluşmaz.
+
+### Güvenlik
+
+- **Müşteri verisi yalnız sahibine açılır.** `wcm_customer_lookup` ve `wcm_cart_recover` önceden sohbette yazılan her
+  telefon ya da e-posta için ad, sipariş ve sepet dönüyordu; Instagram'dan yazan biri başkasının numarasını yazıp
+  siparişlerini görebilirdi. Artık kimlik yalnız DoWaba'nın imzalı WhatsApp mesajından doldurduğu `identity_channel` ve
+  `identity_phone` alanlarından gelir. Başka kanalda ya da numara yoksa yanıt 403 `identity_not_verified` olur ve bot
+  `wcm_order_status`'a (sipariş numarası + e-posta) yönlenir.
+- İki fonksiyondan `phone`, `email` ve `customer_id` parametreleri kalktı. Yanıtta e-posta, telefon ve müşteri numarası yok.
+- Aynı numara iki hesapta varsa hiçbiri seçilmez.
+- Telefon karşılaştırması sıkılaştı. `+` ya da `00` ile yazılan numaranın tek anlamı vardır; ülke kodundan sonraki sıfır
+  atılmaz (`+39 06…`). Fatura ülkesi boş olan müşteride mağazanın ülkesi varsayılmaz. WooCommerce'in ülke kodu yerine alan
+  kodlu ya da birden çok değer verdiği ülkelerde (Dominik Cumhuriyeti, Porto Riko, Jersey) yalnız ülke kodu kullanılır.
+- `wcm_order_status` ve `wcm_customer_lookup` artık POST ile ve JSON gövdeyle çağrılır. E-posta ve telefon istek adresine,
+  dolayısıyla sunucunun erişim günlüğüne düşmez. Adreste gelen kişisel veri okunmaz.
+- Katalog görünürlüğü "Gizli" olan ürün ve onun varyasyonları hiçbir fonksiyondan okunamaz, sepete ve siparişe girmez.
+- Anahtarsız istekler çağrı kaydını şişiremez: dakikada en çok 30 satır yazılır, bağlantı kapalıyken hiç yazılmaz.
+- Bir önizleme aynı anda gelen birden çok onayda da yalnız bir sipariş oluşturur.
+- Onaydan sonra fiyat değiştiyse sipariş oluşmaz (409), müşteriye yeniden sorulur.
+- Yanıtlar sayfa önbelleğine alınmaz (`no-store`). Hatanın iç metni yanıta yazılmaz.
+- Eski ayar ekranındaki örnek IP adresleri kaldırıldı: DoWaba 06.10.2026'da adres değiştirdi ve o adresleri yazan mağaza
+  DoWaba'yı engelliyordu. Güncelleme, listede bu iki adres varsa yenileriyle değiştirir; öteki adreslere dokunmaz.
+
+### Testler
+
+- `test/run.sh`: Plugin Check 2.2.0, WordPress 7.2 + WooCommerce 11.4.1, WordPress 6.5 + WooCommerce 9.0, gerçek HTTP
+  istekleri, 0.3.1'den geçiş ve silme.
+
 ## [0.3.1] - 2026-06-01 — Tek-tık "Connect to DoWaba" + canlı doğrulama
 
 ### Added
