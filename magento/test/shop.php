@@ -21,16 +21,18 @@ $magento->get(\Magento\Framework\App\State::class)->setAreaCode('adminhtml');
 $magento->get(\Magento\Framework\Registry::class)->register('isSecureArea', true); // needed to delete customers
 $db = $magento->get(ResourceConnection::class)->getConnection();
 
-function settings(array $values): void
+/** A value of null deletes the setting. */
+function settings(array $values, string $scope = 'default', int $scopeId = 0): void
 {
     global $magento;
+    $writer = $magento->get(WriterInterface::class);
     foreach ($values as $path => $value) {
-        $magento->get(WriterInterface::class)->save($path, $value);
+        $value === null ? $writer->delete($path, $scope, $scopeId) : $writer->save($path, $value, $scope, $scopeId);
     }
     $magento->get(TypeListInterface::class)->cleanType('config');
 }
 
-function product(string $sku, float $price): int
+function product(string $sku, float $price, int $quantity = 1000, array $websites = [1], string $name = 'Dowatest'): int
 {
     global $magento;
     $repository = $magento->get(\Magento\Catalog\Api\ProductRepositoryInterface::class);
@@ -38,11 +40,70 @@ function product(string $sku, float $price): int
         $product = $repository->get($sku, true, 0, true);
     } catch (\Magento\Framework\Exception\NoSuchEntityException $e) {
         $product = $magento->create(\Magento\Catalog\Model\Product::class);
-        $product->setTypeId('simple')->setAttributeSetId(4)->setSku($sku)->setName("Dowatest $sku")->setPrice($price)
-            ->setWebsiteIds([1])->setVisibility(4)->setStatus(1)->setWeight(1);
+        $product->setTypeId('simple')->setAttributeSetId(4)->setSku($sku)->setName("$name $sku")->setPrice($price)
+            ->setVisibility(4)->setStatus(1)->setWeight(1)->setTaxClassId(2);
     }
-    $product->setStockData(['use_config_manage_stock' => 1, 'qty' => 1000, 'is_in_stock' => 1]);
+    $product->setWebsiteIds($websites)->setStockData(['use_config_manage_stock' => 1, 'qty' => $quantity, 'is_in_stock' => 1]);
     return (int) $repository->save($product)->getId();
+}
+
+/** The customer must choose an option of this product. */
+function productWithOption(): int
+{
+    global $magento;
+    $id = product('DWB-OPT', 30.0, name: 'Special');
+    $product = $magento->create(\Magento\Catalog\Model\Product::class)->load($id);
+    if (!$product->getOptions()) {
+        $option = $magento->create(\Magento\Catalog\Api\Data\ProductCustomOptionInterfaceFactory::class)->create();
+        $option->setTitle('Engraving')->setType('field')->setIsRequire(true)->setPrice(0)->setPriceType('fixed')->setProductSku('DWB-OPT');
+        $product->setCanSaveCustomOptions(true)->setHasOptions(true)->setOptions([$option])->save();
+    }
+    return $id;
+}
+
+/** 10% discount if the customer pays by bank transfer. */
+function bankTransferDiscount(bool $active): void
+{
+    global $magento, $db;
+    $db->delete($db->getTableName('salesrule'), "name = 'dwb'");
+    if ($active) {
+        $rule = $magento->create(\Magento\SalesRule\Model\Rule::class)->setData(['name' => 'dwb', 'is_active' => 1, 'website_ids' => [1],
+            'customer_group_ids' => [0], 'coupon_type' => 1, 'simple_action' => 'by_percent', 'discount_amount' => 10]);
+        $rule->getConditions()->loadArray(['type' => \Magento\SalesRule\Model\Rule\Condition\Combine::class, 'value' => '1', 'aggregator' => 'all',
+            'conditions' => [['type' => \Magento\SalesRule\Model\Rule\Condition\Address::class, 'attribute' => 'payment_method', 'operator' => '==', 'value' => 'banktransfer']]]);
+        $rule->save();
+    }
+}
+
+/** 19% tax for deliveries to Germany. */
+function germanTax(): void
+{
+    global $magento, $db;
+    if ($db->fetchOne('SELECT 1 FROM ' . $db->getTableName('tax_calculation_rate') . " WHERE code = 'dwb-de'")) {
+        return;
+    }
+    $rate = $magento->create(\Magento\Tax\Model\Calculation\Rate::class)
+        ->setData(['code' => 'dwb-de', 'tax_country_id' => 'DE', 'tax_region_id' => 0, 'tax_postcode' => '*', 'rate' => 19])->save();
+    $magento->create(\Magento\Tax\Model\Calculation\Rule::class)->setData(['code' => 'dwb-de', 'priority' => 0, 'position' => 0,
+        'customer_tax_class_ids' => [3], 'product_tax_class_ids' => [2], 'tax_rate_ids' => [$rate->getId()]])->save();
+}
+
+/** Does the module accept the address of this store? */
+function fixedAddress(int $storeId, ?\Magento\Framework\App\Config\ConfigSourceInterface $settings = null): string
+{
+    global $magento;
+    $store = $magento->create(\Magento\Store\Model\Store::class)->load($storeId);
+    $store->setCode(strtoupper($store->getCode()));
+    $cache = $magento->get(TypeListInterface::class);
+    $cache->cleanType('config');
+    try {
+        $magento->create(\Dowaba\AiConnector\Model\StoreUrl::class, $settings ? ['rawConfig' => $settings] : [])->base($store);
+        return 'accepted';
+    } catch (\Dowaba\AiConnector\Model\Api\ApiException $e) {
+        return $e->getMessage();
+    } finally {
+        $cache->cleanType('config');
+    }
 }
 
 /** Second website of the same Magento, with its own customer accounts. */
@@ -97,7 +158,13 @@ function run(string $action, array $args)
                 'dowaba_ai/general/api_key_hash' => hash('sha256', $key), 'dowaba_ai/general/api_key_prefix' => substr($key, 0, 12),
                 'system/smtp/disable' => 1,        // no e-mail may leave the test shop
                 'customer/account_share/scope' => 1, // the default: every website has its own accounts
+                'dowaba_ai/general/ip_whitelist' => '', 'dowaba_ai/general/manifest_base_url' => '', 'web/url/redirect_to_base' => 1,
+                'general/country/default' => 'TR', 'general/country/allow' => 'TR,DE,GB,AT', 'general/region/state_required' => 'DE',
+                'carriers/flatrate/active' => 1, 'carriers/flatrate/price' => 7.5, 'carriers/flatrate/type' => 'O',
+                'carriers/flatrate/sallowspecific' => 0, 'carriers/freeshipping/active' => 0, 'sales/minimum_order/active' => 0,
+                'payment/checkmo/active' => 1, 'payment/cashondelivery/active' => 0, 'payment/banktransfer/active' => 0,
             ]);
+            germanTax();
 
             $collection = $magento->create(\Magento\Customer\Model\ResourceModel\Customer\Collection::class)
                 ->addFieldToFilter('email', ['like' => '%@dwb-test.example']);
@@ -106,8 +173,12 @@ function run(string $action, array $args)
             }
             [$websiteId, $storeId] = secondWebsite();
             $products = [product('DWB-ONE', 100.0), product('DWB-TWO', 250.0)];
+            $special = ['few' => product('DWB-FEW', 10.0, 3, name: 'Special'), 'elsewhere' => product('DWB-ELSE', 10.0, 10, [$websiteId], 'Special'), 'option' => productWithOption(),
+                'free' => product('DWB-FREE', 0.0, name: 'Special')];
+            bankTransferDiscount(false);
             // A new website makes the indexes invalid. Without the stock index no product can be bought.
             $magento->get(\Magento\Indexer\Model\Processor::class)->reindexAllInvalid();
+            $magento->get(\Magento\Framework\Indexer\IndexerRegistry::class)->get('cataloginventory_stock')->reindexAll();
 
             $ayse = customer('ayse', 'Ayşe', 'Yılmaz', [['AYŞE', 'YILMAZ', '0532 111 22 33', 'TR']]);
             // The same last digits in another country. This is another number.
@@ -130,12 +201,16 @@ function run(string $action, array $args)
             $cart->collectTotals()->save();
 
             return [
-                'key' => $key, 'products' => $products, 'ayse' => $ayse, 'second_store' => $storeId, 'php' => PHP_VERSION,
+                'key' => $key, 'products' => $products, 'special' => $special, 'ayse' => $ayse, 'second_store' => $storeId, 'php' => PHP_VERSION,
                 'version' => $magento->get(\Magento\Framework\App\ProductMetadataInterface::class)->getVersion(),
             ];
 
-        case 'settings': // {path: value}
-            settings($args[0]);
+        case 'settings': // {path: value}, scope, ID of the scope
+            settings(...$args);
+            return true;
+
+        case 'bank_transfer_discount': // true or false
+            bankTransferDiscount($args[0]);
             return true;
 
         case 'order_email': // order number
@@ -146,6 +221,90 @@ function run(string $action, array $args)
 
         case 'change_order': // order number, {column: value}
             return $db->update($orders, $args[1], ['increment_id = ?' => $args[0]]);
+
+        case 'order_row': // order number, table (sales_order, sales_order_address)
+            $column = $args[1] === 'sales_order' ? 'entity_id' : 'parent_id';
+            return $db->fetchRow("SELECT t.* FROM {$db->getTableName($args[1])} t JOIN $orders o ON o.entity_id = t.$column WHERE o.increment_id = ?", [$args[0]]);
+
+        case 'count': // table
+            return (int) $db->fetchOne('SELECT COUNT(*) FROM ' . $db->getTableName($args[0]));
+
+        case 'preview': // summary ID
+            return $db->fetchRow('SELECT * FROM ' . $db->getTableName('dowaba_ai_preview') . ' WHERE preview_id = ?', [$args[0]]);
+
+        case 'cron': // the job that deletes old summaries, as Magento finds it in its settings
+            $job = $magento->get(\Magento\Cron\Model\ConfigInterface::class)->getJobs()['default']['dowaba_ai_delete_previews'];
+            $magento->get($job['instance'])->{$job['method']}();
+            return $job['schedule'];
+
+        case 'change_preview': // summary ID, {column: value}
+            return $db->update($db->getTableName('dowaba_ai_preview'), $args[1], ['preview_id = ?' => $args[0]]);
+
+        case 'break_after_order': // the shop saves the order and then fails, like a broken mail or ERP module
+            $db->query('DROP TRIGGER IF EXISTS dwb_break');
+            if ($args[0]) {
+                $db->getConnection()->exec('CREATE TRIGGER dwb_break BEFORE UPDATE ON ' . $db->getTableName('quote')
+                    . " FOR EACH ROW IF NEW.is_active = 0 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'dwb'; END IF");
+            }
+            return true;
+
+        case 'base_url': // new value; returns the old one
+            $where = "path = 'web/unsecure/base_url' AND scope = 'default'";
+            $old = $db->fetchOne('SELECT value FROM ' . $db->getTableName('core_config_data') . " WHERE $where");
+            $db->update($db->getTableName('core_config_data'), ['value' => $args[0]], $where);
+            $magento->get(\Magento\Framework\App\Cache\Manager::class)->clean(['config', 'full_page']);
+            return $old;
+
+        case 'environment': // address of the shop, given to the server as an environment variable: accepted or refused?
+            $_ENV['CONFIG__DEFAULT__WEB__UNSECURE__BASE_URL'] = $args[0];
+            $answer = fixedAddress(1);
+            unset($_ENV['CONFIG__DEFAULT__WEB__UNSECURE__BASE_URL']);
+            return $answer;
+
+        case 'store_without_address': // store ID. Its code has capital letters, Magento saves the settings under small ones
+            settings(['web/unsecure/base_url' => '{{base_url}}'], 'stores', $args[0]);
+            $answer = fixedAddress($args[0]);
+            settings(['web/unsecure/base_url' => null], 'stores', $args[0]);
+            return $answer;
+
+        case 'address_with_settings': // store ID, address under the exact code, address under the code in small letters
+            $code = strtoupper($magento->create(\Magento\Store\Model\Store::class)->load($args[0])->getCode());
+            $web = fn(string $address): array => ['web' => ['secure' => ['base_url' => $address, 'base_link_url' => '{{secure_base_url}}']]];
+            return fixedAddress($args[0], new class (['stores' => [$code => $web($args[1]), strtolower($code) => $web($args[2])]]) implements \Magento\Framework\App\Config\ConfigSourceInterface {
+                public function __construct(private readonly array $settings)
+                {
+                }
+
+                public function get($path = '')
+                {
+                    return $this->settings;
+                }
+            });
+
+        case 'address_seconds': // how long the answer about the address is kept
+            $kept = $magento->get(\Magento\Framework\App\Cache\Type\Config::class)->getLowLevelFrontend()->getMetadatas('DOWABA_AI_FIXED_ADDRESS_1');
+            return $kept['expire'] - $kept['mtime'];
+
+        case 'message': // class of an exception: what the assistant reads when the shop refuses the order with it
+            $error = new $args[0](__('dwb'));
+            return (fn() => $this->refused($error)->getDetails())->call($magento->get(\Dowaba\AiConnector\Model\OrderBuilder::class));
+
+        case 'admin': // a new administrator of the test shop
+            $password = 'a1' . bin2hex(random_bytes(12));
+            $user = $magento->create(\Magento\User\Model\User::class)->loadByUsername('dwb-test');
+            $user->addData(['username' => 'dwb-test', 'firstname' => 'Test', 'lastname' => 'Admin', 'email' => 'admin@dwb-test.example',
+                'password' => $password, 'is_active' => 1])->setRoleId(1)->save();
+            return ['user' => 'dwb-test', 'password' => $password];
+
+        case 'key_hash':
+            return $db->fetchOne('SELECT value FROM ' . $db->getTableName('core_config_data') . " WHERE path = 'dowaba_ai/general/api_key_hash'");
+
+        case 'refused_lines': // of the last minute; true = delete them first
+            $audit = $db->getTableName('dowaba_ai_audit');
+            if ($args[0] ?? false) {
+                $db->delete($audit, ['function_slug = ?' => 'refused']);
+            }
+            return (int) $db->fetchOne("SELECT COUNT(*) FROM $audit WHERE function_slug = 'refused'");
 
         case 'rename_table': // breaks a query, so that the shop answers with an error
             $db->query("RENAME TABLE {$args[0]} TO {$args[1]}");

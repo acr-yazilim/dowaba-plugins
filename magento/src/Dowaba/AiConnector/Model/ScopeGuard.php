@@ -19,20 +19,6 @@ namespace Dowaba\AiConnector\Model;
 
 class ScopeGuard
 {
-    /** @var array<string,string> function slug → required scope */
-    public const FUNCTION_SCOPES = [
-        'mgm_product_search'  => 'read',
-        'mgm_product_detail'  => 'read',
-        'mgm_product_compare' => 'read',
-        'mgm_stock_check'     => 'read',
-        'mgm_category_list'   => 'read',
-        'mgm_order_status'    => 'read',
-        'mgm_customer_lookup' => 'read',
-        'mgm_cart_recover'    => 'read',
-        'mgm_order_preview'   => 'write',
-        'mgm_order_confirm'   => 'write',
-    ];
-
     public function __construct(
         private readonly Config $config
     ) {
@@ -56,10 +42,5 @@ class ScopeGuard
         }
 
         return ['allowed' => true, 'status' => 200, 'error' => null];
-    }
-
-    public function scopeForFunction(string $slug): string
-    {
-        return self::FUNCTION_SCOPES[$slug] ?? 'read';
     }
 }

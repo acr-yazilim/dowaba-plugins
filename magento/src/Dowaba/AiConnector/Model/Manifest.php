@@ -26,7 +26,7 @@ namespace Dowaba\AiConnector\Model;
 class Manifest
 {
     /** Plugin version — single authority. build.sh keeps composer.json + module.xml in sync. */
-    public const PLUGIN_VERSION = '0.1.2';
+    public const PLUGIN_VERSION = '0.1.3';
 
     private const API_PATH = '/dowaba_ai/api';
 
@@ -291,7 +291,7 @@ class Manifest
         return [
             'slug'          => 'mgm_order_preview',
             'name'          => 'Sipariş önizle (onay öncesi)',
-            'description'   => 'KRİTİK: Sipariş oluşturmadan ÖNCE bu çağrılır. Müşteriye gösterilecek özeti döner (items, tutar, kargo). Yanıttan preview_id alınır. AI müşteriye özeti sunup "Onaylıyor musun?" diye sorar. Müşteri "Evet" derse mgm_order_confirm çağrılır.',
+            'description'   => 'KRİTİK: Sipariş oluşturmadan ÖNCE bu çağrılır; sipariş AÇMAZ. Mağazanın kendi sepetiyle gerçek toplamı hesaplar (vergi, kargo, indirim). Eksik bilgi varsa yanıt adını yazar: müşteriye sor ve yeniden çağır. Özeti göster ve açık bir "Evet" iste.',
             'auto_activate' => true,
             'scope'         => 'write',
             'parameters' => [
@@ -311,11 +311,14 @@ class Manifest
                     'customer' => [
                         'type'       => 'object',
                         'properties' => [
-                            'phone'   => ['type' => 'string'],
-                            'email'   => ['type' => 'string'],
-                            'name'    => ['type' => 'string'],
-                            'address' => ['type' => 'string'],
-                            'city'    => ['type' => 'string'],
+                            'name'     => ['type' => 'string', 'description' => 'Ad ve soyad'],
+                            'phone'    => ['type' => 'string'],
+                            'email'    => ['type' => 'string'],
+                            'address'  => ['type' => 'string', 'description' => 'Sokak, kapı numarası, ilçe'],
+                            'city'     => ['type' => 'string'],
+                            'postcode' => ['type' => 'string'],
+                            'state'    => ['type' => 'string', 'description' => 'Eyalet ya da bölge; yalnız bunu isteyen ülkelerde'],
+                            'country'  => ['type' => 'string', 'description' => '2 harfli ülke kodu, örn DE. Boşsa mağazanın ülkesi'],
                         ],
                     ],
                 ],
@@ -326,7 +329,7 @@ class Manifest
                 'url_template'  => $this->url(),
                 'query_template' => ['action' => 'order_preview'],
                 'body_template' => ['items' => '{{arg.items}}', 'customer' => '{{arg.customer}}'],
-                'timeout_ms'    => 8000,
+                'timeout_ms'    => 20000,
             ],
         ];
     }
@@ -336,13 +339,14 @@ class Manifest
         return [
             'slug'          => 'mgm_order_confirm',
             'name'          => 'Siparişi onayla (müşteri onayı sonrası)',
-            'description'   => 'KRİTİK: SADECE mgm_order_preview yanıtını müşteriye gösterip "Evet/Onaylıyorum" dediği DOĞRULANDIKTAN sonra çağır. preview_id geçerlilik süresi 5 dakika. One-shot: confirm sonrası preview_id geçersiz olur.',
+            'description'   => 'KRİTİK: SADECE mgm_order_preview yanıtını müşteriye gösterip "Evet/Onaylıyorum" dediği DOĞRULANDIKTAN sonra çağır. preview_id 5 dakika geçerlidir. Yanıt gelmezse aynı preview_id ile yeniden çağır: ikinci sipariş açılmaz.',
             'auto_activate' => true,
             'scope'         => 'write',
             'parameters' => [
                 'type'       => 'object',
                 'properties' => [
                     'preview_id' => ['type' => 'string', 'description' => 'mgm_order_preview yanıtından gelen preview_id'],
+                    'payment_method' => ['type' => 'string', 'description' => 'Müşterinin seçtiği ödeme yönteminin kodu (özetteki payment_methods)'],
                     'confirmed'  => ['type' => 'boolean', 'default' => true, 'description' => 'Müşterinin açık onayı'],
                 ],
                 'required' => ['preview_id'],
@@ -351,8 +355,8 @@ class Manifest
                 'method'        => 'POST',
                 'url_template'  => $this->url(),
                 'query_template' => ['action' => 'order_confirm'],
-                'body_template' => ['preview_id' => '{{arg.preview_id}}', 'confirmed' => '{{arg.confirmed}}'],
-                'timeout_ms'    => 10000,
+                'body_template' => ['preview_id' => '{{arg.preview_id}}', 'payment_method' => '{{arg.payment_method}}', 'confirmed' => '{{arg.confirmed}}'],
+                'timeout_ms'    => 30000,
             ],
         ];
     }

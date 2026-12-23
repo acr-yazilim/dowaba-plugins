@@ -6,6 +6,8 @@
  * + 12-char prefix are stored. A config-cache flush makes the new hash live
  * immediately for the frontend API.
  *
+ * Only POST: Magento then checks the form key, so a link on another page cannot replace the key.
+ *
  * @author    Aydın Acar <destek@dowaba.com>
  * @copyright 2026 Dowaba (https://dowaba.com)
  * @license   MIT
@@ -17,9 +19,10 @@ namespace Dowaba\AiConnector\Controller\Adminhtml\Settings;
 use Dowaba\AiConnector\Model\Config;
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
 
-class RegenerateKey extends Action
+class RegenerateKey extends Action implements HttpPostActionInterface
 {
     public const ADMIN_RESOURCE = 'Dowaba_AiConnector::settings';
 
@@ -34,6 +37,7 @@ class RegenerateKey extends Action
     public function execute()
     {
         $result = $this->resultJsonFactory->create();
+        $result->setHeader('Cache-Control', 'no-store, private', true); // the answer contains the key
 
         $plainKey = 'mgm_' . bin2hex(random_bytes(32));
         $hash = hash('sha256', $plainKey);

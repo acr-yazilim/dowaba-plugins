@@ -13,11 +13,12 @@ declare(strict_types=1);
 
 namespace Dowaba\AiConnector\Block\Adminhtml;
 
+use Dowaba\AiConnector\Model\Api\ApiException;
 use Dowaba\AiConnector\Model\Config;
+use Dowaba\AiConnector\Model\StoreUrl;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
 use Magento\Framework\Data\Form\FormKey;
-use Magento\Store\Model\StoreManagerInterface;
 
 class Settings extends Template
 {
@@ -28,7 +29,7 @@ class Settings extends Template
         Context $context,
         private readonly Config $config,
         private readonly FormKey $formKeyProvider,
-        private readonly StoreManagerInterface $storeManager,
+        private readonly StoreUrl $storeUrl,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -79,14 +80,10 @@ class Settings extends Template
         return $this->config->getApiKeyPrefix() !== '';
     }
 
+    /** @throws ApiException The store has no fixed address; the note says what the owner has to do. */
     public function getManifestUrl(): string
     {
-        try {
-            $base = $this->storeManager->getDefaultStoreView()->getBaseUrl();
-        } catch (\Throwable $e) {
-            $base = $this->storeManager->getStore()->getBaseUrl();
-        }
-        return rtrim($base, '/') . '/dowaba_ai/manifest';
+        return $this->storeUrl->manifest();
     }
 
     public function getDowabaFormKey(): string

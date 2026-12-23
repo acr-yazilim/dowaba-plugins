@@ -2,6 +2,56 @@
 
 Tüm önemli değişiklikler bu dosyada listelenir. [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) formatı, [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kuralları.
 
+## [0.1.3] - 2026-12-23 — Sipariş mağazanın kendi sepetinden
+
+**Güncelleme adımı:** `bin/magento setup:upgrade` (yeni tablo: `dowaba_ai_preview`), `bin/magento setup:di:compile`, sonra DoWaba
+panelinde manifesti yeniden içe aktarın.
+
+### Security
+- **Manifestteki mağaza adresi isteğin `Host` ve `X-Forwarded-Host` başlığından okunuyordu.** Başlığa başka bir adres yazan kişi,
+  anahtarın o adrese gönderilmesine yol açabilirdi. Adres artık yalnız mağazanın ayarlarından gelir. Base URL'si yazılmamış
+  (`{{base_url}}`) mağazada manifest adres vermez ve ne yapılacağını söyler. Manifest önbelleğe alınmaz.
+- **API anahtarı bir bağlantıya tıklatılarak (GET) yenilenebiliyordu.** Artık yalnız POST ve form anahtarı kabul edilir. Yeni anahtarı
+  taşıyan yanıt önbelleğe alınmaz.
+- Anahtarsız istekler denetim günlüğünü sınırsız dolduramaz: dakikada en çok 30 satır yazılır, modül kapalıyken hiç yazılmaz. Anahtar,
+  isteğin geri kalanından önce denetlenir.
+- **Telefon karşılaştırması bazı yazımlarda başka kişinin numarasını kabul edebiliyordu:** başka yazının rakamları (`０`, `٠`) atılıyor,
+  ` - 56` ya da yeni satırdaki dahili numara asıl numaraya ekleniyordu. Bu yazımlar artık kanıt sayılmaz. Fildişi Sahili, Kongo, Benin
+  ve San Marino numaralarında baştaki sıfır korunur.
+- İzinli IP listesi adresleri yazılışa göre değil değere göre karşılaştırır. IPv6 adresinin başka yazımı artık reddedilmez.
+- Onay bekleyen özetteki ad, telefon ve adres; sipariş açılınca silinir. Onaylanmayan özetleri Magento'nun
+  zamanlayıcısı saatte bir siler.
+- DoWaba'nın istekleri artık ziyaretçi sayılmaz; anahtarsız istek `customer_visitor` tablosuna satır yazamaz.
+- Mağazanın iç hatası (dosya yolu, veritabanı) asistana gitmez; yalnız müşteri için yazılmış ret nedeni gider. Addaki `{{...}}`
+  yazımı silinir: eski Magento sürümleri bunu sipariş e-postasında komut olarak çalıştırıyordu.
+
+### Fixed
+- **Sipariş özeti 49 TL sabit kargo yazıyordu, adres Türkiye ve 34000 oluyordu; açılan siparişin toplamı farklıydı.** Özet artık gerçek
+  Magento sepetinden gelir: vergi, kargo, indirim, para birimi, en az sipariş tutarı ve satış yapılan ülkeler mağazanın ayarlarıdır.
+- **Aynı onay aynı anda iki kez gelirse iki sipariş açılabiliyordu.** Onayı artık tek istek alır. Yinelenen onay aynı siparişi döndürür.
+- Özetten sonra toplam, para birimi ya da kargo yöntemi değiştiyse sipariş açılmaz; müşteriye yeni özet sorulur. Seçilen ödeme yöntemine bağlı
+  indirim, ek ücret ve ücretsiz kargo da toplama girer. Yeni toplam o ödeme yönteminin sınırı dışındaysa başka yöntem önerilir.
+- Siparişte müşterinin adı görünür; önceden "Guest" yazıyordu.
+- Magento 2.4.8'in kabul etmediği ad ya da şehir yazımı (ör. ayraç) özette bildirilir; müşteri onay verdikten sonra değil.
+- Eksik adres alanlarını mağazanın kuralları belirler ve yanıt adlarını yazar. Seçenek isteyen ürün için ürün sayfası verilir.
+- Sipariş kaydedildikten sonra başka bir modül hata verirse sipariş "açılmadı" diye bildirilmez.
+- Yanıttaki uydurma ödeme bağlantısı kaldırıldı. Yanıt, seçilen ödeme yönteminin mağazadaki açıklamasını verir.
+
+### Added
+- Ödeme yöntemi seçimi: kapıda ödeme, havale ve çek; yalnız mağazada açık olanlar. Hiçbiri açık değilse müşteri siteye yönlendirilir.
+- Müşteri bilgisine posta kodu, eyalet ve ülke eklendi.
+
+### Bilinen sınırlar
+- Ürün araması fiyatı mağazanın temel para biriminde verir; sipariş özeti görüntüleme para birimiyle hesaplar.
+- Birden çok depo (MSI) kullanan mağazada stok sorgusu yalnız varsayılan stoğu gösterir. Sipariş sırasında Magento gerçek stoğu denetler.
+
+### Removed
+- Kullanılmayan kod: `ScopeGuard::FUNCTION_SCOPES`, `ScopeGuard::scopeForFunction()`, `stockQty()` işlevinin `$sku` parametresi.
+
+### Test
+- Magento 2.4.7 (MySQL 8.0) ve 2.4.8 (MySQL 8.4), PHP 8.3: `test/shop_test.py` 311 denetim, `test/e2e.sh` 7 denetim.
+  `test/unit_test.php` 163 denetim. Yönetim ekranı Safari (WebKit) ve Chromium'da denendi.
+
 ## [0.1.2] - 2026-12-23 — Müşteri verisi yalnız kanıtlı kişiye
 
 **Güncelleme adımı:** `bin/magento setup:upgrade`, sonra DoWaba panelinde manifesti yeniden içe aktarın. Eski fonksiyon tanımları

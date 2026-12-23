@@ -2,8 +2,9 @@
 /**
  * Dowaba AI Connector — Audit Logger.
  *
- * Writes every inbound API request to `dowaba_ai_audit`
+ * Writes the API requests to `dowaba_ai_audit`
  * (function_slug, request_ip, status_code, duration_ms, error_message, created_at).
+ * Anybody can send requests without a key, so only a limited number of them is written.
  *
  * Best-effort: a logging failure never breaks the request. Lazy retention purge
  * (1/500 chance per write) keeps the table from growing unbounded without needing
@@ -22,6 +23,11 @@ use Psr\Log\LoggerInterface;
 
 class AuditLogger
 {
+    /** Name of the function in the log when the request had no right to call one. */
+    public const REFUSED = 'refused';
+
+    private const REFUSED_LINES_PER_MINUTE = 30;
+
     private const TABLE = 'dowaba_ai_audit';
 
     public function __construct(
@@ -41,6 +47,18 @@ class AuditLogger
         try {
             $connection = $this->resource->getConnection();
             $table = $this->resource->getTableName(self::TABLE);
+
+            if ($functionSlug === self::REFUSED) {
+                if ($statusCode === 503) {
+                    return; // the module is switched off
+                }
+                $lastMinute = $connection->select()->from($table, 'COUNT(*)')
+                    ->where('created_at > DATE_SUB(NOW(), INTERVAL 1 MINUTE)')
+                    ->where('function_slug = ?', self::REFUSED);
+                if ((int) $connection->fetchOne($lastMinute) >= self::REFUSED_LINES_PER_MINUTE) {
+                    return;
+                }
+            }
 
             $connection->insert($table, [
                 'function_slug' => mb_substr($functionSlug, 0, 64, 'UTF-8'),

@@ -13,11 +13,12 @@ declare(strict_types=1);
 
 namespace Dowaba\AiConnector\Controller\Adminhtml\Settings;
 
+use Dowaba\AiConnector\Model\Api\ApiException;
+use Dowaba\AiConnector\Model\StoreUrl;
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\HTTP\Client\Curl;
-use Magento\Store\Model\StoreManagerInterface;
 
 class TestConnection extends Action
 {
@@ -27,7 +28,7 @@ class TestConnection extends Action
         Context $context,
         private readonly JsonFactory $resultJsonFactory,
         private readonly Curl $curl,
-        private readonly StoreManagerInterface $storeManager
+        private readonly StoreUrl $storeUrl
     ) {
         parent::__construct($context);
     }
@@ -35,7 +36,11 @@ class TestConnection extends Action
     public function execute()
     {
         $result = $this->resultJsonFactory->create();
-        $manifestUrl = $this->buildManifestUrl();
+        try {
+            $manifestUrl = $this->storeUrl->manifest();
+        } catch (ApiException $e) {
+            return $result->setData(['success' => false, 'error' => $e->getNote(), 'url' => '']);
+        }
 
         try {
             $this->curl->setOption(CURLOPT_TIMEOUT, 10);
@@ -54,7 +59,7 @@ class TestConnection extends Action
         }
 
         $manifest = json_decode($body, true);
-        if (!is_array($manifest) || !isset($manifest['schema_version'])) {
+        if (!is_string($manifest['schema_version'] ?? null) || !is_array($manifest['functions'] ?? null)) {
             return $result->setData(['success' => false, 'error' => 'Invalid manifest JSON', 'url' => $manifestUrl]);
         }
 
@@ -62,17 +67,7 @@ class TestConnection extends Action
             'success'        => true,
             'url'            => $manifestUrl,
             'schema_version' => $manifest['schema_version'],
-            'function_count' => count($manifest['functions'] ?? []),
+            'function_count' => count($manifest['functions']),
         ]);
-    }
-
-    private function buildManifestUrl(): string
-    {
-        try {
-            $base = $this->storeManager->getDefaultStoreView()->getBaseUrl();
-        } catch (\Throwable $e) {
-            $base = $this->storeManager->getStore()->getBaseUrl();
-        }
-        return rtrim($base, '/') . '/dowaba_ai/manifest';
     }
 }

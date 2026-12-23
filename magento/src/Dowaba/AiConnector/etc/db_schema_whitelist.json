@@ -17,5 +17,19 @@
         "constraint": {
             "PRIMARY": true
         }
+    },
+    "dowaba_ai_preview": {
+        "column": {
+            "preview_id": true,
+            "payload": true,
+            "state": true,
+            "expires_at": true
+        },
+        "index": {
+            "DOWABA_AI_PREVIEW_EXPIRES_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
     }
 }

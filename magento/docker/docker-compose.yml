@@ -38,7 +38,8 @@ services:
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-uroot", "-pmagento_root"]
+      # Over the network: at its first start MySQL runs a helper server that only answers on the socket.
+      test: ["CMD", "mysqladmin", "ping", "-h127.0.0.1", "-uroot", "-pmagento_root"]
       interval: 5s
       timeout: 5s
       retries: 40
@@ -51,6 +52,7 @@ services:
       discovery.type: single-node
       plugins.security.disabled: "true"
       DISABLE_INSTALL_DEMO_CONFIG: "true"
+      cluster.routing.allocation.disk.threshold_enabled: "false" # yoksa disk %90 doluyken dizin açılmaz
       OPENSEARCH_JAVA_OPTS: "-Xms384m -Xmx384m"
     ulimits:
       memlock: { soft: -1, hard: -1 }

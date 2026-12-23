@@ -4,7 +4,7 @@
  *
  * The 10 manifest functions implemented against Magento's service contracts.
  * Each method takes a flat params array (see Controller\Api\Index::ACTIONS) and
- * returns ['status' => int, 'body' => array]. HTTP/auth/audit concerns live in
+ * returns ['status' => int, 'body' => array] or throws an ApiException. HTTP/auth/audit concerns live in
  * Controller\Api\Index — this class is pure store logic.
  *
  * @author    Aydın Acar <destek@dowaba.com>
@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace Dowaba\AiConnector\Model\Api;
 
 use Dowaba\AiConnector\Model\CustomerIdentity;
+use Dowaba\AiConnector\Model\OrderBuilder;
 use Dowaba\AiConnector\Model\OrderPreview;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product\Attribute\Source\Status as ProductStatus;
@@ -23,15 +24,13 @@ use Magento\Catalog\Model\ResourceModel\Category\CollectionFactory as CategoryCo
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory as ProductCollectionFactory;
 use Magento\CatalogInventory\Api\StockRegistryInterface;
 use Magento\Customer\Api\CustomerRepositoryInterface;
-use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\UrlInterface;
 use Magento\Quote\Api\CartRepositoryInterface;
-use Magento\Quote\Model\QuoteFactory;
-use Magento\Quote\Model\QuoteManagement;
+use Magento\Sales\Api\Data\OrderInterface;
+use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\ResourceModel\Order\CollectionFactory as OrderCollectionFactory;
 use Magento\Store\Model\StoreManagerInterface;
-use Psr\Log\LoggerInterface;
 
 class Dispatcher
 {
@@ -45,10 +44,9 @@ class Dispatcher
         private readonly StoreManagerInterface $storeManager,
         private readonly CustomerIdentity $identity,
         private readonly CartRepositoryInterface $cartRepository,
-        private readonly QuoteFactory $quoteFactory,
-        private readonly QuoteManagement $quoteManagement,
-        private readonly OrderPreview $orderPreview,
-        private readonly LoggerInterface $logger
+        private readonly OrderRepositoryInterface $orderRepository,
+        private readonly OrderBuilder $orderBuilder,
+        private readonly OrderPreview $orderPreview
     ) {
     }
 
@@ -56,7 +54,7 @@ class Dispatcher
 
     public function products(array $p): array
     {
-        $query = trim((string) ($p['q'] ?? ''));
+        $query = $this->text($p, 'q');
         $limit = max(1, min(50, (int) ($p['limit'] ?? 10)));
 
         if ($query === '') {
@@ -95,7 +93,7 @@ class Dispatcher
 
         $description = (string) ($product->getCustomAttribute('description')
             ? $product->getCustomAttribute('description')->getValue() : '');
-        $cleanDescription = trim(preg_replace('/\s+/u', ' ', strip_tags(html_entity_decode($description, ENT_QUOTES, 'UTF-8'))));
+        $cleanDescription = trim((string) preg_replace('/\s+/u', ' ', strip_tags(html_entity_decode($description, ENT_QUOTES, 'UTF-8'))));
 
         $gallery = $this->shapeGallery($product);
 
@@ -163,7 +161,7 @@ class Dispatcher
     public function stock(array $p): array
     {
         $productId = (int) ($p['product_id'] ?? 0);
-        $sku = trim((string) ($p['sku'] ?? ''));
+        $sku = $this->text($p, 'sku');
 
         if ($productId <= 0 && $sku === '') {
             return ['status' => 400, 'body' => ['error' => 'product_id or sku required']];
@@ -177,7 +175,7 @@ class Dispatcher
             return ['status' => 404, 'body' => ['error' => 'product not found']];
         }
 
-        $stock = $this->stockQty((int) $product->getId(), (string) $product->getSku());
+        $stock = $this->stockQty((int) $product->getId());
         return ['status' => 200, 'body' => ['data' => [
             'product_id' => (int) $product->getId(),
             'name'       => (string) $product->getName(),
@@ -301,204 +299,96 @@ class Dispatcher
 
     public function orderPreview(array $p): array
     {
-        $items = is_array($p['items'] ?? null) ? $p['items'] : [];
-        $customer = is_array($p['customer'] ?? null) ? $p['customer'] : [];
-
-        if (empty($items)) {
-            return ['status' => 400, 'body' => ['error' => 'items array is required and cannot be empty']];
-        }
-        if (count($items) > 50) {
-            return ['status' => 400, 'body' => ['error' => 'too many items (max 50)']];
-        }
-
-        $phone = trim((string) ($customer['phone'] ?? ''));
-        $email = strtolower(trim((string) ($customer['email'] ?? '')));
-        if ($phone === '' && $email === '') {
-            return ['status' => 400, 'body' => ['error' => 'customer.phone or customer.email is required']];
-        }
-
-        $resolvedItems = [];
-        $subtotal = 0.0;
-        $stockIssues = [];
-
-        foreach ($items as $idx => $item) {
-            $productId = (int) ($item['product_id'] ?? 0);
-            $qty = max(1, (int) ($item['quantity'] ?? 1));
-            if ($productId <= 0) {
-                return ['status' => 400, 'body' => ['error' => 'items[' . $idx . '].product_id required']];
-            }
-
-            try {
-                $product = $this->productRepository->getById($productId);
-            } catch (\Throwable $e) {
-                return ['status' => 404, 'body' => ['error' => 'product not found', 'product_id' => $productId]];
-            }
-
-            $stock = $this->stockQty($productId, (string) $product->getSku());
-            if ($stock < $qty) {
-                $stockIssues[] = [
-                    'product_id'      => $productId,
-                    'name'            => (string) $product->getName(),
-                    'requested_qty'   => $qty,
-                    'available_stock' => $stock,
-                ];
-            }
-
-            $unitPrice = $this->effectivePrice($product);
-            $lineTotal = $unitPrice * $qty;
-            $subtotal += $lineTotal;
-
-            $resolvedItems[] = [
-                'product_id' => $productId,
-                'name'       => (string) $product->getName(),
-                'sku'        => (string) $product->getSku(),
-                'quantity'   => $qty,
-                'unit_price' => $unitPrice,
-                'line_total' => $lineTotal,
-                'stock'      => $stock,
-            ];
-        }
-
-        if (!empty($stockIssues)) {
-            return ['status' => 409, 'body' => [
-                'error'        => 'insufficient stock',
-                'stock_issues' => $stockIssues,
-                'note'         => 'AI\'ya: müşteriye stok yetersizliğini bildir, mevcut adetlerle yeniden preview oluşturmasını teklif et',
-            ]];
-        }
-
-        $shippingCost = $subtotal >= 1000 ? 0.0 : 49.0;
-        $total = $subtotal + $shippingCost;
-        $currency = (string) $this->storeManager->getStore()->getCurrentCurrencyCode();
-
-        $previewId = $this->orderPreview->generateId();
-        $payload = [
-            'items'         => $resolvedItems,
-            'customer'      => [
-                'phone'   => $phone,
-                'email'   => $email,
-                'name'    => trim((string) ($customer['name'] ?? '')),
-                'address' => trim((string) ($customer['address'] ?? '')),
-                'city'    => trim((string) ($customer['city'] ?? '')),
-            ],
-            'subtotal'      => round($subtotal, 2),
-            'shipping_cost' => $shippingCost,
-            'total'         => round($total, 2),
-            'currency'      => $currency,
+        $request = [
+            'items'    => $this->orderBuilder->readItems($p['items'] ?? null),
+            'customer' => $this->orderBuilder->readCustomer($p['customer'] ?? null),
         ];
-        $this->orderPreview->store($previewId, $payload);
+        ignore_user_abort(true); // the temporary cart must be deleted even when DoWaba stops waiting
+        $summary = $this->orderBuilder->summary($request);
 
-        return ['status' => 200, 'body' => [
-            'preview_id'         => $previewId,
-            'expires_at'         => date('c', time() + OrderPreview::TTL_SECONDS),
-            'expires_in_seconds' => OrderPreview::TTL_SECONDS,
-            'summary'            => $payload,
-            'note'               => 'AI\'ya: bu özeti müşteriye göster, "Onaylıyor musun?" diye sor. Müşteri "Evet" derse mgm_order_confirm({preview_id, confirmed:true}) çağır.',
+        return ['status' => 200, 'body' => $this->savePreview($request, $summary) + [
+            'summary' => $summary,
+            'note'    => 'AI\'ya: ürünleri, kargoyu, toplamı, teslimat adresini ve ödeme yöntemlerini müşteriye göster, "Onaylıyor musun?" diye sor. Müşteri açıkça "Evet" derse mgm_order_confirm çağır.',
         ]];
     }
 
     public function orderConfirm(array $p): array
     {
-        $previewId = trim((string) ($p['preview_id'] ?? ''));
-        $confirmed = filter_var($p['confirmed'] ?? false, FILTER_VALIDATE_BOOLEAN);
-
-        if (!$this->orderPreview->isValidId($previewId)) {
-            return ['status' => 400, 'body' => ['error' => 'invalid preview_id format']];
+        $id = $this->text($p, 'preview_id');
+        if (!$this->orderPreview->isValidId($id)) {
+            throw new ApiException(400, 'invalid_preview_id', 'Use the preview_id of mgm_order_preview.');
         }
-        if (!$confirmed) {
-            return ['status' => 400, 'body' => ['error' => 'confirmed must be true — order_confirm SADECE müşteri açıkça onayladıktan sonra çağrılmalı']];
+        if (!filter_var($p['confirmed'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            throw new ApiException(400, 'not_confirmed', 'The customer must say yes to the summary first.');
         }
 
-        $preview = $this->orderPreview->consume($previewId);
-        if ($preview === null) {
-            return ['status' => 410, 'body' => [
-                'error' => 'preview_id expired or already consumed',
-                'note'  => 'AI\'ya: müşteriye yeniden onay almak için yeni mgm_order_preview çağır.',
-            ]];
+        $request = $this->orderPreview->claim($id);
+        if ($request === null) {
+            return $this->alreadyConfirmed($id);
         }
 
+        // Mail servers can be slow. The order must be finished even when DoWaba stops waiting.
+        ignore_user_abort(true);
+        $request['payment_method'] = $this->text($p, 'payment_method') ?: ($request['payment_method'] ?? '');
         try {
-            $order = $this->createOrderFromPreview($preview);
+            $order = $this->orderBuilder->place($request);
         } catch (\Throwable $e) {
-            // Only a LocalizedException is written for customers. Every other message can contain the database
-            // query, and with it the phone number and the address.
-            $this->logger->error('Dowaba order create failed: ' . get_class($e) . ' in '
-                . basename($e->getFile()) . ':' . $e->getLine());
-            return ['status' => 500, 'body' => [
-                'error'  => 'order creation failed',
-                'detail' => $e instanceof LocalizedException ? $e->getMessage() : 'technical error',
-                'note'   => 'AI\'ya: müşteriye teknik bir hata oluştu, sipariş veritabanına yazılmadı. Manuel deneyecek.',
-            ]];
+            if ($e instanceof ApiException && $e->getMessage() === 'order_unclear') {
+                throw $e; // the summary stays taken, so that nobody can create the order a second time
+            }
+            $this->orderPreview->discard($id);
+            if ($e instanceof ApiException && $e->getMessage() === 'total_changed') {
+                $totals = $e->getDetails()['totals'];
+                throw new ApiException(409, 'total_changed', 'No order yet. Tell the customer the new total and shipping method and ask again. Then confirm with this new preview_id.', $this->savePreview($request, $totals) + ['summary' => $totals]);
+            }
+            throw $e;
         }
+        $this->orderPreview->finish($id, (int) $order->getId());
 
-        $base = rtrim($this->storeManager->getStore()->getBaseUrl(), '/');
-        return ['status' => 200, 'body' => [
-            'data' => [
-                'order_id'    => (string) $order->getIncrementId(),
-                'status'      => (string) ($order->getStatusLabel() ?: $order->getStatus()),
-                'payment_url' => $base . '/checkout/onepage/success/',
-                'total'       => $preview['total'],
-                'currency'    => $preview['currency'],
-            ],
-            'note' => 'AI\'ya: müşteriye "Siparişin oluştu #' . $order->getIncrementId() . '" şeklinde bildir.',
-        ]];
+        return $this->orderCreated($order);
     }
 
-    /**
-     * Build a real Magento order from a consumed preview.
-     * v0.1: guest order, Check/Money Order payment, Flat Rate shipping.
-     *
-     * @return \Magento\Sales\Api\Data\OrderInterface
-     */
-    private function createOrderFromPreview(array $preview): \Magento\Sales\Api\Data\OrderInterface
+    /** Remembers what the customer sees: only this total and this shipping method can become an order. */
+    private function savePreview(array $request, array $totals): array
     {
-        $store = $this->storeManager->getStore();
-        $customer = $preview['customer'];
-        // Without an e-mail address the order gets one that nobody can guess and that no mail server delivers.
-        $email = $customer['email'] !== '' ? $customer['email'] : 'chat-' . bin2hex(random_bytes(6)) . '@no-email.invalid';
-
-        $nameParts = preg_split('/\s+/', trim((string) $customer['name']), 2);
-        $firstname = $nameParts[0] ?: 'Misafir';
-        $lastname  = $nameParts[1] ?? 'Müşteri';
-
-        $quote = $this->quoteFactory->create();
-        $quote->setStore($store);
-        $quote->setCurrency();
-        $quote->setCustomerIsGuest(true);
-        $quote->setCustomerEmail($email);
-
-        foreach ($preview['items'] as $item) {
-            $product = $this->productRepository->getById((int) $item['product_id']);
-            $quote->addProduct($product, (int) $item['quantity']);
-        }
-
-        $addressData = [
-            'firstname'  => $firstname,
-            'lastname'   => $lastname,
-            'street'     => [$customer['address'] !== '' ? $customer['address'] : '—'],
-            'city'       => $customer['city'] !== '' ? $customer['city'] : '—',
-            'country_id' => 'TR',
-            'region'     => '',
-            'postcode'   => '34000',
-            'telephone'  => $customer['phone'] !== '' ? $customer['phone'] : '0000000000',
-            'email'      => $email,
+        return [
+            'preview_id' => $this->orderPreview->store(
+                ['total' => $totals['total'], 'currency' => $totals['currency'], 'shipping_method' => $totals['shipping_method']] + $request
+            ),
+            'expires_in_seconds' => OrderPreview::TTL_SECONDS,
         ];
+    }
 
-        $quote->getBillingAddress()->addData($addressData);
-        $shippingAddress = $quote->getShippingAddress();
-        $shippingAddress->addData($addressData);
-        $shippingAddress->setCollectShippingRates(true)
-            ->collectShippingRates()
-            ->setShippingMethod('flatrate_flatrate');
+    /** The same confirmation came again, for example because DoWaba did not get the first answer in time. */
+    private function alreadyConfirmed(string $id): array
+    {
+        $preview = $this->orderPreview->find($id);
+        if ($preview === null) {
+            throw new ApiException(410, 'preview_expired', 'Make a new summary with mgm_order_preview and ask the customer again.');
+        }
+        if ($preview['state'] === 'done') {
+            return $this->orderCreated($this->orderRepository->get($preview['payload']['order']));
+        }
+        if ($preview['late']) {
+            // The server stopped in the middle. The order may exist, a new summary could create it twice.
+            throw new ApiException(409, 'order_unclear', OrderBuilder::UNCLEAR_NOTE);
+        }
+        throw new ApiException(409, 'order_in_progress', 'The order is being created. Call mgm_order_confirm again with the same preview_id in a few seconds. Do not make a new summary.');
+    }
 
-        $quote->setPaymentMethod('checkmo');
-        $quote->setInventoryProcessed(false);
-        $quote->save();
-
-        $quote->getPayment()->importData(['method' => 'checkmo']);
-        $quote->collectTotals()->save();
-
-        return $this->quoteManagement->submit($quote);
+    private function orderCreated(OrderInterface $order): array
+    {
+        return ['status' => 200, 'body' => [
+            'data' => [
+                'order_id'             => (string) $order->getIncrementId(),
+                'status'               => (string) ($order->getStatusLabel() ?: $order->getStatus()),
+                'total'                => (float) $order->getGrandTotal(),
+                'currency'             => (string) $order->getOrderCurrencyCode(),
+                'payment_method'       => (string) $order->getPayment()->getMethodInstance()->getTitle(),
+                'payment_instructions' => $this->orderBuilder->paymentInstructions($order),
+            ],
+            'note' => 'AI\'ya: sipariş numarasını ve toplamı müşteriye söyle. payment_instructions doluysa onu da ilet.',
+        ]];
     }
 
     // ============================================================ helpers
@@ -521,7 +411,7 @@ class Dispatcher
             $url = rtrim($store->getBaseUrl(), '/') . '/catalog/product/view/id/' . (int) $product->getId();
         }
 
-        $stock = $this->stockQty((int) $product->getId(), (string) $product->getSku());
+        $stock = $this->stockQty((int) $product->getId());
 
         return [
             'product_id'     => (int) $product->getId(),
@@ -601,14 +491,7 @@ class Dispatcher
         return $flat;
     }
 
-    private function effectivePrice($product): float
-    {
-        $price = (float) $product->getPrice();
-        $special = (float) $product->getSpecialPrice();
-        return ($special > 0 && $special < $price) ? $special : $price;
-    }
-
-    private function stockQty(int $productId, string $sku): int
+    private function stockQty(int $productId): int
     {
         try {
             $stockItem = $this->stockRegistry->getStockItem($productId);
@@ -621,10 +504,8 @@ class Dispatcher
     /**
      * The order with this number and this e-mail address. Only the number that the customer knows
      * (increment_id) is searched, not the internal entity_id: that one is easy to guess in every shop.
-     *
-     * @return \Magento\Sales\Api\Data\OrderInterface|null
      */
-    private function findOrder(string $orderId, string $email)
+    private function findOrder(string $orderId, string $email): ?OrderInterface
     {
         $collection = $this->orderCollectionFactory->create();
         $collection->addFieldToFilter('increment_id', $orderId);
@@ -640,7 +521,7 @@ class Dispatcher
 
     /**
      * A placeholder ("-") in an imported order is not an e-mail address. Orders without an address get one
-     * from this module (see createOrderFromPreview); the customer does not know it, so it proves nothing.
+     * from this module (see OrderBuilder); the customer does not know it, so it proves nothing.
      * Version 0.1.1 wrote the same guest@dowaba.local into all of them.
      */
     private function isRealEmail(string $email): bool

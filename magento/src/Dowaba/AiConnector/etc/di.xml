@@ -30,7 +30,14 @@
         </arguments>
     </virtualType>
 
-    <type name="Dowaba\AiConnector\Model\Api\Dispatcher">
+    <!-- The settings of the shop before Magento replaces placeholders such as {{base_url}} -->
+    <type name="Dowaba\AiConnector\Model\StoreUrl">
+        <arguments>
+            <argument name="rawConfig" xsi:type="object">systemConfigSourceAggregated</argument>
+        </arguments>
+    </type>
+
+    <type name="Dowaba\AiConnector\Model\OrderBuilder">
         <arguments>
             <argument name="logger" xsi:type="object">Dowaba\AiConnector\Logger\Logger</argument>
         </arguments>

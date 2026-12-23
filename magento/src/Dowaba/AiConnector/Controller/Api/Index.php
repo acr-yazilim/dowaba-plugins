@@ -5,10 +5,10 @@
  * GET/POST /dowaba_ai/api?action=<x> — runs one of the 10 manifest functions.
  *
  * Per request:
- *   1. Auth::verify     — module on + Bearer token + IP whitelist + last_used touch
+ *   1. Auth::verify     — module on + key + IP whitelist + last_used touch
  *   2. ScopeGuard::check — read/write toggle
  *   3. Dispatcher::<fn>  — store logic
- *   4. AuditLogger::write — every response (incl. auth failures) is logged
+ *   4. AuditLogger::write — one line per request; refused requests only up to a limit
  *
  * CSRF is intentionally bypassed (CsrfAwareActionInterface) — these are
  * machine-to-machine calls authenticated by Bearer token, not browser form posts.
@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace Dowaba\AiConnector\Controller\Api;
 
+use Dowaba\AiConnector\Model\Api\ApiException;
 use Dowaba\AiConnector\Model\Api\Dispatcher;
 use Dowaba\AiConnector\Model\AuditLogger;
 use Dowaba\AiConnector\Model\Auth;
@@ -74,23 +75,21 @@ class Index implements HttpGetActionInterface, HttpPostActionInterface, CsrfAwar
 
     public function execute()
     {
-        $action = (string) $this->request->getParam('action', '');
+        // 1) Auth. Until the key is checked, nothing from the request is written or answered.
+        $authResult = $this->auth->verify($this->request);
+        $this->clientIp = $authResult['client_ip'];
+        if (!$authResult['success']) {
+            return $this->respond(AuditLogger::REFUSED, $authResult['status'], ['error' => $authResult['error']]);
+        }
 
-        if (!isset(self::ACTIONS[$action])) {
+        $action = $this->request->getParam('action');
+        if (!is_string($action) || !isset(self::ACTIONS[$action])) {
             return $this->respond('unknown', 400, [
                 'error' => 'Invalid or missing action parameter',
                 'valid_actions' => array_keys(self::ACTIONS),
             ]);
         }
-
         $meta = self::ACTIONS[$action];
-
-        // 1) Auth
-        $authResult = $this->auth->verify($this->request);
-        $this->clientIp = $authResult['client_ip'];
-        if (!$authResult['success']) {
-            return $this->respond($meta['slug'], $authResult['status'], ['error' => $authResult['error']]);
-        }
 
         // 2) Scope guard
         $scope = $this->scopeGuard->check($meta['scope']);
@@ -106,6 +105,8 @@ class Index implements HttpGetActionInterface, HttpPostActionInterface, CsrfAwar
         try {
             $fn = $meta['fn'];
             $result = $this->dispatcher->$fn($params);
+        } catch (ApiException $e) {
+            return $this->respond($meta['slug'], $e->getCode(), $e->getPayload());
         } catch (\Throwable $e) {
             // The message of a database error contains the query, and with it the phone number. So only the
             // type and the place of the error are written.

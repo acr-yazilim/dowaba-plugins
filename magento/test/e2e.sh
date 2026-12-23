@@ -43,7 +43,7 @@ CODE=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/dowaba_ai/api?action=pr
 [ "$CODE" = "401" ] && ok "HTTP 401 (Bearer required)" || bad "HTTP $CODE (beklenen 401)"
 echo ""
 
-# --- 3) Unknown action
+# --- 3) Unknown action (the key is checked first: 401 without a key, 400 with the right one)
 echo "3) GET /dowaba_ai/api?action=bogus"
 CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "X-Dowaba-Key: ${API_KEY:-x}" "$BASE_URL/dowaba_ai/api?action=bogus")
 { [ "$CODE" = "400" ] || [ "$CODE" = "401" ]; } && ok "HTTP $CODE (reddedildi)" || bad "HTTP $CODE"

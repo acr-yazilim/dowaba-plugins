@@ -43,10 +43,10 @@ class Phone
     ];
 
     /**
-     * Italy, Ivory Coast, Congo: the first zero belongs to the number. In Italy 0331 1234567 is a landline and
-     * 331 1234567 is the mobile phone of another person.
+     * Italy, Ivory Coast, Benin, Congo, San Marino: the first zero belongs to the number. In Italy 0331 1234567 is a
+     * landline and 331 1234567 is the mobile phone of another person.
      */
-    private const ZERO_STAYS = ['39', '225', '242'];
+    private const ZERO_STAYS = ['39', '225', '229', '242', '378'];
 
     /** Calling code => countries (ISO 3166). Magento has no such list. Source: Google libphonenumber. */
     private const COUNTRIES = [
@@ -111,16 +111,19 @@ class Phone
     /** The typed text as an international number. Empty if its meaning is not clear: nothing is guessed. */
     private function international(string $stored, string $code): string
     {
-        // An extension ("... ext. 56", "... / 56") would become part of the number. So only spaces, dashes, dots,
-        // brackets and slashes may follow a digit, and no short group may stand after a bracket or slash.
-        if (preg_match('~\d.*[^\d\p{Z}\p{Cc}\p{Cf}\p{Pd}.()/]|\d\D*[(/]\D*(\d\D*){1,5}$~su', $stored) !== 0) {
+        $unclear = '~\d.*[^\d\p{Z}\p{Cc}\p{Cf}\p{Pd}.()/]' // a letter or another sign after a digit: "... ext. 56"
+            . '|\d\D*[(/\r\n]\D*(\d\D*){1,5}$' // an extension after a bracket, slash or line break: "... / 56"
+            . '|^(?!(.*\p{Z}\p{Pd}\p{Z}){2}).*\d\p{Z}\p{Pd}\p{Z}\D*(\d\D*){1,3}$' // "... - 56", but not "0532 - 123 - 45 - 67"
+            . '|(?![0-9])\p{Nd}' // digits of other scripts (０, ٠) would be lost: digits() keeps only 0-9
+            . '|\p{L}[+＋]|[+＋]\D*\p{L}~su'; // the plus belongs to a word: "WhatsApp+ 532...", "Tel + SMS: 532..."
+        if (preg_match($unclear, $stored) !== 0) {
             return '';
         }
         $stored = str_replace('＋', '+', $stored); // the wide plus sign of Asian keyboards
 
-        // "+44 (0)20...": this zero is never dialled, except in Italy.
-        if ($code !== '39' && !preg_match('/^(00)?39/', $this->digits($stored))) {
-            $stored = str_replace('(0)', '', $stored);
+        // "+44 (0)20...": this zero is never dialled, except in countries where it belongs to the number.
+        if (!preg_match('/^(00)?(' . implode('|', self::ZERO_STAYS) . ')/', $this->digits($stored))) {
+            $stored = (string) preg_replace('/^(\D*(00\D*)?\d{1,3}\D*)\(0\)/', '$1', $stored);
         }
         $digits = $this->digits($stored);
 

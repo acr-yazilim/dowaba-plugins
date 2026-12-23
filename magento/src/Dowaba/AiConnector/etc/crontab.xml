@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Dowaba AI Connector — scheduled work.
+ *
+ * @author    Aydın Acar <destek@dowaba.com>
+ * @copyright 2026 Dowaba (https://dowaba.com)
+ * @license   MIT
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <group id="default">
+        <job name="dowaba_ai_delete_previews" instance="Dowaba\AiConnector\Cron\DeletePreviews" method="execute">
+            <schedule>17 * * * *</schedule>
+        </job>
+    </group>
+</config>

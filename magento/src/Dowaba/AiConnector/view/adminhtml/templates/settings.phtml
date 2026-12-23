@@ -9,6 +9,12 @@
  * @copyright 2026 Dowaba (https://dowaba.com)
  * @license   MIT
  */
+try {
+    $manifestUrl = $block->getManifestUrl();
+} catch (\Dowaba\AiConnector\Model\Api\ApiException $e) {
+    $manifestUrl = '';
+    $manifestUrlProblem = $e->getNote();
+}
 ?>
 <div class="dwb-wizard" id="dwb-wizard"
      data-regenerate-url="<?= $escaper->escapeHtmlAttr($block->getRegenerateUrl()) ?>"
@@ -63,17 +69,21 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]</pre>
     <section class="dwb-step">
         <h2><span class="dwb-num">2</span><?= $escaper->escapeHtml(__('Copy the Manifest URL')) ?></h2>
         <p class="dwb-muted"><?= $escaper->escapeHtml(__('Paste this together with your API key into the Dowaba panel → Site → Integrations → Bundle Import.')) ?></p>
+        <?php if ($manifestUrl === ''): ?>
+            <p class="dwb-warn"><?= $escaper->escapeHtml($manifestUrlProblem) ?></p>
+        <?php else: ?>
         <div class="dwb-copy-row">
-            <input type="text" id="dwb-manifest-url" readonly value="<?= $escaper->escapeHtmlAttr($block->getManifestUrl()) ?>" onclick="this.select();"/>
+            <input type="text" id="dwb-manifest-url" readonly value="<?= $escaper->escapeHtmlAttr($manifestUrl) ?>" onclick="this.select();"/>
             <button type="button" class="action-secondary" data-copy="#dwb-manifest-url"><?= $escaper->escapeHtml(__('Copy')) ?></button>
         </div>
         <p style="margin-top:12px;">
             <a class="action-primary" target="_blank" rel="noopener"
-               href="<?= $escaper->escapeUrl('https://dowaba.com/admin/connect?platform=magento&manifest=' . rawurlencode($block->getManifestUrl())) ?>">
+               href="<?= $escaper->escapeUrl('https://dowaba.com/admin/connect?platform=magento&manifest=' . rawurlencode($manifestUrl)) ?>">
                 <?= $escaper->escapeHtml(__('Connect to DoWaba →')) ?>
             </a>
             <span class="dwb-muted">&nbsp;<?= $escaper->escapeHtml(__('Opens DoWaba with the Manifest URL pre-filled — pick your store and paste the API key.')) ?></span>
         </p>
+        <?php endif; ?>
     </section>
 
     <!-- ============================================ SETTINGS FORM (steps 3 & 4) -->
@@ -123,7 +133,7 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]</pre>
                 <input type="text" name="manifest_base_url" class="dwb-text"
                        value="<?= $escaper->escapeHtmlAttr($block->getManifestBaseUrlOverride()) ?>"
                        placeholder="https://store.example.com"/>
-                <p class="dwb-muted"><?= $escaper->escapeHtml(__('Only needed behind a CDN/tunnel where the request host differs from your public URL.')) ?></p>
+                <p class="dwb-muted"><?= $escaper->escapeHtml(__('Only needed if customers reach your store at another address than the Base URL in the Magento settings.')) ?></p>
             </div>
 
             <div class="dwb-field">
@@ -181,7 +191,12 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]</pre>
     if (regen) {
         regen.addEventListener('click', function () {
             regen.disabled = true;
-            fetch(regenerateUrl, { method: 'GET', headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+            fetch(regenerateUrl, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+                body: new URLSearchParams({ form_key: root.getAttribute('data-form-key') })
+            })
                 .then(function (r) { return r.json(); })
                 .then(function (data) {
                     regen.disabled = false;
@@ -212,10 +227,10 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]</pre>
                     test.disabled = false;
                     if (data && data.success) {
                         out.classList.add('dwb-ok');
-                        out.innerHTML = '✅ schema ' + data.schema_version + ' · ' + data.function_count + ' functions<br><small>' + data.url + '</small>';
+                        out.innerHTML = '✅ schema ' + esc(data.schema_version) + ' · ' + data.function_count + ' functions<br><small>' + esc(data.url) + '</small>';
                     } else {
                         out.classList.add('dwb-bad');
-                        out.innerHTML = '❌ ' + ((data && data.error) || 'Error') + '<br><small>' + ((data && data.url) || '') + '</small>';
+                        out.innerHTML = '❌ ' + esc((data && data.error) || 'Error') + '<br><small>' + esc(data && data.url) + '</small>';
                     }
                 })
                 .catch(function () { test.disabled = false; out.classList.add('dwb-bad'); out.textContent = 'Request failed'; });

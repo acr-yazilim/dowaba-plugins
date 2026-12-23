@@ -65,8 +65,7 @@ class Auth
         // 5) IP whitelist
         $ipWhitelist = $this->config->getIpWhitelist();
         if ($ipWhitelist !== '') {
-            $allowed = array_filter(array_map('trim', explode(',', $ipWhitelist)));
-            if (!in_array($clientIp, $allowed, true)) {
+            if (!self::isInList($clientIp, $ipWhitelist)) {
                 return $this->fail(403, 'IP not whitelisted', $clientIp);
             }
         }
@@ -86,6 +85,23 @@ class Auth
     private function fail(int $status, string $error, string $clientIp): array
     {
         return ['success' => false, 'status' => $status, 'error' => $error, 'client_ip' => $clientIp];
+    }
+
+    /** IPv6 has many spellings of one address (2a01:4f8::2, 2A01:04F8:0:0::2), so the binary form is compared. */
+    public static function isInList(string $ip, string $list): bool
+    {
+        $address = self::packed($ip);
+
+        return $address !== '' && in_array($address, array_map(self::packed(...), explode(',', $list)), true);
+    }
+
+    private static function packed(string $ip): string
+    {
+        $ip = trim($ip);
+        $packed = filter_var($ip, FILTER_VALIDATE_IP) ? (string) inet_pton($ip) : '';
+
+        // ::ffff:1.2.3.4 is how a server that listens on IPv6 writes 1.2.3.4.
+        return strlen($packed) === 16 && str_starts_with($packed, str_repeat("\0", 10) . "\xff\xff") ? substr($packed, 12) : $packed;
     }
 
     /**

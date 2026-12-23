@@ -47,13 +47,19 @@ class Save extends Action
             }
         }
 
-        $retention = max(1, (int) $request->getParam('audit_retention_days', 30));
+        $baseUrl = trim((string) $request->getParam('manifest_base_url', ''));
+        if ($baseUrl !== '' && (!filter_var($baseUrl, FILTER_VALIDATE_URL) || !preg_match('~^https?://[^?\#@]+$~i', $baseUrl))) {
+            $this->messageManager->addErrorMessage(__('Invalid address: %1', $baseUrl));
+            return $resultRedirect->setPath('*/*/index');
+        }
+
+        $retention = min(3650, max(1, (int) $request->getParam('audit_retention_days', 30)));
 
         $this->config->saveValue(Config::XML_STATUS, $request->getParam('status') ? '1' : '0');
         $this->config->saveValue(Config::XML_SCOPE_READ, $request->getParam('scope_read') ? '1' : '0');
         $this->config->saveValue(Config::XML_SCOPE_WRITE, $request->getParam('scope_write') ? '1' : '0');
         $this->config->saveValue(Config::XML_IP_WHITELIST, $ipWhitelist);
-        $this->config->saveValue(Config::XML_MANIFEST_BASE_URL, trim((string) $request->getParam('manifest_base_url', '')));
+        $this->config->saveValue(Config::XML_MANIFEST_BASE_URL, $baseUrl);
         $this->config->saveValue(Config::XML_AUDIT_RETENTION, (string) $retention);
         $this->config->flushConfigCache();
 

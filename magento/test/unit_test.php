@@ -9,7 +9,7 @@ set_error_handler(function ($no, $message, $file, $line) {
     throw new ErrorException($message, 0, $no, $file, $line);
 });
 $module = dirname(__DIR__) . '/src/Dowaba/AiConnector';
-foreach (['Phone', 'CustomerIdentity', 'Manifest'] as $class) {
+foreach (['Phone', 'CustomerIdentity', 'Manifest', 'Auth'] as $class) {
     require "$module/Model/$class.php";
 }
 
@@ -43,6 +43,10 @@ $cases = [
     ['393311234567', '393311234567', 'IT', true],
     ['3903311234567', '+39 (0)331 1234567', 'TR', true],
     ['2250712345678', '07 12 34 56 78', 'CI', true],
+    ['2250712345678', '+225 (0)7 12 34 56 78', 'CI', true],
+    ['225712345678', '+225 (0)7 12 34 56 78', 'CI', false],
+    ['2290197123456', '01 97 12 34 56', 'BJ', true],
+    ['3780549881234', '0549 881234', 'SM', true],
     // The landline 0331 1234567 and the mobile phone 331 1234567 belong to two people.
     ['393311234567', '0331 1234567', 'IT', false],
     ['393311234567', '(0)331 1234567', 'IT', false],
@@ -76,6 +80,28 @@ $cases = [
     ['48664123456', "48 664 12 34 \u{FF03}56", 'PL', false],
     ['48664123456', '48 664 12 34 / 56', 'PL', false],
     ['48664123456', '48 664 12 34 (56)', 'PL', false],
+    ['48664123456', '48 664 12 34 - 56', 'PL', false],
+    ['48664123456', "48 664 12 34\n56", 'PL', false],
+    ['905321234567', '0532 - 123 45 67', 'TR', true],
+    ['905321234567', '0532 123 - 45 67', 'TR', true],
+    ['15551234567', '(555) 123 - 4567', 'US', true],
+    ['905321234567', '0532 - 123 - 45 - 67', 'TR', true],
+    ['34612345678', '+34 612 - 345 - 678', 'ES', true],
+    ['905321234567', "0532 123 45 67\n", 'TR', true],
+    ['905321234567', '0090 (0)532 123 45 67', 'DE', true],
+    ['905321234567', '0532 1(0)2 34 567', 'TR', false], // this zero is a dialled digit
+    ['5321234567', 'WhatsApp+ 532 123 45 67', 'TR', false],
+    ['15123456789', 'Tel + SMS: 1512 3456789', 'DE', false],
+    ['5351234567', 'SMS + WhatsApp: 535 123 45 67', 'TR', false],
+    ['442079460958', '+44 (0)20 7946 0958', 'IT', true],
+    ['442079460958', '00 44 (0)20 7946 0958', 'GB', true],
+    ['494921123456', '(0)4921 123456', 'DE', true],
+    ['905321234567', 'Tel: +90 532 123 45 67', 'DE', true],
+    // Digits of other scripts: without them another number would remain.
+    ['79111234567', "\u{FF0B}\u{FF14}\u{FF14} 7911 1234567", 'GB', false],
+    ['79111234567', "+\u{0664}\u{0664} 7911 1234567", 'GB', false],
+    ['393311234567', "\u{FF10}331 1234567", 'IT', false],
+    ['905321234567', "0532 1\u{FF15}23 45 67", 'TR', false],
     ['48664123456', '48 664 12 34: 56', 'PL', false],
     ['49211234567', '0211/234567', 'DE', true],
     ['905321234567', "0532\u{00A0}123\u{2013}45.67", 'TR', true],
@@ -169,6 +195,25 @@ check('order status needs number and e-mail', $http['mgm_order_status']['method'
 foreach (['order', 'customer_lookup', 'cart_recover', 'order_preview'] as $action) {
     check("$action reads a person only from the body", preg_match("/^        '$action' .*'personal' => true\],$/m", $actions) === 1);
 }
+// ---------------------------------------------------------------- list of allowed addresses
+$list = '116.202.235.124, 2a01:4f8:2b02:2d5::2 ,, text';
+foreach ([
+    '116.202.235.124' => true, '::ffff:116.202.235.124' => true, '::FFFF:74CA:EB7C' => true,
+    '2a01:4f8:2b02:2d5::2' => true, '2A01:04F8:2B02:02D5:0:0:0:2' => true,
+    '116.202.235.12' => false, '2a01:4f8:2b02:2d5::22' => false, '::116.202.235.124' => false, 'text' => false, '' => false,
+] as $ip => $expected) {
+    check("allowed address $ip", Dowaba\AiConnector\Model\Auth::isInList((string) $ip, $list) === $expected);
+}
+check('mapped address in the list', Dowaba\AiConnector\Model\Auth::isInList('10.0.0.1', '::ffff:10.0.0.1'));
+check('list without an address', !Dowaba\AiConnector\Model\Auth::isInList('', ' , '));
+
+// ---------------------------------------------------------------- orders
+$confirmFields = array_keys($functions['mgm_order_confirm']['parameters']['properties']);
+check('order confirm: every argument is sent', !array_diff($confirmFields, array_keys($http['mgm_order_confirm']['body_template'])));
+preg_match('/foreach \(\[(.+)\] as \$field\)/', file_get_contents("$module/Model/OrderBuilder.php"), $fields);
+$customerFields = array_keys($functions['mgm_order_preview']['parameters']['properties']['customer']['properties']);
+check('order preview: the module reads the fields of the manifest', $fields[1] === "'" . implode("', '", $customerFields) . "'", $fields[1]);
+
 $version = json_decode(file_get_contents("$module/composer.json"), true)['version'];
 check('one version everywhere', $manifest['plugin_version'] === $version
     && str_contains(file_get_contents("$module/etc/module.xml"), "setup_version=\"$version\""));

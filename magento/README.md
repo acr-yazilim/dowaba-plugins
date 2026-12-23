@@ -4,7 +4,7 @@
 
 Magento 2 (Adobe Commerce / Open Source) mağazalarını **Dowaba AI**'ya bağlar. Müşteriler WhatsApp / Instagram / Mail / Voice (telefon) kanallarından doğal dilde ürün arar, karşılaştırır, sipariş verir. 7/24 AI asistan, Türkçe + 30+ dil.
 
-[![Latest Release](https://img.shields.io/badge/latest-v0.1.2-blue)](https://github.com/acr-yazilim/dowaba-plugins/releases/tag/magento-v0.1.2)
+[![Latest Release](https://img.shields.io/badge/latest-v0.1.3-blue)](https://github.com/acr-yazilim/dowaba-plugins/releases/tag/magento-v0.1.3)
 [![Magento 2.4.x](https://img.shields.io/badge/Magento-2.4.x-success)](https://magento.com/)
 [![PHP 8.1+](https://img.shields.io/badge/PHP-8.1%E2%80%938.3-777bb3)](https://www.php.net/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
@@ -24,7 +24,7 @@ Müşteri: "Sipariş etmek istiyorum"
    ↓
 AI özet gösterir → "Onaylıyor musun?" → Müşteri "Evet"
    ↓
-✅ Sipariş #000000123 oluştu (guest order, Check/Money Order)
+✅ Sipariş #000000123 oluştu (mağazanın kargo, vergi ve ödeme ayarlarıyla)
 ```
 
 ## ✨ 10 AI Function
@@ -39,8 +39,8 @@ AI özet gösterir → "Onaylıyor musun?" → Müşteri "Evet"
 | 📋 `mgm_order_status` | read | Sipariş takibi (sipariş numarası ve siparişteki e-posta birlikte) |
 | 👤 `mgm_customer_lookup` | read | Yazan kişinin adı ve son 5 siparişi (yalnız WhatsApp, kanıtlanmış numara) |
 | 🛒 `mgm_cart_recover` | read | Yazan kişinin kayıtlı sepeti (yalnız WhatsApp, kanıtlanmış numara) |
-| ✅ `mgm_order_preview` | **write** | Sipariş özeti (müşteri onayı öncesi) |
-| ✅ `mgm_order_confirm` | **write** | Sipariş oluştur (Quote → guest order, replay korumalı) |
+| ✅ `mgm_order_preview` | **write** | Gerçek Magento sepetinden toplam: vergi, kargo, indirim. Sipariş açmaz |
+| ✅ `mgm_order_confirm` | **write** | Müşteri onaylayınca siparişi açar; yinelenen onay ikinci sipariş açmaz |
 
 ## 🚀 Kurulum
 
@@ -65,7 +65,9 @@ bin/magento setup:di:compile        # production mode'da
 bin/magento cache:flush
 ```
 
-`setup:upgrade` `dowaba_ai_audit` tablosunu (declarative schema) otomatik oluşturur.
+`setup:upgrade` `dowaba_ai_audit` ve `dowaba_ai_preview` tablolarını (declarative schema) otomatik oluşturur.
+
+Mağazanın Base URL'si yazılı olmalıdır (Stores → Configuration → General → Web). `{{base_url}}` ile manifest adres vermez.
 
 ### 3. Setup wizard
 
@@ -87,7 +89,7 @@ WhatsApp Business hattından müşteri olarak yazın: **"iPhone modelleriniz nel
 
 ### Güncelleme
 
-Yeni dosyaları yükleyin ve `bin/magento setup:upgrade` çalıştırın. Sonra DoWaba panelinde manifesti yeniden içe aktarın. 0.1.2'den eski
+Yeni dosyaları yükleyin, `bin/magento setup:upgrade` ve `bin/magento setup:di:compile` çalıştırın. Sonra DoWaba panelinde manifesti yeniden içe aktarın. 0.1.2'den eski
 fonksiyon tanımları bu sürümle çalışmaz.
 
 ## 🛡️ Güvenlik
@@ -100,8 +102,9 @@ fonksiyon tanımları bu sürümle çalışmaz.
 | **Kişisel veri** | Yalnız istek gövdesinde gider; web sunucusunun erişim günlüğüne yazılmaz |
 | **IP whitelist** | Opsiyonel, virgüllü liste — Dowaba'nın 2 prod IP'si önerilir |
 | **Scope guard** | `read` default ON, `write` default OFF — sipariş oluşturma bilinçli açılır |
-| **Order preview** | Sipariş yaratmadan önce müşteri özet onayı zorunlu (one-shot consume, replay korumalı) |
-| **Audit log** | Her gelen API isteği `dowaba_ai_audit` tablosuna kayıt, 30 gün retention (lazy purge) |
+| **Order preview** | Sipariş yaratmadan önce müşteri özet onayı zorunlu. Onayı tek istek alır; toplam değiştiyse yeniden sorulur |
+| **Mağaza adresi** | Yalnız mağaza ayarlarından okunur; isteğin `Host` başlığına güvenilmez |
+| **Audit log** | API istekleri `dowaba_ai_audit` tablosuna yazılır (reddedilenler dakikada en çok 30 satır), 30 gün retention (lazy purge) |
 | **CSRF** | API endpoint'i Bearer auth ile korunur (CSRF bypass — machine-to-machine) |
 
 ## 📊 Uyumluluk
@@ -167,7 +170,7 @@ Then Admin → **Dowaba AI → Setup & Settings** → complete the 5-step wizard
 
 ### Security
 
-Customer data only for the proven sender of a WhatsApp message; one order only with its number and e-mail address together. Personal data in the request body, key in a header. Bearer token (sha256 hashed), optional IP whitelist, scope guard (read/write toggles), one-shot order preview cache (5 min TTL, replay-protected), audit log (30-day retention), CSRF-exempt machine-to-machine API.
+Customer data only for the proven sender of a WhatsApp message; one order only with its number and e-mail address together. Personal data in the request body, key in a header. Bearer token (sha256 hashed), optional IP whitelist, scope guard (read/write toggles), order totals from the real Magento cart, one yes makes one order (5 min TTL), store address only from the settings, audit log (30-day retention), CSRF-exempt machine-to-machine API.
 
 ### Compatibility
 

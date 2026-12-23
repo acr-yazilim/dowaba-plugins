@@ -5,6 +5,7 @@
  *
  * `dowaba_ai_audit` — every inbound API request is logged (function slug, ip,
  * status, duration, error). 30-day retention (lazy purge in AuditLogger).
+ * `dowaba_ai_preview` — order summaries that wait for a yes (Model\OrderPreview).
  *
  * @author    Aydın Acar <destek@dowaba.com>
  * @copyright 2026 Dowaba (https://dowaba.com)
@@ -32,6 +33,18 @@
         </index>
         <index referenceId="DOWABA_AI_AUDIT_STATUS_CODE" indexType="btree">
             <column name="status_code"/>
+        </index>
+    </table>
+    <table name="dowaba_ai_preview" resource="default" engine="innodb" comment="Dowaba AI order summaries that wait for a yes">
+        <column xsi:type="varchar" name="preview_id" nullable="false" length="28" comment="Preview ID"/>
+        <column xsi:type="mediumtext" name="payload" nullable="false" comment="Products and customer, or the finished order"/>
+        <column xsi:type="varchar" name="state" nullable="false" length="12" default="open" comment="open, processing or done"/>
+        <column xsi:type="datetime" name="expires_at" on_update="false" nullable="false" comment="Expires at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="preview_id"/>
+        </constraint>
+        <index referenceId="DOWABA_AI_PREVIEW_EXPIRES_AT" indexType="btree">
+            <column name="expires_at"/>
         </index>
     </table>
 </schema>
