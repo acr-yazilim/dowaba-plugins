@@ -1,0 +1,192 @@
+{
+ "title": "DoWaba AI per PrestaShop",
+ "subtitle": "Manuale, versione {version}. PrestaShop da 1.7 a 9.2, PHP 7.1 o più recente.",
+ "sections": [
+  [
+   "Che cosa fa il modulo",
+   [
+    "DoWaba AI collega il suo negozio a un assistente IA che risponde ai clienti su WhatsApp e Instagram. L’assistente legge prodotti, prezzi, disponibilità e stato degli ordini nel negozio al momento della domanda. L’aspetto del negozio non cambia."
+   ]
+  ],
+  [
+   "Prima di iniziare",
+   [
+    {
+     "ul": [
+      "Il negozio è raggiungibile su internet con **https**. DoWaba non può raggiungere un negozio installato sul suo computer.",
+      "Il negozio non è in manutenzione.",
+      "Ha un numero WhatsApp o un account Instagram professionale per il negozio. Può collegarlo più tardi."
+     ]
+    }
+   ]
+  ],
+  [
+   "1. Installare",
+   [
+    {
+     "ol": [
+      "Apra **Moduli > Gestione moduli** e clicchi su **Carica un modulo**. Scelga il file ZIP.",
+      "Clicchi su **Configura**."
+     ]
+    },
+    {
+     "image": [
+      "1-start",
+      "La pagina del modulo dopo l’installazione"
+     ]
+    }
+   ]
+  ],
+  [
+   "2. Creare l’account DoWaba",
+   [
+    {
+     "ol": [
+      "Clicchi su **Crea un account gratuito**. DoWaba si apre in una nuova scheda. Non serve una carta.",
+      "Dopo la registrazione crei un **sito** con il nome del negozio. Un sito è il posto di un negozio in DoWaba."
+     ]
+    }
+   ]
+  ],
+  [
+   "3. Collegare il negozio",
+   [
+    {
+     "ol": [
+      "Torni in PrestaShop e clicchi su **Collega a DoWaba**. Il modulo crea una chiave API.",
+      "Clicchi sul pulsante verde **Completa su DoWaba**. Indirizzo e chiave sono già compilati.",
+      "Scelga il suo sito e clicchi su **Collega e importa**. DoWaba mostra 10 funzioni."
+     ]
+    },
+    {
+     "image": [
+      "2-finish",
+      "Manca un clic: Completa su DoWaba"
+     ]
+    },
+    "Se collega di nuovo lo stesso negozio, spunti **Sostituisci la connessione esistente**."
+   ]
+  ],
+  [
+   "4. Avviare l’assistente",
+   [
+    {
+     "ol": [
+      "Carichi credito in DoWaba o inserisca la sua chiave Gemini o OpenAI. Senza una delle due cose l’assistente non risponde. I nuovi account ricevono un piccolo credito di prova.",
+      "Apra il suo sito in DoWaba e colleghi WhatsApp o Instagram.",
+      "Invii un messaggio: «Avete una maglietta taglia M?» L’assistente risponde con un prodotto del negozio."
+     ]
+    },
+    "La pagina del modulo mostra ora **Collegato** e l’ora dell’ultima richiesta."
+   ]
+  ],
+  [
+   "Ordini in chat",
+   [
+    "Questa funzione è disattivata dopo l’installazione. Attivi **Raccogliere ordini in chat** nella pagina del modulo.",
+    {
+     "ul": [
+      "L’assistente chiede nome, indirizzo e gli altri dati richiesti dal paese, per esempio la provincia.",
+      "PrestaShop calcola imposte, spedizione e totale. Il cliente vede il riepilogo e deve dire sì.",
+      "Poi un normale ordine appare nell’elenco. Non è segnato come pagato.",
+      "Metodi di pagamento possibili: contrassegno, bonifico e assegno, se attivi nel negozio. Per la carta l’assistente invia il link del prodotto.",
+      "Un riepilogo vale 5 minuti. Se il prezzo cambia, l’assistente chiede di nuovo."
+     ]
+    }
+   ]
+  ],
+  [
+   "Che cosa può fare l’assistente",
+   [
+    {
+     "table": [
+      [
+       "Funzione",
+       "Significato"
+      ],
+      [
+       "psm_product_search, psm_product_detail",
+       "Trovare prodotti e leggere dettagli, varianti e foto"
+      ],
+      [
+       "psm_product_compare, psm_stock_check, psm_category_list",
+       "Confrontare, verificare la disponibilità, elencare le categorie"
+      ],
+      [
+       "psm_order_status",
+       "Stato e tracciamento, solo con l’e-mail dell’ordine o dal numero WhatsApp dell’ordine"
+      ],
+      [
+       "psm_customer_lookup, psm_cart_recover",
+       "Riconoscere un cliente e leggere il carrello, solo su WhatsApp"
+      ],
+      [
+       "psm_order_preview, psm_order_confirm",
+       "Preparare un ordine e crearlo dopo il sì"
+      ]
+     ]
+    }
+   ]
+  ],
+  [
+   "Dati e sicurezza",
+   [
+    {
+     "ul": [
+      "DoWaba non copia il catalogo. Interroga il negozio quando un cliente fa una domanda.",
+      "Il negozio conserva solo un hash della chiave API. Se qualcuno vede la chiave, clicchi su **Collega di nuovo**: la vecchia chiave smette di funzionare.",
+      "Il registro delle richieste non contiene dati dei clienti e viene cancellato dopo 30 giorni. Può cambiare il numero di giorni.",
+      "Nome, indirizzo e telefono che un cliente dà per un ordine sono trattati da DoWaba. Lo indichi nella sua informativa sulla privacy.",
+      "La disinstallazione cancella impostazioni e tabelle del modulo. Gli ordini restano."
+     ]
+    }
+   ]
+  ],
+  [
+   "Se qualcosa non funziona",
+   [
+    {
+     "table": [
+      [
+       "Vede",
+       "Che cosa fare"
+      ],
+      [
+       "Il manifest non può essere letto",
+       "Apra l’URL del manifest (pagina del modulo) in un browser. Deve vedere un testo che inizia con una parentesi graffa. Altrimenti controlli https, manutenzione e firewall."
+      ],
+      [
+       "Chiave API non valida (401)",
+       "Clicchi su **Collega di nuovo** e completi il collegamento su DoWaba."
+      ],
+      [
+       "Errore 403",
+       "Svuoti il campo **Indirizzi IP consentiti** o aggiunga i due indirizzi indicati sotto."
+      ],
+      [
+       "L’assistente non trova prodotti",
+       "Controlli che i prodotti siano attivi e visibili nel catalogo e che l’indice di ricerca sia creato (Parametri Negozio > Cerca)."
+      ],
+      [
+       "L’assistente non raccoglie ordini",
+       "Attivi **Raccogliere ordini in chat** e contrassegno, bonifico o assegno per il paese del cliente."
+      ],
+      [
+       "L’assistente non risponde",
+       "Controlli in DoWaba il credito o la sua chiave IA, e il canale."
+      ]
+     ]
+    }
+   ]
+  ],
+  [
+   "Domande",
+   [
+    "**Serve un abbonamento?** No. Carica credito e paga a risposta. Esistono abbonamenti, ma non sono necessari.",
+    "**In quali lingue risponde?** Nella lingua del cliente.",
+    "**Funziona con più negozi?** Sì. Lo installi e lo colleghi in ogni negozio.",
+    "**Dove trovo aiuto?** Usi i messaggi del suo ordine su PrestaShop Marketplace."
+   ]
+  ]
+ ]
+}

@@ -1,9 +1,9 @@
 # DoWaba AI for PrestaShop
 
-PrestaShop 8.x + 1.7.x mağazasını **DoWaba AI**'ya bağlar. Müşteriler **WhatsApp**, **Instagram DM**, **TikTok** üzerinden ürün arar, karşılaştırır, sipariş verir.
+PrestaShop 1.7, 8 ve 9 mağazasını **DoWaba AI**'ya bağlar. Müşteriler **WhatsApp** ve **Instagram** üzerinden ürün arar, karşılaştırır, siparişini sorar ve sipariş verir.
 
-[![PrestaShop](https://img.shields.io/badge/PrestaShop-1.7%2B%20|%208.x-orange?logo=prestashop)](https://www.prestashop.com/)
-[![PHP](https://img.shields.io/badge/PHP-8.0+-purple?logo=php)](https://www.php.net/)
+[![PrestaShop](https://img.shields.io/badge/PrestaShop-1.7%20to%209.2-orange?logo=prestashop)](https://www.prestashop.com/)
+[![PHP](https://img.shields.io/badge/PHP-7.1+-purple?logo=php)](https://www.php.net/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../opencart/LICENSE)
 
 ## 📥 Edinme — PrestaShop Addons (resmi dağıtım)
@@ -12,39 +12,62 @@ PrestaShop 8.x + 1.7.x mağazasını **DoWaba AI**'ya bağlar. Müşteriler **Wh
 
 > Modül **yalnızca PrestaShop Addons üzerinden** dağıtılır (paid listing). Doğrudan ZIP linki kaldırıldı.
 
-## 🚀 Kurulum
+### DoWaba kullanımı — kullandıkça öde
 
-1. **[PrestaShop Addons](https://addons.prestashop.com/en/customer-service/97927-dowaba-ai-sell-on-whatsapp-instagram-tiktok.html)**'tan modülü edin → `dowaba-ai-prestashop-0.2.9.zip` dosyasını indir
-2. PrestaShop admin → **Modules → Module Manager → Upload a module**
-3. Modülü aktive et + **Configure**
-4. Manifest URL + API Key → [dowaba.com](https://dowaba.com) Bundle Import
+Modül satın alımı ve PrestaShop Business Care, DoWaba kullanımından ayrıdır. DoWaba hesabınızda
+aylık abonelik zorunluluğu olmadan kredi yükleyip yapay zeka kullandıkça ödeyebilirsiniz; kendi
+yapay zeka sağlayıcı anahtarınız gerekmez. Mağazaya bağlanmak için üretilen **bağlayıcı API key**
+ise gereklidir. Yanıt maliyeti modele ve konuşmaya göre değişir; bakiye bittiğinde yapay zeka
+yanıtları duraklar. İsteğe bağlı abonelik planları ayrıca sunulur.
 
-## ✨ 10 AI Function
+Güncel fiyatlar ve hesap makinesi: [dowaba.com/fiyatlandirma](https://dowaba.com/fiyatlandirma).
+Mağaza açıklaması ve görsel yönetimi: dowaba deposu `magaza-basvuru/prestashop-magaza-kaydi.md`.
 
-OpenCart ve WooCommerce versiyonlarıyla aynı 10 function:
-- product_search, product_detail, product_compare
-- stock_check, category_list, order_status
-- customer_lookup, cart_recover
-- order_preview, order_confirm
+## Kurulum
 
-## 🐳 Lokal test
+1. PrestaShop yönetiminde **Modules > Module Manager > Upload a module** ile ZIP dosyasını yükle, **Configure**'a tıkla.
+2. **Create a free account** ile DoWaba hesabı aç ve orada mağazan için bir site oluştur.
+3. PrestaShop'a dön, **Connect to DoWaba**'ya, sonra **Finish on DoWaba**'ya tıkla. Adres ve anahtar doldurulmuş gelir.
+4. DoWaba panelinde WhatsApp ya da Instagram'ı bağla.
+
+Ayrıntılı kılavuz: `src/dowaba_ai/docs/readme_en.pdf` (ayrıca `fr`, `es`, `it`).
+
+## 10 fonksiyon
+
+| Fonksiyon | Ne yapar | İzin |
+|---|---|---|
+| `psm_product_search`, `psm_product_detail`, `psm_product_compare` | Ürün bulur, varyantlarıyla anlatır, karşılaştırır | okuma |
+| `psm_stock_check`, `psm_category_list` | Stok ve kategoriler | okuma |
+| `psm_order_status` | Sipariş durumu; sipariş referansı + e-posta ya da siparişteki kanıtlı WhatsApp numarası ister | okuma |
+| `psm_customer_lookup`, `psm_cart_recover` | Müşteriyi tanır, açık sepetini okur; yalnız WhatsApp | okuma |
+| `psm_order_preview`, `psm_order_confirm` | Özet gösterir, müşteri evet deyince siparişi açar | yazma |
+
+## Kod nerede
+
+| Yer | İş |
+|---|---|
+| `src/dowaba_ai/dowaba_ai.php` | Kurulum ve modül ekranı |
+| `src/dowaba_ai/controllers/front/manifest.php` | DoWaba'nın okuduğu fonksiyon listesi |
+| `src/dowaba_ai/controllers/front/api.php` | Asistanın çağrıları; işi `classes/` yapar |
+| `i18n/texts.json` | Modül ekranının çevirileri |
+| `marketing/guide/` | Kılavuz metinleri ve PDF üretici |
+
+`manifest.php` değişirse `Dowaba_Ai::MANIFEST_REVISION` sayısını artır: modül ekranı mağazaya "yeniden bağlan" der.
+
+## Test
 
 ```bash
-cd docker/
-docker compose up -d
-# PrestaShop: http://localhost:8091
-# Admin: http://localhost:8091/admin-dowaba (admin@dowaba.local / admin123)
+./build.sh                                                  # söz dizimi, çeviri ve birim testleri + ZIP
+docker compose -f docker/docker-compose.yml up -d --wait    # üç mağaza: PrestaShop 1.7.8 (8178), 8.2 (8091), 9.2 (8192)
+./test/run.sh                                               # ZIP'i üçüne kurar, HTTP ve tarayıcı testlerini aynı anda koşar
+./test/run.sh 82                                            # yalnız bir mağaza; bellek azsa mağazaları sırayla dene
+docker compose -f docker/docker-compose.yml down -v         # mağazaları kapatır ve verilerini siler
 ```
-
-## 📊 Test edildi
-
-- PrestaShop 8.1 + PHP 8.2 + MariaDB 11
-- Live integration verified via Dowaba prod tunnel
 
 ## 🛠️ Geliştirici / Marketplace
 
-- 📦 Addons Marketplace yayın + validation süreci, 99 € fee, validator compliance, 9.0 uyumluluk → **[MARKETPLACE.md](./MARKETPLACE.md)**
-- 📋 Submission öncesi adım-adım hazırlık → [marketing/SUBMISSION_CHECKLIST.md](./marketing/SUBMISSION_CHECKLIST.md)
+- 📦 Addons Marketplace yayın + validation süreci, 99 € fee, validator compliance, 9.0 uyumluluk → **dowaba deposu `magaza-basvuru/prestashop-magaza-kaydi.md`**
+- 📋 Submission öncesi adım-adım hazırlık → dowaba deposu `magaza-basvuru/prestashop.md`
 
 ## 🆘 Destek
 

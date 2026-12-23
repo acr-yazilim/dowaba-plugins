@@ -2,6 +2,66 @@
 
 Tüm önemli değişiklikler bu dosyada listelenir. [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) formatı, [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kuralları.
 
+## [0.2.10] - 2026-12-23 — Avrupa mağazalarında çalışan sipariş, 7 dil, PrestaShop 9.2
+
+Bu sürüm mağazaya HENÜZ yüklenmedi. Yükleme adımları: dowaba deposu `magaza-basvuru/prestashop.md`.
+
+### Added
+- Modül ekranı Fransızca, İspanyolca, İtalyanca, Almanca, Lehçe ve Türkçe (önceden yalnız İngilizce). Tek kaynak
+  `i18n/texts.json`; `php i18n/build.php` dosyaları üretir, eksik çeviri derlemeyi durdurur.
+- İlk ekran DoWaba hesabını nasıl açacağını söyler. **Connect to DoWaba** tek düğmedir: modülü açar, anahtarı üretir,
+  DoWaba bağlantısını doldurur. Bağlandıktan sonra son isteğin saati görünür. Yerel adres, https eksikliği ve bakım modu uyarılır.
+- Varyantlar (beden, renk): her birinin kendi fiyatı ve stoğu okunur, siparişe doğru varyant girer.
+- Kategoriye ve stok koduna göre arama; siparişte kargo takip bağlantısı.
+- Havale ve çekle sipariş. Kapıda ödeme modülü olmayan mağazada da sipariş alınır.
+- PrestaShop 9.2 uyum beyanı (en az 1.7.0, en çok 9.2.99). PHP 7.1 ve üstü; daha eski PHP kurulumda açık bir mesaj verir.
+- `test/`: gerçek PrestaShop'a HTTP ile koşan testler, yönetim ekranının tarayıcı testi, birim testleri.
+- İngilizce, Fransızca, İspanyolca ve İtalyanca kılavuz (`docs/readme_xx.pdf`, `marketing/guide/build.py` üretir).
+
+### Fixed
+- **Sipariş yalnız Türkiye'de çalışıyordu:** ülke TR, posta kodu 00000 yazılıydı. Artık ülke, posta kodu, il/eyalet ve kimlik
+  numarası mağazanın kurallarıyla denetlenir.
+- **Özet tutarı yanlıştı** (vergi hariç fiyat + sabit 49 kargo). Tutar artık gerçek bir PrestaShop sepetinden gelir; onaya kadar
+  değişirse müşteriye yeniden sorulur.
+- Aynı onay iki kez gelirse iki sipariş açılabiliyordu. Artık tek sipariş açılır, ikinci istek aynı siparişi döndürür.
+  Süren bir siparişin kaydı 10 dakika korunur; son saniyede gelen "evet" de tamamlanır.
+- Sunucu sipariş açarken durursa asistan ikinci bir sipariş başlatmaz; mağazanın siparişi denetleyeceğini söyler.
+- Bir müşteri grubuna ayrılmış ya da kapalı kategorinin alt kategorileri de listelenmez.
+- Güncelleme betiği, 0.2.9 sınıfları PHP belleğindeyken de çalışır.
+- Manifest beklenmeyen bir hatada bozuk sayfa yerine JSON hata verir.
+- `order_url` müşterinin açabildiği sipariş sayfasıdır (önceden işe yaramayan bir adresti).
+- Alt klasörde kurulu mağazada manifest adresi yanlıştı. SSL açık mağazada istek http'ye yönleniyordu.
+- IP yardım metnindeki iki eski DoWaba adresi 403'e yol açıyordu. Güncelleme betiği listedeki eski adresleri yenisiyle değiştirir.
+- Küçük boy fotoğraf dosyası olmayan mağazada fotoğraf açılmıyordu; artık özgün fotoğraf gönderilir.
+- Sayfa yenilenince anahtar yeniden üretiliyordu. Fiyatlar 23.33 yerine 23.329999999999998 yazılabiliyordu.
+
+### Security
+- Kişisel veri yalnız kanıtlı kişiye verilir: sipariş, siparişin e-postasıyla ya da siparişteki numaradan yazılan WhatsApp ile.
+  Müşteri tanıma ve sepet yalnız WhatsApp'ta çalışır. Önceden yazılan her telefon ya da e-posta yetiyordu.
+- E-postayla sorguda yalnız 9 harfli sipariş referansı geçer. Sayısal sipariş numarası sırayla denenebildiği için yalnız
+  siparişteki WhatsApp numarasından yazan kişiye açılır.
+- Hesap yalnız müşterinin kendi adına olan adresin telefonuyla tanınır. Hediye ya da ofis adresindeki telefon, alışveriş
+  yapanın adını, siparişlerini ve sepetini açmaz; o kişi yalnız kendisine gelen siparişi sorabilir.
+- Sohbet siparişi, yazılan e-postaya bakıp başkasının hesabına bağlanmaz; misafir müşteri açılır.
+- IP listesinde geçerli adres yoksa istek reddedilir (önceden herkese açılıyordu). Boş liste yine kısıtsızdır.
+- Onay anında ürün yeniden denetlenir: gizlenen, kapatılan, gruba ayrılan ya da tükenen ürün ve katalog modu sipariş açmaz.
+- Yalnız bir müşteri grubuna açık kategori listede görünmez.
+- Mağaza günlüğüne hata iletisi yerine hatanın türü ve koddaki yeri yazılır; ileti müşteri verisi taşıyabilir.
+- Manifest, gelen `X-Forwarded-Host` başlığına güvenmez (anahtarın başka adrese gitmesi önlenir).
+- Pasif, gizli ve siparişe kapalı ürünler dışarı verilmez. Hata metninde iç bilgi yazmaz.
+- Pakete gömülü kılavuzdaki inceleme hesabı bilgisi kaldırıldı.
+- Sipariş durumu, müşteri tanıma ve açık sepet istekleri POST ile gelir; e-posta, telefon ve sipariş numarası adreste değil
+  gövdededir. Böylece web sunucusunun erişim günlüğüne yazılmaz. Eski bağlantıların GET isteği de çalışır.
+- İstek günlüğü dışarıdan doldurulamaz: anahtarı geçersiz ya da işlemi bilinmeyen istekler dakikada en çok 30 satır yazar.
+  Modül kapalıyken hiç satır yazılmaz. Bilinmeyen işlem anahtarsız sorulursa artık 401 döner.
+
+### Changed
+- "Hesap aç" bağlantısı `src=prestashop` taşır; DoWaba kaydın bu modülden geldiğini böyle bilir.
+- Fonksiyon açıklamaları İngilizce (önceden Türkçe). Fonksiyon adları ve bağlantı biçimi aynı kaldı.
+- Ad ve açıklamadan TikTok ve "30+ dil" sözleri çıkarıldı; çünkü modülle hazır gelmiyor.
+- 0.2.9'dan güncelleyen mağaza bir kez yeniden bağlanır: DoWaba, fonksiyon listesinin kopyasını saklar. Eski bağlantı siparişi
+  sayısal numarayla sorar; yeniden bağlanana kadar sipariş durumu cevabı gelmez, ürün soruları çalışır.
+
 ## [0.2.9] - 2026-06-01 — Tek-tık "Connect to DoWaba" + entegrasyon rehberi
 
 ### Added
@@ -14,7 +74,7 @@ Tüm önemli değişiklikler bu dosyada listelenir. [Keep a Changelog](https://k
 - **Görsel + fonksiyon e2e (CANLI, 19 demo ürün, fresh install):** product_search → her ürün `cover_image` ✓
   (Hummingbird kataloğu); product_detail id=1 → `gallery_images` **2 görsel** ✓; **10/10 fonksiyon** doğru
   (compare/category OK, order/customer IDOR guard "not found", write'lar scope-guard ile default-deny).
-- **Release: GitHub `prestashop-v0.2.9`** (zip + PDF). Validator test hesabı: `prestashop-reviewer@dowaba.com` (2FA bypass'lı).
+- **Release: GitHub `prestashop-v0.2.9`** (zip + PDF).
 
 ## [0.2.8] - 2026-05-27
 

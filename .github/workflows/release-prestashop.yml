@@ -22,9 +22,9 @@ jobs:
           TAG="${GITHUB_REF#refs/tags/prestashop-v}"
           echo "version=$TAG" >> "$GITHUB_OUTPUT"
 
-      - name: Build .zip
+      - name: Check that the module builds
         working-directory: prestashop
-        run: bash build.sh "${{ steps.version.outputs.version }}"
+        run: bash build.sh
 
       - uses: softprops/action-gh-release@v2
         with:
@@ -33,10 +33,11 @@ jobs:
           body: |
             # DoWaba AI for PrestaShop v${{ steps.version.outputs.version }}
 
-            📦 Download: `dowaba-ai-prestashop-${{ steps.version.outputs.version }}.zip`
+            Download from [PrestaShop Addons](https://addons.prestashop.com/en/customer-service/97927-dowaba-ai-sell-on-whatsapp-instagram-tiktok.html).
 
-            ## Install
-            PrestaShop admin → Modules → Module Manager → Upload a module
-          files: prestashop/dist/dowaba-ai-prestashop-${{ steps.version.outputs.version }}.zip
+            ## Docs
+
+            - [CHANGELOG](./prestashop/CHANGELOG.md)
+          # The ZIP is distributed only through PrestaShop Addons, so no file is attached here.
           draft: false
           prerelease: ${{ contains(steps.version.outputs.version, '-') }}

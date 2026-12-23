@@ -1,17 +1,20 @@
 <?php
 /**
- * Dowaba AI Integration for PrestaShop — Order Preview Cache (DB-backed).
+ * DoWaba AI for PrestaShop - Order summaries waiting for confirmation
  *
- * 2-step order confirmation: preview generated → customer "yes" → confirm.
- * Backend: ps_dowaba_preview DB table (5-min TTL).
- * One-shot consume — replay protection for order creation.
+ * An order needs two calls: psm_order_preview shows the summary, psm_order_confirm creates the order
+ * after the customer says yes. This class remembers the summary between the two calls.
  *
- * NOT: v0.2.4'e kadar PrestaShop Cache::store kullanılıyordu, ama default
- * install'da `ps_cache_enable=false` olduğu için preview kaybolup
- * "expired or already consumed" hatası veriyordu. v0.2.5'te DB-backed yapıldı.
+ * States of a row:
+ *   open       the customer has not answered yet (5 minutes)
+ *   processing one request is creating the order now (at most 10 minutes)
+ *   done       the order exists; the row keeps only its number, no personal data
+ *
+ * The step from open to processing is one UPDATE, so two confirmations at the same moment can never
+ * create two orders. A repeated confirmation (e.g. after a network timeout) gets the same order back.
  *
  * @author    Aydın Acar <support@dowaba.com>
- * @copyright 2024 Aydın Acar (DoWaba)
+ * @copyright 2024-2026 Aydın Acar (DoWaba)
  * @license   https://opensource.org/licenses/MIT  MIT License
  */
 if (!defined('_PS_VERSION_')) {
@@ -20,84 +23,106 @@ if (!defined('_PS_VERSION_')) {
 
 class DowabaOrderPreview
 {
-    public const TABLE = 'dowaba_preview';
-    public const TTL_SECONDS = 300;
+    const TTL_SECONDS = 300;
 
-    public static function generateId(): string
+    /**
+     * Longest time one request may need to create an order. Mail servers of shops can be very slow.
+     * Until then a repeated confirmation hears "in progress" and never starts a second order.
+     */
+    const PROCESSING_TTL_SECONDS = 600;
+
+    /** How long a finished preview can still answer "this order already exists". */
+    const DONE_TTL_SECONDS = 86400;
+
+    /**
+     * @return string New preview id
+     */
+    public static function store(array $payload): string
     {
-        return 'prv_' . bin2hex(random_bytes(12));
+        self::purgeExpired();
+        $id = 'prv_' . bin2hex(random_bytes(12));
+        // Plain ASCII JSON: older shops use a 3-byte connection charset that rejects emoji.
+        $saved = Db::getInstance()->execute(
+            'INSERT INTO ' . self::table() . " (preview_id, payload, state, expires_at) VALUES ('" . pSQL($id) . "', '"
+            . pSQL(json_encode($payload), true) . "', 'open', DATE_ADD(NOW(), INTERVAL " . self::TTL_SECONDS . ' SECOND))'
+        );
+        if (!$saved) {
+            throw new RuntimeException('Preview could not be saved');
+        }
+
+        return $id;
     }
 
-    public static function store(string $preview_id, array $payload): void
+    /**
+     * Takes the preview for this request.
+     *
+     * @return array|null Payload, or null when it is expired, unknown or already taken
+     */
+    public static function claim(string $id): ?array
     {
-        self::ensureTable();
         $db = Db::getInstance();
-        $payload['_preview_id'] = $preview_id;
-        $payload['_stored_at'] = time();
-        $payload['_expires_at'] = time() + self::TTL_SECONDS;
-        $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $db->execute(
-            'REPLACE INTO `' . _DB_PREFIX_ . self::TABLE . '` (preview_id, payload, expires_at) VALUES ('
-            . "'" . pSQL($preview_id) . "',"
-            . "'" . pSQL($json, true) . "',"
-            . 'DATE_ADD(NOW(), INTERVAL ' . (int) self::TTL_SECONDS . ' SECOND))'
+            'UPDATE ' . self::table() . " SET state = 'processing', expires_at = DATE_ADD(NOW(), INTERVAL " . self::PROCESSING_TTL_SECONDS . " SECOND)
+             WHERE preview_id = '" . pSQL($id) . "' AND state = 'open' AND expires_at > NOW()"
+        );
+        if (1 !== (int) $db->Affected_Rows()) {
+            return null;
+        }
+        $row = self::row($id);
+        $payload = $row ? json_decode($row['payload'], true) : null;
+
+        return is_array($payload) ? $payload : null;
+    }
+
+    /** The order exists: keep its number, delete name, phone and address. */
+    public static function finish(string $id, int $idOrder): void
+    {
+        Db::getInstance()->execute(
+            'UPDATE ' . self::table() . " SET state = 'done', payload = '', id_order = " . $idOrder . ',
+             expires_at = DATE_ADD(NOW(), INTERVAL ' . self::DONE_TTL_SECONDS . " SECOND)
+             WHERE preview_id = '" . pSQL($id) . "'"
         );
     }
 
-    public static function peek(string $preview_id): ?array
+    public static function discard(string $id): void
     {
-        if (!self::isValidId($preview_id)) {
-            return null;
-        }
-        self::ensureTable();
-        $db = Db::getInstance();
-        $row = $db->getRow(
-            'SELECT payload FROM `' . _DB_PREFIX_ . self::TABLE . '` WHERE preview_id = '
-            . "'" . pSQL($preview_id) . "' AND expires_at > NOW()"
-        );
-        if (!$row || empty($row['payload'])) {
-            return null;
-        }
-        $value = json_decode($row['payload'], true);
-
-        return is_array($value) ? $value : null;
+        Db::getInstance()->execute('DELETE FROM ' . self::table() . " WHERE preview_id = '" . pSQL($id) . "'");
     }
 
-    public static function consume(string $preview_id): ?array
+    /**
+     * @return array|null Keys: state, id_order, payload, late (1: the order in progress never reported a result)
+     */
+    public static function row(string $id): ?array
     {
-        $payload = self::peek($preview_id);
-        if (null === $payload) {
-            return null;
-        }
-        Db::getInstance()->execute('DELETE FROM `' . _DB_PREFIX_ . self::TABLE . '` WHERE preview_id = ' . "'" . pSQL($preview_id) . "'");
+        $row = Db::getInstance()->getRow(
+            'SELECT state, id_order, payload, expires_at <= NOW() AS late FROM ' . self::table() . "
+             WHERE preview_id = '" . pSQL($id) . "' AND (expires_at > NOW() OR state = 'processing')",
+            false
+        );
 
-        return $payload;
+        return $row ?: null;
     }
 
     public static function isValidId(string $id): bool
     {
-        return (bool) preg_match('/^prv_[a-f0-9]{24}$/', $id);
+        return 1 === preg_match('/^prv_[a-f0-9]{24}$/', $id);
     }
 
     /**
-     * Defansif tablo create — install hook tetiklenmediyse veya
-     * mevcut kurulum upgrade ediliyorsa ilk peek/store'da otomatik oluştur.
+     * Summaries hold personal data, so they do not stay after their time is over. A row in progress is
+     * left alone, because its request still needs it. Such a row stays only after a crash of the server
+     * and is deleted one day later.
      */
-    private static function ensureTable(): void
+    public static function purgeExpired(): void
     {
-        static $checked = false;
-        if ($checked) {
-            return;
-        }
         Db::getInstance()->execute(
-            'CREATE TABLE IF NOT EXISTS `' . _DB_PREFIX_ . self::TABLE . '` ('
-            . 'preview_id VARCHAR(40) NOT NULL,'
-            . 'payload    LONGTEXT NOT NULL,'
-            . 'expires_at DATETIME NOT NULL,'
-            . 'PRIMARY KEY (preview_id),'
-            . 'INDEX idx_expires (expires_at)'
-            . ') ENGINE=' . _MYSQL_ENGINE_ . ' DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;'
+            'DELETE FROM ' . self::table() . " WHERE (state <> 'processing' AND expires_at < NOW())
+             OR expires_at < DATE_SUB(NOW(), INTERVAL 1 DAY)"
         );
-        $checked = true;
+    }
+
+    private static function table(): string
+    {
+        return '`' . _DB_PREFIX_ . 'dowaba_preview`';
     }
 }

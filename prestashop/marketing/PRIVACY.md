@@ -1,7 +1,7 @@
 # Privacy Policy — Dowaba AI Integration for PrestaShop
 
 **Effective Date**: 2026-05-26
-**Last Updated**: 2026-05-26
+**Last Updated**: 2026-12-23 (module 0.2.10)
 
 This document describes how the Dowaba AI Integration module processes data from your PrestaShop store and customers. The module is open source ([MIT License](../LICENSE)); the connected SaaS service is **Dowaba** (https://dowaba.com), operated by ACR Yapay Zeka Eğitim ve Bilişim Teknolojileri Ltd. Şti. (Burdur Teknokent, Turkey).
 
@@ -20,8 +20,8 @@ This document describes how the Dowaba AI Integration module processes data from
 | Data | Source | Destination | Purpose |
 |---|---|---|---|
 | Product data (name, price, stock, SKU, category) | PrestaShop `ps_product` + `ps_product_lang` | Dowaba AI runtime | AI responds to customer "product search/detail/compare" questions |
-| Order data (order_id, items, total, status) | PrestaShop `ps_orders` + `ps_order_detail` | Dowaba AI runtime | AI responds to "where is my order" questions, after email match |
-| Customer data (phone, email, name) | PrestaShop `ps_customer` OR AI conversation | Dowaba AI runtime | AI customer lookup (GDPR: only verified customer requests, lawful basis Art. 6/1/b) |
+| Order data (order_id, items, total, status) | PrestaShop `ps_orders` + `ps_order_detail` | Dowaba AI runtime | AI responds to "where is my order" questions, after the order reference (9 letters) and the order e-mail match, or the message comes from the WhatsApp number of the order. A plain order number with an e-mail is refused, because order numbers can be guessed |
+| Customer data (phone, email, name) | PrestaShop `ps_customer` OR AI conversation | Dowaba AI runtime | AI customer lookup (only for the person who writes from their own, proven WhatsApp number; the number of an address in another name, such as a gift address, does not count; lawful basis Art. 6/1/b) |
 | New orders | AI conversation → PrestaShop `ps_orders` INSERT | Stays in PrestaShop | Customer-confirmed order creation (preview → "Yes" → confirm) |
 | API request logs | Each function call | PrestaShop `ps_dowaba_audit` table | 30-day retention for debugging/security audit |
 
@@ -35,7 +35,9 @@ The module is a **REST API gateway** between Dowaba's AI and your PrestaShop sto
 2. Verifies bearer token (sha256 hash compare) + IP whitelist + scope guard
 3. Executes the requested function (product search, order create, etc.)
 4. Returns JSON response
-5. Logs request in `ps_dowaba_audit` table (function_slug, IP, status, duration)
+5. Logs request in `ps_dowaba_audit` table (function_slug, IP, status, duration). Requests without a valid key write at most 30 lines per minute; while the connection is off nothing is logged
+
+Order reference, e-mail and phone number travel in the request body, not in the address, so they do not appear in web server access logs.
 
 **The module itself does NOT send data to any external service.** Dowaba pulls data via these endpoints; the module is passive.
 
@@ -44,7 +46,7 @@ The module is a **REST API gateway** between Dowaba's AI and your PrestaShop sto
 | Data | Retention | Where |
 |---|---|---|
 | Audit log entries | 30 days (configurable per `DOWABA_AI_AUDIT_RETENTION_DAYS`) | PrestaShop `ps_dowaba_audit` (local DB) |
-| Order preview cache | 5 minutes | PrestaShop `Cache::store` (file/redis/memcached) |
+| Order preview (name, phone, address) | 5 minutes; deleted at once when the order is created | PrestaShop `ps_dowaba_preview` (local DB) |
 | API key (hashed) | Until manual regeneration | PrestaShop `ps_configuration` (key: `DOWABA_AI_API_KEY_HASH`) |
 | Customer conversations | Per Dowaba retention policy | Dowaba servers (Hetzner DC, Germany — GDPR compliant) |
 
@@ -62,9 +64,9 @@ Submit requests to: https://dowaba.com/destek (24h response time).
 ## 6. Security measures
 
 - **Bearer token** with sha256 hashing (plain key never stored in DB)
-- **Optional IP whitelist** (Dowaba production IPs only — 178.105.68.170, 49.13.120.112)
+- **Optional IP whitelist** (DoWaba calls from 116.202.235.124 and 2a01:4f8:2b02:2d5::2)
 - **Scope guard** — write operations (order creation) disabled by default
-- **Replay protection** — order preview one-shot consumption via PrestaShop Cache
+- **Replay protection** — one order preview can create one order only
 - **HTTPS/TLS encryption** for all API traffic (required)
 - **SQL injection protection** — PrestaShop `Db::execute` prepared statements + `pSQL()` escape
 - **SSRF guard** — outgoing requests validated (Dowaba server-side)
@@ -82,7 +84,6 @@ Dowaba uses these subprocessors:
 - **Google Gemini** (US) — AI inference (optional, per Dowaba plan)
 - **Meta WhatsApp Business API** — messaging channel
 - **Meta Instagram Graph API** — messaging channel
-- **TikTok Business API** — messaging channel (when enabled)
 
 ## 8. KVKK (Turkey) compliance
 
@@ -103,8 +104,8 @@ Dowaba uses these subprocessors:
 
 When you uninstall the module:
 - `ps_configuration` rows with `DOWABA_AI_*` keys deleted (uninstall method)
-- `ps_dowaba_audit` table **DROPPED** (audit data purged)
-- API key revoked on Dowaba side automatically (next sync)
+- `ps_dowaba_audit` and `ps_dowaba_preview` tables **DROPPED**
+- The API key stops working at once, because the shop deletes its hash. Remove the connection in your DoWaba panel as well
 
 Dowaba account deletion (separate): https://dowaba.com/account/delete
 
@@ -122,10 +123,10 @@ Dowaba account deletion (separate): https://dowaba.com/account/delete
 
 ### 2. Hangi veriler nereye gidiyor?
 
-Modül Dowaba ile PrestaShop arasında bir REST API köprüsü. Müşteri WhatsApp/IG/TikTok'tan ürün sorduğunda Dowaba mağazadan **sadece o sorgu için gerekli** veriyi çeker:
+Modül Dowaba ile PrestaShop arasında bir REST API köprüsü. Müşteri WhatsApp ya da Instagram'dan ürün sorduğunda Dowaba mağazadan **sadece o sorgu için gerekli** veriyi çeker:
 - Ürün arama: ad/SKU + sonuçlar (max 50 ürün)
-- Sipariş sorgu: order_id + email match (KVKK Madde 5/2/c)
-- Müşteri sorgu: SADECE doğrulanmış müşteri (phone match)
+- Sipariş sorgu: sipariş referansı (9 harf) + siparişin e-postası ya da siparişteki numaradan yazılan WhatsApp (KVKK Madde 5/2/c). Tahmin edilebilen sayısal sipariş numarası e-postayla birlikte kabul edilmez
+- Müşteri sorgu: yalnız kendi kanıtlı WhatsApp numarasından yazan kişi. Hediye gibi başka ada olan adresin numarası hesabı açmaz
 
 Müşteri verisi mağaza dışına otomatik gönderilmez — Dowaba çağrı yaptığında, çağrı bazında işlenir.
 
@@ -134,7 +135,7 @@ Müşteri verisi mağaza dışına otomatik gönderilmez — Dowaba çağrı yap
 | Veri | Süre | Nerede |
 |---|---|---|
 | Audit log | 30 gün (ayarlanabilir) | PrestaShop DB (lokal — `ps_dowaba_audit`) |
-| Sipariş ön izleme cache | 5 dakika | PrestaShop `Cache::store` |
+| Sipariş özeti (ad, telefon, adres) | 5 dakika; sipariş açılınca hemen silinir | PrestaShop DB (`ps_dowaba_preview`) |
 | API key hash | Manuel sıfırlamaya kadar | PrestaShop `ps_configuration` |
 | Müşteri mesajları | Dowaba retention politikası | Dowaba sunucuları (Hetzner, Almanya) |
 
@@ -156,7 +157,8 @@ Talep adresi: https://dowaba.com/destek (24 saat yanıt).
 - TLS/HTTPS şifreleme (Dowaba bağlantısı için zorunlu)
 - SQL injection koruması (PrestaShop `Db::execute` prepared)
 - SSRF koruması (Dowaba server-side)
-- 30 gün audit log (`ps_dowaba_audit`)
+- 30 gün audit log (`ps_dowaba_audit`); geçersiz anahtarlı istekler dakikada en çok 30 satır yazar
+- Sipariş numarası, e-posta ve telefon adreste değil istek gövdesinde taşınır; erişim günlüğüne yazılmaz
 
 ### 6. KVKK Uyumluluk
 
@@ -171,8 +173,8 @@ Talep adresi: https://dowaba.com/destek (24 saat yanıt).
 
 Modül uninstall edildiğinde:
 - `ps_configuration` ayarları (`DOWABA_AI_*`) silinir
-- `ps_dowaba_audit` tablosu DROP edilir (audit verisi temizlenir)
-- API key Dowaba tarafında otomatik revoke edilir (bir sonraki sync'te)
+- `ps_dowaba_audit` ve `ps_dowaba_preview` tabloları silinir
+- API anahtarı hemen geçersiz olur, çünkü mağaza özetini siler. Bağlantıyı DoWaba panelinden de kaldırın
 
 Dowaba hesabı silme: https://dowaba.com/account/delete
 

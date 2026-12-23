@@ -1,13 +1,12 @@
 <?php
 /**
- * Dowaba AI Integration for PrestaShop — Scope Guard.
+ * DoWaba AI for PrestaShop - Permissions
  *
- * Per-function read/write scope enforcement. AI write operations (order create)
- * disabled by default — admin must explicitly enable via module config.
- * Protects against prompt-injection driven order creation.
+ * Two switches on the module page: "read" (products, orders) and "write" (orders in chat).
+ * "write" is off after the installation. The shop owner decides.
  *
  * @author    Aydın Acar <support@dowaba.com>
- * @copyright 2024 Aydın Acar (DoWaba)
+ * @copyright 2024-2026 Aydın Acar (DoWaba)
  * @license   https://opensource.org/licenses/MIT  MIT License
  */
 if (!defined('_PS_VERSION_')) {
@@ -16,29 +15,20 @@ if (!defined('_PS_VERSION_')) {
 
 class DowabaScopeGuard
 {
-    public static $FUNCTION_SCOPES = [
-        'psm_product_search' => 'read',
-        'psm_product_detail' => 'read',
-        'psm_product_compare' => 'read',
-        'psm_stock_check' => 'read',
-        'psm_category_list' => 'read',
-        'psm_order_status' => 'read',
-        'psm_customer_lookup' => 'read',
-        'psm_cart_recover' => 'read',
-        'psm_order_preview' => 'write',
-        'psm_order_confirm' => 'write',
-    ];
-
-    public static function check(string $scope): array
+    /**
+     * @param string $scope "read" or "write"
+     *
+     * @throws DowabaApiException when the switch is off
+     */
+    public static function check(string $scope): void
     {
-        if (!in_array($scope, ['read', 'write'], true)) {
-            return ['allowed' => false, 'status' => 500, 'error' => 'Unknown scope: ' . $scope];
+        if (Configuration::get('DOWABA_AI_SCOPE_' . strtoupper($scope))) {
+            return;
         }
-        $enabled = (bool) Configuration::get('DOWABA_AI_SCOPE_' . strtoupper($scope));
-        if (!$enabled) {
-            return ['allowed' => false, 'status' => 403, 'error' => 'Scope "' . $scope . '" is disabled in module settings'];
-        }
+        $note = 'write' === $scope
+            ? 'Orders in chat are switched off in this shop. Send the product link so the customer can order on the website.'
+            : 'The shop owner switched off reading of shop data.';
 
-        return ['allowed' => true, 'status' => 200, 'error' => null];
+        throw new DowabaApiException(403, $scope . '_disabled', $note);
     }
 }

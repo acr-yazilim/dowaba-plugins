@@ -1,0 +1,192 @@
+{
+ "title": "DoWaba AI pour PrestaShop",
+ "subtitle": "Mode d’emploi, version {version}. PrestaShop 1.7 à 9.2, PHP 7.1 ou plus récent.",
+ "sections": [
+  [
+   "À quoi sert le module",
+   [
+    "DoWaba AI relie votre boutique à un assistant IA qui répond à vos clients sur WhatsApp et Instagram. L’assistant lit les produits, les prix, le stock et le statut des commandes dans votre boutique au moment de la question. L’apparence de votre boutique ne change pas."
+   ]
+  ],
+  [
+   "Avant de commencer",
+   [
+    {
+     "ul": [
+      "La boutique est accessible sur Internet en **https**. DoWaba ne peut pas joindre une boutique installée sur votre ordinateur.",
+      "La boutique n’est pas en maintenance.",
+      "Vous avez un numéro WhatsApp ou un compte Instagram professionnel pour la boutique. Vous pouvez le connecter plus tard."
+     ]
+    }
+   ]
+  ],
+  [
+   "1. Installer",
+   [
+    {
+     "ol": [
+      "Ouvrez **Modules > Gestionnaire de modules** et cliquez sur **Installer un module**. Choisissez le fichier ZIP.",
+      "Cliquez sur **Configurer**."
+     ]
+    },
+    {
+     "image": [
+      "1-start",
+      "La page du module après l’installation"
+     ]
+    }
+   ]
+  ],
+  [
+   "2. Créer votre compte DoWaba",
+   [
+    {
+     "ol": [
+      "Cliquez sur **Créer un compte gratuit**. DoWaba s’ouvre dans un nouvel onglet. Aucune carte bancaire n’est demandée.",
+      "Après l’inscription, créez un **site** au nom de votre boutique. Un site est la place d’une boutique dans DoWaba."
+     ]
+    }
+   ]
+  ],
+  [
+   "3. Connecter la boutique",
+   [
+    {
+     "ol": [
+      "Revenez dans PrestaShop et cliquez sur **Connecter à DoWaba**. Le module crée une clé API.",
+      "Cliquez sur le bouton vert **Terminer sur DoWaba**. L’adresse et la clé sont déjà remplies.",
+      "Choisissez votre site et cliquez sur **Connecter et importer**. DoWaba affiche 10 fonctions."
+     ]
+    },
+    {
+     "image": [
+      "2-finish",
+      "Il reste un clic : Terminer sur DoWaba"
+     ]
+    },
+    "Si vous connectez à nouveau la même boutique, cochez **Remplacer la connexion existante**."
+   ]
+  ],
+  [
+   "4. Démarrer l’assistant",
+   [
+    {
+     "ol": [
+      "Rechargez du crédit dans DoWaba ou saisissez votre propre clé Gemini ou OpenAI. Sans l’un des deux, l’assistant ne répond pas. Les nouveaux comptes reçoivent un petit crédit d’essai.",
+      "Ouvrez votre site dans DoWaba et connectez WhatsApp ou Instagram.",
+      "Envoyez un message : « Avez-vous un T-shirt en taille M ? » L’assistant répond avec un produit de votre boutique."
+     ]
+    },
+    "La page du module affiche maintenant **Connecté** et l’heure de la dernière requête."
+   ]
+  ],
+  [
+   "Commandes dans la discussion",
+   [
+    "Cette fonction est désactivée après l’installation. Activez **Prendre des commandes dans la discussion** sur la page du module.",
+    {
+     "ul": [
+      "L’assistant demande le nom, l’adresse et les autres champs exigés par votre pays.",
+      "PrestaShop calcule les taxes, la livraison et le total. Le client voit le récapitulatif et doit dire oui.",
+      "Une commande normale apparaît ensuite dans votre liste. Elle n’est pas marquée comme payée.",
+      "Moyens de paiement possibles : paiement à la livraison, virement et chèque, s’ils sont actifs dans votre boutique. Pour la carte bancaire, l’assistant envoie le lien du produit.",
+      "Un récapitulatif est valable 5 minutes. Si le prix change entre-temps, l’assistant redemande une confirmation."
+     ]
+    }
+   ]
+  ],
+  [
+   "Ce que l’assistant peut faire",
+   [
+    {
+     "table": [
+      [
+       "Fonction",
+       "Signification"
+      ],
+      [
+       "psm_product_search, psm_product_detail",
+       "Trouver des produits, lire les détails, les déclinaisons et les photos"
+      ],
+      [
+       "psm_product_compare, psm_stock_check, psm_category_list",
+       "Comparer, vérifier le stock, lister les catégories"
+      ],
+      [
+       "psm_order_status",
+       "Statut et suivi, uniquement avec l’e-mail de la commande ou depuis le numéro WhatsApp de la commande"
+      ],
+      [
+       "psm_customer_lookup, psm_cart_recover",
+       "Reconnaître un client et lire son panier, uniquement sur WhatsApp"
+      ],
+      [
+       "psm_order_preview, psm_order_confirm",
+       "Préparer une commande et la créer après le oui"
+      ]
+     ]
+    }
+   ]
+  ],
+  [
+   "Données et sécurité",
+   [
+    {
+     "ul": [
+      "DoWaba ne copie pas votre catalogue. Il interroge votre boutique quand un client pose une question.",
+      "La boutique conserve uniquement un hachage de la clé API. Si quelqu’un voit la clé, cliquez sur **Reconnecter** : l’ancienne clé ne fonctionne plus.",
+      "Le journal des requêtes ne contient aucune donnée client et est effacé après 30 jours. Vous pouvez changer cette durée.",
+      "Le nom, l’adresse et le téléphone donnés par un client pour une commande sont traités par DoWaba. Mentionnez-le dans votre politique de confidentialité.",
+      "La désinstallation supprime les réglages et les tables du module. Vos commandes sont conservées."
+     ]
+    }
+   ]
+  ],
+  [
+   "En cas de problème",
+   [
+    {
+     "table": [
+      [
+       "Vous voyez",
+       "Que faire"
+      ],
+      [
+       "Le manifeste ne peut pas être lu",
+       "Ouvrez l’URL du manifeste (page du module) dans un navigateur. Vous devez voir un texte qui commence par une accolade. Sinon, vérifiez https, la maintenance et votre pare-feu."
+      ],
+      [
+       "Clé API invalide (401)",
+       "Cliquez sur **Reconnecter** et terminez la connexion sur DoWaba."
+      ],
+      [
+       "Erreur 403",
+       "Videz le champ **Adresses IP autorisées** ou ajoutez les deux adresses indiquées en dessous."
+      ],
+      [
+       "L’assistant ne trouve aucun produit",
+       "Vérifiez que les produits sont actifs et visibles dans le catalogue, et que l’index de recherche est construit (Paramètres de la boutique > Rechercher)."
+      ],
+      [
+       "L’assistant ne prend pas de commande",
+       "Activez **Prendre des commandes dans la discussion** et un paiement à la livraison, par virement ou par chèque pour le pays du client."
+      ],
+      [
+       "L’assistant ne répond pas du tout",
+       "Vérifiez dans DoWaba le crédit ou votre propre clé IA, puis le canal."
+      ]
+     ]
+    }
+   ]
+  ],
+  [
+   "Questions",
+   [
+    "**Faut-il un abonnement ?** Non. Vous rechargez du crédit et payez à la réponse. Des abonnements existent, mais ne sont pas nécessaires.",
+    "**Dans quelles langues répond-il ?** Dans la langue du client.",
+    "**Fonctionne-t-il avec plusieurs boutiques ?** Oui. Installez-le et connectez-le dans chaque boutique.",
+    "**Où trouver de l’aide ?** Utilisez la messagerie de votre commande sur PrestaShop Marketplace."
+   ]
+  ]
+ ]
+}

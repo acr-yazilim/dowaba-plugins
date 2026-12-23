@@ -1,14 +1,21 @@
 <?php
 /**
- * Dowaba AI Integration for PrestaShop — Manifest Endpoint.
+ * DoWaba AI for PrestaShop - Manifest
  *
- * Serves Bundle Import manifest JSON (10 AI function definitions).
- * URL: /index.php?fc=module&module=dowaba_ai&controller=manifest
- * Class name follows PrestaShop convention:
- *   filename "manifest" -> class "Dowaba_AiManifestModuleFrontController"
+ * DoWaba reads this public address once, when the shop is connected. The manifest lists the 10
+ * functions the assistant may call and how to call them. It contains no secret and no shop data.
+ *   /index.php?fc=module&module=dowaba_ai&controller=manifest
+ *
+ * How the templates work:
+ *   {{arg.x}}         value chosen by the AI
+ *   {{user.phone}}    WhatsApp number of the person, filled in by DoWaba; the AI cannot change it
+ * DoWaba drops empty values, so optional fields may stay in the templates.
+ *
+ * Catalogue questions use GET. Functions with personal data use POST, because web servers and proxies
+ * write addresses into their log files, but not the body.
  *
  * @author    Aydın Acar <support@dowaba.com>
- * @copyright 2024 Aydın Acar (DoWaba)
+ * @copyright 2024-2026 Aydın Acar (DoWaba)
  * @license   https://opensource.org/licenses/MIT  MIT License
  */
 if (!defined('_PS_VERSION_')) {
@@ -19,261 +26,219 @@ require_once _PS_MODULE_DIR_ . 'dowaba_ai/dowaba_ai.php';
 
 class Dowaba_AiManifestModuleFrontController extends ModuleFrontController
 {
+    /** Who writes now. Filled in by DoWaba, see above. */
+    const IDENTITY = ['channel' => '{{user.channel}}', 'phone' => '{{user.phone}}'];
+
     public $auth = false;
-    public $ssl = false;
+
+    /** Shops with SSL answer on https. "false" would redirect https requests to http. */
+    public $ssl = true;
 
     public function initContent()
     {
-        parent::initContent();
+        ob_start(); // a PHP notice of another module must not break the JSON
 
-        $base = $this->resolveBaseUrl();
-        $store_name = Configuration::get('PS_SHOP_NAME') ?: 'PrestaShop Store';
+        try {
+            $this->respond(200, $this->manifest());
+        } catch (Throwable $e) {
+            DowabaAuditLogger::shopError('manifest', $e);
+            $this->respond(500, ['error' => 'shop_error', 'note' => 'The shop could not create the manifest. The shop owner finds the error in Advanced Parameters > Logs.']);
+        }
+    }
 
-        $manifest = [
+    private function manifest(): array
+    {
+        $base = DowabaStoreUrl::base();
+
+        return [
             'schema_version' => '1.0',
-            'name' => 'PrestaShop — ' . $store_name,
-            'plugin_version' => '0.2.9',
+            // DoWaba finds an existing connection by this name. Do not change the format.
+            'name' => 'PrestaShop — ' . (Configuration::get('PS_SHOP_NAME') ?: 'PrestaShop Store'),
+            'plugin_version' => $this->module->version,
             'platform' => 'prestashop',
             'connection' => [
                 'type' => 'http_api',
                 'base_url' => $base . '/index.php',
                 'auth_type' => 'bearer',
-                'allowed_hosts' => [parse_url($base, PHP_URL_HOST) ?: ''],
+                'allowed_hosts' => [(string) parse_url($base, PHP_URL_HOST)],
             ],
-            'functions' => [
-                $this->fn(
-                    'psm_product_search',
-                    'Ürün ara',
-                    'Ad/SKU/kategoriye göre ürün listele. Her ürün için cover_image (kapak), '
-                    . 'thumbnail ve gallery_images döner. Müşteriye ürün önerirken cevabının '
-                    . 'sonunda yeni satırda [GORSEL:cover_image_url] yazarak kapak fotoğrafını da gönder.',
-                    'read',
-                    ['type' => 'object', 'properties' => [
-                        'query' => ['type' => 'string'],
-                        'limit' => ['type' => 'integer', 'default' => 10, 'maximum' => 50],
-                    ], 'required' => ['query']],
-                    'GET',
-                    'products',
-                    ['q' => '{{arg.query}}', 'limit' => '{{arg.limit}}'],
-                    null,
-                    5000,
-                    ['data_path' => 'data', 'fields' => ['product_id', 'name', 'price', 'stock', 'url', 'cover_image', 'thumbnail', 'gallery_images']]
-                ),
-                $this->fn(
-                    'psm_product_detail',
-                    'Ürün detayı',
-                    'Tek ürün tam bilgi. gallery_images dizisi ürünün tüm görsellerini içerir '
-                    . '(her biri url/thumbnail). Müşteri detay isterse cevabın sonunda en az 2-3 '
-                    . 'görseli ayrı satırlarda [GORSEL:gallery_images[i].url] blokları olarak paylaş.',
-                    'read',
-                    ['type' => 'object', 'properties' => ['product_id' => ['type' => 'integer']], 'required' => ['product_id']],
-                    'GET',
-                    'product',
-                    ['id' => '{{arg.product_id}}'],
-                    null,
-                    5000
-                ),
-                $this->fn(
-                    'psm_product_compare',
-                    'Ürün karşılaştır',
-                    '2-3 ürün yan yana — fiyat, stok, attribute. Her ürün için cover_image ve '
-                    . 'gallery_images döner. Karşılaştırma sunarken her ürünün kapak görselini '
-                    . 'sıralı [GORSEL:cover_image_url] satırları olarak da paylaş ki müşteri görsel olarak yan yana görsün.',
-                    'read',
-                    ['type' => 'object', 'properties' => [
-                        'product_ids' => ['type' => 'array', 'items' => ['type' => 'integer'], 'minItems' => 2, 'maxItems' => 3],
-                    ], 'required' => ['product_ids']],
-                    'GET',
-                    'compare',
-                    ['ids' => '{{arg.product_ids}}'],
-                    null,
-                    8000
-                ),
-                $this->fn(
-                    'psm_stock_check',
-                    'Stok kontrol',
-                    'Ürünün stok adedi.',
-                    'read',
-                    ['type' => 'object', 'properties' => [
-                        'product_id' => ['type' => 'integer'],
-                        'sku' => ['type' => 'string'],
-                    ]],
-                    'GET',
-                    'stock',
-                    ['product_id' => '{{arg.product_id}}', 'sku' => '{{arg.sku}}'],
-                    null,
-                    3000
-                ),
-                $this->fn(
-                    'psm_category_list',
-                    'Kategori liste',
-                    'Kategori ağacı.',
-                    'read',
-                    ['type' => 'object', 'properties' => ['parent_id' => ['type' => 'integer', 'default' => 0]]],
-                    'GET',
-                    'categories',
-                    ['parent_id' => '{{arg.parent_id}}'],
-                    null,
-                    5000
-                ),
-                $this->fn(
-                    'psm_order_status',
-                    'Sipariş durumu',
-                    'Email match ile.',
-                    'read',
-                    ['type' => 'object', 'properties' => [
-                        'order_id' => ['type' => 'integer'],
-                        'email' => ['type' => 'string'],
-                    ], 'required' => ['order_id', 'email']],
-                    'GET',
-                    'order',
-                    ['id' => '{{arg.order_id}}', 'email' => '{{arg.email}}'],
-                    null,
-                    5000
-                ),
-                $this->fn(
-                    'psm_customer_lookup',
-                    'Müşteri sorgu',
-                    'Telefon/email ile.',
-                    'read',
-                    ['type' => 'object', 'properties' => [
-                        'phone' => ['type' => 'string'],
-                        'email' => ['type' => 'string'],
-                    ]],
-                    'GET',
-                    'customer_lookup',
-                    ['phone' => '{{arg.phone}}', 'email' => '{{arg.email}}'],
-                    null,
-                    5000
-                ),
-                $this->fn(
-                    'psm_cart_recover',
-                    'Sepet hatırlat',
-                    'Re-engagement link.',
-                    'read',
-                    ['type' => 'object', 'properties' => [
-                        'email' => ['type' => 'string'],
-                        'customer_id' => ['type' => 'integer'],
-                    ]],
-                    'POST',
-                    'cart_recover',
-                    null,
-                    ['email' => '{{arg.email}}', 'customer_id' => '{{arg.customer_id}}'],
-                    5000
-                ),
-                $this->fn(
-                    'psm_order_preview',
-                    'Sipariş önizle',
-                    'KRİTİK: müşteri onayı öncesi özet.',
-                    'write',
-                    // FIX 2026-05-26: Gemini JSON Schema strict — array için items, object için properties ZORUNLU.
-                    // Bkz: PLUGIN_DEV_GUIDE.md §3 canlı vakası.
-                    ['type' => 'object', 'properties' => [
-                        'items' => [
-                            'type' => 'array',
-                            'items' => [
-                                'type' => 'object',
-                                'properties' => [
-                                    'product_id' => ['type' => 'integer', 'description' => 'PrestaShop ürün ID'],
-                                    'quantity' => ['type' => 'integer', 'default' => 1],
-                                ],
-                                'required' => ['product_id'],
-                            ],
-                        ],
-                        'customer' => [
-                            'type' => 'object',
-                            'properties' => [
-                                'phone' => ['type' => 'string'],
-                                'email' => ['type' => 'string'],
-                                'name' => ['type' => 'string'],
-                                'address' => ['type' => 'string'],
-                                'city' => ['type' => 'string'],
-                            ],
-                        ],
-                    ], 'required' => ['items', 'customer']],
-                    'POST',
-                    'order_preview',
-                    null,
-                    ['items' => '{{arg.items}}', 'customer' => '{{arg.customer}}'],
-                    8000
-                ),
-                $this->fn(
-                    'psm_order_confirm',
-                    'Sipariş onayla',
-                    'KRİTİK: müşteri "evet" sonrası.',
-                    'write',
-                    ['type' => 'object', 'properties' => [
-                        'preview_id' => ['type' => 'string'],
-                        'confirmed' => ['type' => 'boolean', 'default' => true],
-                    ], 'required' => ['preview_id']],
-                    'POST',
-                    'order_confirm',
-                    null,
-                    ['preview_id' => '{{arg.preview_id}}', 'confirmed' => '{{arg.confirmed}}'],
-                    10000
-                ),
-            ],
+            'functions' => array_merge($this->catalogFunctions(), $this->customerFunctions(), $this->orderFunctions()),
         ];
+    }
 
+    private function respond(int $status, array $payload): void
+    {
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        http_response_code($status);
         header('Content-Type: application/json; charset=utf-8');
-        header('Access-Control-Allow-Origin: *');
-        header('Cache-Control: public, max-age=300');
-        echo json_encode($manifest, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+        header('Cache-Control: no-store');
+        echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_PARTIAL_OUTPUT_ON_ERROR);
         exit;
     }
 
-    private function fn(string $slug, string $name, string $desc, string $scope, array $parameters, string $method, string $action, ?array $query_extra, ?array $body_template, int $timeout, array $response = null): array
+    private function catalogFunctions(): array
     {
-        $query = ['fc' => 'module', 'module' => 'dowaba_ai', 'controller' => 'api', 'action' => $action];
-        if ($query_extra) {
-            foreach ($query_extra as $k => $v) {
-                $query[$k] = $v;
-            }
-        }
+        $language = (new Language((int) Configuration::get('PS_LANG_DEFAULT')))->name;
 
-        $config = [
-            'method' => $method,
+        return [
+            $this->read('psm_product_search', 'Search products', 'Finds products by name, description, SKU or category. The catalogue language is ' . $language . ': translate the search words first. Returns price, stock, link and photo.', 'products', [
+                'query' => $this->text('Search words in ' . $language),
+                'category_id' => $this->number('Only this category and its sub-categories (see psm_category_list)'),
+                'limit' => $this->number('How many products, 1 to 50. Default 10'),
+            ], [], ['q' => '{{arg.query}}', 'category_id' => '{{arg.category_id}}', 'limit' => '{{arg.limit}}']),
+
+            $this->read('psm_product_detail', 'Product details', 'Description, features, photos and all variants (size, colour...) with their own price and stock.', 'product', [
+                'product_id' => $this->number('product_id from psm_product_search'),
+            ], ['product_id'], ['id' => '{{arg.product_id}}']),
+
+            $this->read('psm_product_compare', 'Compare products', 'Compares 2 or 3 products: price, stock, same and different features.', 'compare', [
+                'product_ids' => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => '2 or 3 product ids'],
+            ], ['product_ids'], ['ids' => '{{arg.product_ids}}']),
+
+            $this->read('psm_stock_check', 'Check stock', 'Current stock of a product and of each variant. Send product_id or sku.', 'stock', [
+                'product_id' => $this->number('product_id from psm_product_search'),
+                'sku' => $this->text('SKU, reference or EAN'),
+            ], [], ['product_id' => '{{arg.product_id}}', 'sku' => '{{arg.sku}}']),
+
+            $this->read('psm_category_list', 'List categories', 'Main categories of the shop, or the sub-categories of one category.', 'categories', [
+                'parent_id' => $this->number('category_id of the parent. Leave empty for the main categories'),
+            ], [], ['parent_id' => '{{arg.parent_id}}']),
+        ];
+    }
+
+    private function customerFunctions(): array
+    {
+        return [
+            $this->readPrivate('psm_order_status', 'Order status', 'Status, items and parcel tracking of one order. Ask for the order reference and the e-mail of the order. On WhatsApp, when the customer writes from the phone number of the order, the reference or the order number is enough.', 'order', [
+                'reference' => $this->text('Order reference: 9 letters, e.g. XKBKNABJK, in the confirmation e-mail. An order number works only on WhatsApp, from the phone number of the order'),
+                'email' => $this->text('E-mail used for the order'),
+            ], ['reference'], ['reference' => '{{arg.reference}}', 'email' => '{{arg.email}}', 'identity' => self::IDENTITY]),
+
+            $this->readPrivate('psm_customer_lookup', 'Recognise the customer', 'First name and last orders of the person who writes now. Works only on WhatsApp, with the proven phone number of the sender. Never ask for or send a phone number.', 'customer_lookup', [
+                'reason' => $this->text('Why you need it, a few words'),
+            ], [], ['identity' => self::IDENTITY]),
+
+            $this->readPrivate('psm_cart_recover', 'Open cart', 'Products the person who writes now left in the cart on the website in the last 30 days. Works only on WhatsApp. Offer help to finish the order.', 'cart_recover', [
+                'reason' => $this->text('Why you need it, a few words'),
+            ], [], ['identity' => self::IDENTITY]),
+        ];
+    }
+
+    private function orderFunctions(): array
+    {
+        $item = [
+            'type' => 'object',
+            'properties' => [
+                'product_id' => $this->number('product_id from psm_product_search'),
+                'variant_id' => $this->number('variant_id from psm_product_detail. Needed when the product has variants'),
+                'quantity' => $this->number('Quantity, default 1'),
+            ],
+            'required' => ['product_id', 'quantity'],
+        ];
+        $customer = [
+            'type' => 'object',
+            'properties' => [
+                'name' => $this->text('First and last name'),
+                'phone' => $this->text('Phone number. On WhatsApp leave empty to use the number of the sender'),
+                'email' => $this->text('E-mail for the order confirmation'),
+                'address' => $this->text('Street and house number'),
+                'address2' => $this->text('Flat, floor, building (optional)'),
+                'postcode' => $this->text('Postcode'),
+                'city' => $this->text('City'),
+                'state' => $this->text('State or province, when the country uses one'),
+                'country' => $this->text('2-letter country code, e.g. FR. Leave empty for the country of the shop'),
+                'identity_number' => $this->text('Tax or identity number (DNI/NIF), only when the shop asks for it'),
+            ],
+            'required' => ['name', 'address', 'city'],
+        ];
+
+        return [
+            $this->write('psm_order_preview', 'Prepare an order', 'Calculates the real total with taxes and shipping. Creates NO order. If fields are missing, the answer names them: ask the customer and call again. Show the summary and ask for a clear yes.', 'order_preview', [
+                'items' => ['type' => 'array', 'items' => $item, 'description' => 'Products to order'],
+                'customer' => $customer,
+            ], ['items', 'customer'], [
+                'items' => '{{arg.items}}',
+                'customer' => '{{arg.customer}}',
+                'identity' => self::IDENTITY,
+            ], 20000),
+
+            $this->write('psm_order_confirm', 'Create the order', 'Creates the order in the shop. Call it ONLY after the customer said yes to the summary of psm_order_preview. If the call fails without an answer, call it again with the same preview_id: it never creates a second order.', 'order_confirm', [
+                'preview_id' => $this->text('preview_id from psm_order_preview'),
+                'payment_method' => $this->text('id of the payment method the customer chose from the summary'),
+                'confirmed' => ['type' => 'boolean', 'description' => 'true only after the customer said yes'],
+            ], ['preview_id', 'confirmed'], [
+                'preview_id' => '{{arg.preview_id}}',
+                'payment_method' => '{{arg.payment_method}}',
+                'confirmed' => '{{arg.confirmed}}',
+            ], 30000),
+        ];
+    }
+
+    // ---------------------------------------------------------------- building blocks
+
+    private function text(string $description): array
+    {
+        return ['type' => 'string', 'description' => $description];
+    }
+
+    private function number(string $description): array
+    {
+        return ['type' => 'integer', 'description' => $description];
+    }
+
+    private function read(string $slug, string $name, string $description, string $action, array $properties, array $required, array $query): array
+    {
+        return $this->definition($slug, $name, $description, 'read', $properties, $required, [
+            'method' => 'GET',
             'url_template' => '{{connection.base_url}}',
-            'query_template' => $query,
+            'query_template' => array_merge($this->route($action), $query),
+            'timeout_ms' => 10000,
+        ]);
+    }
+
+    private function readPrivate(string $slug, string $name, string $description, string $action, array $properties, array $required, array $body): array
+    {
+        return $this->definition($slug, $name, $description, 'read', $properties, $required, $this->post($action, $body, 10000));
+    }
+
+    private function write(string $slug, string $name, string $description, string $action, array $properties, array $required, array $body, int $timeout): array
+    {
+        return $this->definition($slug, $name, $description, 'write', $properties, $required, $this->post($action, $body, $timeout));
+    }
+
+    private function post(string $action, array $body, int $timeout): array
+    {
+        return [
+            'method' => 'POST',
+            'url_template' => '{{connection.base_url}}',
+            'query_template' => $this->route($action),
+            'body_template' => $body,
             'timeout_ms' => $timeout,
         ];
-        if (null !== $body_template) {
-            $config['body_template'] = $body_template;
-        }
-        if (null !== $response) {
-            $config['response'] = $response;
+    }
+
+    private function route(string $action): array
+    {
+        return ['fc' => 'module', 'module' => 'dowaba_ai', 'controller' => 'api', 'action' => $action];
+    }
+
+    private function definition(string $slug, string $name, string $description, string $scope, array $properties, array $required, array $http): array
+    {
+        $parameters = ['type' => 'object', 'properties' => $properties];
+        if ($required) {
+            $parameters['required'] = $required;
         }
 
         return [
             'slug' => $slug,
             'name' => $name,
-            'description' => $desc,
+            'description' => $description,
             'auto_activate' => true,
             'scope' => $scope,
             'parameters' => $parameters,
-            'http_config' => $config,
+            'http_config' => $http,
         ];
-    }
-
-    private function resolveBaseUrl(): string
-    {
-        $override = trim((string) Configuration::get('DOWABA_AI_MANIFEST_BASE_URL'));
-        if ('' !== $override) {
-            return rtrim($override, '/');
-        }
-
-        $fwd_host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? '';
-        $fwd_proto = $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '';
-        if ('' !== $fwd_host) {
-            return ($fwd_proto ?: 'https') . '://' . $fwd_host;
-        }
-        $host = $_SERVER['HTTP_HOST'] ?? '';
-        if ('' !== $host) {
-            $is_https = (!empty($_SERVER['HTTPS']) && 'off' !== $_SERVER['HTTPS']) || ($_SERVER['SERVER_PORT'] ?? '') == 443;
-
-            return ($is_https ? 'https' : 'http') . '://' . $host;
-        }
-
-        return rtrim(Tools::getShopDomainSsl(true), '/');
     }
 }

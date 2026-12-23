@@ -1,0 +1,192 @@
+{
+ "title": "DoWaba AI for PrestaShop",
+ "subtitle": "Manual, version {version}. PrestaShop 1.7 to 9.2, PHP 7.1 or newer.",
+ "sections": [
+  [
+   "What it does",
+   [
+    "DoWaba AI connects your shop to an AI assistant that answers your customers on WhatsApp and Instagram. The assistant reads products, prices, stock and order status from your shop at the moment of the question. Your storefront does not change."
+   ]
+  ],
+  [
+   "Before you start",
+   [
+    {
+     "ul": [
+      "The shop is reachable on the internet over **https**. DoWaba cannot reach a shop on your own computer.",
+      "The shop is not in maintenance mode.",
+      "You have a WhatsApp number or an Instagram business account for the shop. You can connect it later."
+     ]
+    }
+   ]
+  ],
+  [
+   "1. Install",
+   [
+    {
+     "ol": [
+      "Open **Modules > Module Manager** and click **Upload a module**. Choose the ZIP file.",
+      "Click **Configure**."
+     ]
+    },
+    {
+     "image": [
+      "1-start",
+      "The module page after the installation"
+     ]
+    }
+   ]
+  ],
+  [
+   "2. Create your DoWaba account",
+   [
+    {
+     "ol": [
+      "Click **Create a free account**. DoWaba opens in a new tab. No card is needed.",
+      "After the sign-up, create a **site** with the name of your shop. A site is the place of one shop in DoWaba."
+     ]
+    }
+   ]
+  ],
+  [
+   "3. Connect the shop",
+   [
+    {
+     "ol": [
+      "Go back to PrestaShop and click **Connect to DoWaba**. The module creates an API key.",
+      "Click the green button **Finish on DoWaba**. Address and key are already filled in.",
+      "Choose your site and click **Connect & Import**. DoWaba shows 10 functions."
+     ]
+    },
+    {
+     "image": [
+      "2-finish",
+      "One click is left: Finish on DoWaba"
+     ]
+    },
+    "When you connect the same shop again, tick **Replace existing connection**."
+   ]
+  ],
+  [
+   "4. Start the assistant",
+   [
+    {
+     "ol": [
+      "Load credit in DoWaba, or enter your own Gemini or OpenAI key. The assistant does not answer without one of them. New accounts get a small trial credit.",
+      "Open your site in DoWaba and connect WhatsApp or Instagram.",
+      "Send a message: \"Do you have a T-shirt in size M?\" The assistant answers with a product of your shop."
+     ]
+    },
+    "The module page now shows **Connected** and the time of the last request."
+   ]
+  ],
+  [
+   "Orders in the chat",
+   [
+    "This is off after the installation. Switch on **Take orders in the chat** on the module page.",
+    {
+     "ul": [
+      "The assistant asks for name, address and the other fields your country needs.",
+      "PrestaShop calculates taxes, shipping and total. The customer sees the summary and must say yes.",
+      "Then a normal order appears in your order list. It is not marked as paid.",
+      "Possible payment methods: cash on delivery, bank transfer and check, if they are active in your shop. For card payment the assistant sends the product link.",
+      "A summary is valid for 5 minutes. If the price changes in the meantime, the assistant asks again."
+     ]
+    }
+   ]
+  ],
+  [
+   "What the assistant can do",
+   [
+    {
+     "table": [
+      [
+       "Function",
+       "Meaning"
+      ],
+      [
+       "psm_product_search, psm_product_detail",
+       "Find products and read details, variants, photos"
+      ],
+      [
+       "psm_product_compare, psm_stock_check, psm_category_list",
+       "Compare products, check stock, list categories"
+      ],
+      [
+       "psm_order_status",
+       "Status and tracking, only with the order e-mail or from the WhatsApp number of the order"
+      ],
+      [
+       "psm_customer_lookup, psm_cart_recover",
+       "Recognise a customer and read the open cart, only on WhatsApp"
+      ],
+      [
+       "psm_order_preview, psm_order_confirm",
+       "Prepare an order and create it after the yes"
+      ]
+     ]
+    }
+   ]
+  ],
+  [
+   "Privacy and security",
+   [
+    {
+     "ul": [
+      "DoWaba does not copy your catalogue. It asks your shop when a customer asks.",
+      "The shop stores only a hash of the API key. If somebody sees the key, click **Connect again**: the old key stops at once.",
+      "The request log contains no customer data and is deleted after 30 days. You can change the number of days.",
+      "Name, address and phone number that a customer gives for an order are processed by DoWaba. Mention this in your privacy policy.",
+      "Uninstalling the module deletes its settings and tables. Your orders stay."
+     ]
+    }
+   ]
+  ],
+  [
+   "If something does not work",
+   [
+    {
+     "table": [
+      [
+       "You see",
+       "Do this"
+      ],
+      [
+       "Manifest could not be fetched",
+       "Open the manifest URL of the module page in a browser. You must see text that starts with a curly bracket. If not, check https, maintenance mode and your firewall."
+      ],
+      [
+       "Invalid API key (401)",
+       "Click **Connect again** and finish the connection on DoWaba."
+      ],
+      [
+       "Error 403",
+       "Empty the field **Allowed IP addresses**, or add the two addresses shown below it."
+      ],
+      [
+       "The assistant finds no products",
+       "Check that the products are active and visible in the catalogue, and that the search index is built (Shop Parameters > Search)."
+      ],
+      [
+       "The assistant takes no order",
+       "Switch on **Take orders in the chat** and activate cash on delivery, bank transfer or check for the country of the customer."
+      ],
+      [
+       "The assistant does not answer at all",
+       "Check the credit or your own AI key, and the channel, in DoWaba."
+      ]
+     ]
+    }
+   ]
+  ],
+  [
+   "Questions",
+   [
+    "**Do I need a subscription?** No. You load credit and pay per answer. Subscription plans exist, but are not necessary.",
+    "**In which languages does it answer?** In the language of the customer.",
+    "**Does it work with several shops?** Yes. Install and connect it in each shop.",
+    "**Where do I get help?** Use the message function of your PrestaShop Marketplace order."
+   ]
+  ]
+ ]
+}

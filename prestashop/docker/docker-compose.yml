@@ -1,50 +1,70 @@
-# PrestaShop 8.1 + MariaDB lokal test ortamı
+# Three test shops, one for each PrestaShop generation. Address, language and country differ on purpose:
+# an order needs a province in Spain and Italy and an identity number in Spain.
 #
-# URL: http://localhost:8091
-# Admin: http://localhost:8091/admin-dowaba (admin@dowaba.local / admin123)
+#   docker compose -f docker/docker-compose.yml up -d --wait    first start: 5 to 15 minutes
+#   ./test/run.sh                                               installs the ZIP and runs all tests
+#   docker compose -f docker/docker-compose.yml down -v         stops the shops and deletes their data
+#
+# Back office: http://localhost:8091/admin-dowaba, 9.2: http://localhost:8192/admin-dev
+# Sign in with admin@example.com and the password below. These shops run only on this computer.
+
+# Own project name: the other plugins also keep their file in a folder called docker.
+name: dwb-prestashop-test
+
+x-shop: &shop
+  depends_on:
+    mariadb:
+      condition: service_healthy
+  healthcheck: # the web server starts only after the installation, so any static file shows that the shop is ready
+    test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost/js/tools.js"]
+    interval: 10s
+    timeout: 60s
+    retries: 200
+
+x-env: &env
+  DB_SERVER: mariadb
+  DB_USER: root
+  DB_PASSWD: test
+  PS_INSTALL_AUTO: 1
+  PS_INSTALL_DB: 1
+  PS_FOLDER_ADMIN: admin-dowaba
+  ADMIN_MAIL: admin@example.com
+  ADMIN_PASSWD: dowaba-local-test
 
 services:
-  prestashop:
-    image: prestashop/prestashop:8.1-apache
-    container_name: dwb-prestashop
-    restart: unless-stopped
-    depends_on:
-      mariadb:
-        condition: service_healthy
-    ports:
-      - "8091:80"
-    environment:
-      DB_SERVER: mariadb
-      DB_NAME: pstest
-      DB_USER: ps
-      DB_PASSWD: pstest
-      PS_INSTALL_AUTO: 1
-      PS_DOMAIN: localhost:8091
-      PS_FOLDER_ADMIN: admin-dowaba
-      PS_FOLDER_INSTALL: install
-      PS_COUNTRY: us
-      PS_LANGUAGE: en
-      ADMIN_MAIL: admin@dowaba.local
-      ADMIN_PASSWD: admin123
-    volumes:
-      - ../src/dowaba_ai:/var/www/html/modules/dowaba_ai
+  ps178:
+    <<: *shop
+    image: prestashop/prestashop:1.7.8-apache
+    container_name: dwb-ps-178
+    ports: ["8178:80"]
+    environment: { <<: *env, DB_NAME: ps_178, PS_DOMAIN: "localhost:8178", PS_COUNTRY: es, PS_LANGUAGE: es }
+
+  ps82:
+    <<: *shop
+    image: prestashop/prestashop:8.2-apache
+    container_name: dwb-ps-82
+    ports: ["8091:80"]
+    environment: { <<: *env, DB_NAME: ps_82, PS_DOMAIN: "localhost:8091", PS_COUNTRY: it, PS_LANGUAGE: it }
+
+  ps92:
+    <<: *shop
+    image: prestashop/prestashop:9.2-apache
+    container_name: dwb-ps-92
+    # The first start ends with an error after a successful installation (the image deletes the install folder
+    # twice). The second start works.
+    restart: on-failure
+    ports: ["8192:80"]
+    # The installer of this image stops with "admin-dev does not exist" when the folder has another name.
+    environment: { <<: *env, DB_NAME: ps_92, PS_DOMAIN: "localhost:8192", PS_COUNTRY: fr, PS_LANGUAGE: fr, PS_FOLDER_ADMIN: admin-dev }
 
   mariadb:
     image: mariadb:11
-    container_name: dwb-ps-mariadb
-    restart: unless-stopped
+    container_name: dwb-ps-db
     environment:
-      MARIADB_ROOT_PASSWORD: pstest_root
-      MARIADB_DATABASE: pstest
-      MARIADB_USER: ps
-      MARIADB_PASSWORD: pstest
-    volumes:
-      - mariadb-ps-data:/var/lib/mysql
+      MARIADB_ROOT_PASSWORD: test
+    tmpfs: /var/lib/mysql
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
-      timeout: 3s
-      retries: 30
-
-volumes:
-  mariadb-ps-data:
+      timeout: 5s
+      retries: 60

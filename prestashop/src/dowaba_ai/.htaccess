@@ -1,15 +1,18 @@
-# Dowaba AI for PrestaShop — security guard
-# Prevent directory listing
-Options -Indexes
+# DoWaba AI for PrestaShop
+# Nobody needs to open the PHP and template files of this module directly:
+# PrestaShop loads them through its own index.php.
+<IfModule mod_autoindex.c>
+    Options -Indexes
+</IfModule>
 
-# Block direct access to all PHP files except those routed through PrestaShop front controller
 <FilesMatch "\.(php|inc|tpl|sql)$">
-    Order allow,deny
-    Deny from all
+    # Apache 2.4 and newer
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    # Apache 2.2
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
 </FilesMatch>
-
-# Allow only PrestaShop dispatcher (index.php at root is the entry point)
-<Files "index.php">
-    Order allow,deny
-    Allow from all
-</Files>

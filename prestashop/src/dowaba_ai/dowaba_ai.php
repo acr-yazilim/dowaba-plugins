@@ -1,12 +1,20 @@
 <?php
 /**
- * Dowaba AI Integration for PrestaShop — Module main class.
+ * DoWaba AI for PrestaShop - Module main class
  *
- * PrestaShop 8.x conventions. Multi-channel AI chatbot connecting PrestaShop store
- * to WhatsApp, Instagram DM, TikTok via Dowaba SaaS.
+ * Connects the shop to DoWaba. The assistant of DoWaba answers customers on WhatsApp and Instagram
+ * and reads products, stock and orders from this shop. The storefront does not change.
+ *
+ * Where to find what:
+ *   controllers/front/manifest.php  tells DoWaba which functions exist
+ *   controllers/front/api.php       answers the calls of the assistant
+ *   classes/                        catalog, orders, API key, database tables
+ *   translations/                   made from i18n/*.json, see build.sh in the repository
+ *
+ * This file must stay readable for PHP 5.6, so that old servers get a clear message in install().
  *
  * @author    Aydın Acar <support@dowaba.com>
- * @copyright 2024 Aydın Acar (DoWaba)
+ * @copyright 2024-2026 Aydın Acar (DoWaba)
  * @license   https://opensource.org/licenses/MIT  MIT License
  *
  * @see      https://dowaba.com
@@ -15,198 +23,251 @@ if (!defined('_PS_VERSION_')) {
     exit;
 }
 
+if (PHP_VERSION_ID >= 70100) {
+    foreach (['ApiException', 'Phone', 'StoreUrl', 'Schema', 'Auth', 'ScopeGuard', 'AuditLogger', 'ProductReader', 'OrderReader', 'OrderPreview', 'OrderBuilder'] as $dowabaClass) {
+        require_once dirname(__FILE__) . '/classes/' . $dowabaClass . '.php';
+    }
+    unset($dowabaClass);
+}
+
 class Dowaba_Ai extends Module
 {
-    public const TABLE_AUDIT = 'dowaba_audit';
-    public const TABLE_PREVIEW = 'dowaba_preview';
-    public const PREVIEW_TTL = 300; // 5 dakika
+    const DOWABA_URL = 'https://dowaba.com';
+
+    /**
+     * Raise this number when controllers/front/manifest.php changes. DoWaba keeps a copy of the
+     * manifest, so the module page then asks the shop owner to connect once more.
+     */
+    const MANIFEST_REVISION = 2;
+
+    /** Settings and their values after the installation. */
+    const SETTINGS = [
+        'DOWABA_AI_STATUS' => 0,
+        'DOWABA_AI_SCOPE_READ' => 1,
+        'DOWABA_AI_SCOPE_WRITE' => 0,
+        'DOWABA_AI_AUDIT_RETENTION_DAYS' => 30,
+        'DOWABA_AI_IP_WHITELIST' => '',
+        'DOWABA_AI_MANIFEST_BASE_URL' => '',
+        'DOWABA_AI_API_KEY_HASH' => '',
+        'DOWABA_AI_API_KEY_PREFIX' => '',
+        'DOWABA_AI_API_KEY_LAST_USED' => '',
+        'DOWABA_AI_CONNECTED_REVISION' => 0,
+    ];
 
     public function __construct()
     {
         $this->name = 'dowaba_ai';
-        $this->tab = 'administration';
-        $this->version = '0.2.9';
+        $this->tab = 'social_networks';
+        $this->version = '0.2.10';
         $this->author = 'ACR Yapay Zeka (DoWaba)';
         $this->need_instance = 0;
-        // Explicit min/max — addons.prestashop.com static analyzer requires literal strings,
-        // not _PS_VERSION_ (which is evaluated at runtime and breaks static compatibility detection).
-        $this->ps_versions_compliancy = ['min' => '1.7.0', 'max' => '9.1.99'];
+        // Plain strings on purpose: the validator of PrestaShop reads them without running the code.
+        $this->ps_versions_compliancy = ['min' => '1.7.0', 'max' => '9.2.99'];
         $this->bootstrap = true;
-        // PrestaShop Addons marketplace product key — required for marketplace update notifications.
-        // https://devdocs.prestashop-project.org/1.7/modules/sell/technical-tools/
+        // Product key of the PrestaShop Marketplace. Needed for update messages.
         $this->module_key = '499fd42d03a2e28e29d5bf5067c38f71';
 
         parent::__construct();
 
-        $this->displayName = $this->l('DoWaba AI — Sell on WhatsApp, Instagram & TikTok');
-        $this->description = $this->l('AI chatbot for your PrestaShop store. Sell directly on WhatsApp, Instagram DM, and TikTok. 24/7, 30+ languages, customer-confirmed orders.');
-        $this->confirmUninstall = $this->l('Are you sure you want to uninstall? Audit log table will be dropped.');
+        $this->displayName = $this->l('DoWaba AI: chatbot for WhatsApp and Instagram');
+        $this->description = $this->l('AI assistant that answers your customers on WhatsApp and Instagram with live products, stock and order status from your shop. It can also take orders in the chat.');
+        $this->confirmUninstall = $this->l('Uninstall DoWaba AI? The assistant can no longer read your shop. Your products and orders stay.');
 
-        if (!Configuration::get('DOWABA_AI_STATUS')) {
-            $this->warning = $this->l('Plugin is installed but disabled. Configure it in module settings.');
+        if (!Configuration::get('DOWABA_AI_API_KEY_HASH')) {
+            $this->warning = $this->l('Not connected yet. Click Configure: it takes a few minutes.');
         }
     }
 
     public function install()
     {
-        if (!parent::install()) {
+        if (PHP_VERSION_ID < 70100) {
+            $this->_errors[] = $this->l('DoWaba AI needs PHP 7.1 or newer. Ask your hosting company to update PHP.');
+
             return false;
         }
+        if (Shop::isFeatureActive()) {
+            Shop::setContext(Shop::CONTEXT_ALL);
+        }
+        if (!parent::install() || !DowabaSchema::install()) {
+            return false;
+        }
+        foreach (self::SETTINGS as $name => $value) {
+            Configuration::updateValue($name, $value);
+        }
 
-        // Settings defaults
-        Configuration::updateValue('DOWABA_AI_STATUS', 0);
-        Configuration::updateValue('DOWABA_AI_SCOPE_READ', 1);
-        Configuration::updateValue('DOWABA_AI_SCOPE_WRITE', 0);
-        Configuration::updateValue('DOWABA_AI_AUDIT_RETENTION_DAYS', 30);
-        Configuration::updateValue('DOWABA_AI_IP_WHITELIST', '');
-        Configuration::updateValue('DOWABA_AI_API_KEY_HASH', '');
-        Configuration::updateValue('DOWABA_AI_API_KEY_PREFIX', '');
-
-        $db = Db::getInstance();
-
-        // Audit table
-        $auditSql = 'CREATE TABLE IF NOT EXISTS `' . _DB_PREFIX_ . self::TABLE_AUDIT . '` (
-            audit_id      BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-            function_slug VARCHAR(64) NOT NULL,
-            request_ip    VARCHAR(45) NOT NULL,
-            status_code   SMALLINT(3) NOT NULL,
-            duration_ms   INT(11) NOT NULL DEFAULT 0,
-            error_message TEXT NULL,
-            created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            PRIMARY KEY (audit_id),
-            INDEX idx_created_at   (created_at),
-            INDEX idx_function_slug(function_slug),
-            INDEX idx_status_code  (status_code)
-        ) ENGINE=' . _MYSQL_ENGINE_ . ' DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;';
-
-        // Preview table (DB-backed cache for order_preview → order_confirm flow)
-        // v0.2.5: PrestaShop Cache::store kullanılıyordu, default install'da
-        // ps_cache_enable=false olduğu için preview hep "expired" dönüyordu. DB-tabanlı.
-        $previewSql = 'CREATE TABLE IF NOT EXISTS `' . _DB_PREFIX_ . self::TABLE_PREVIEW . '` (
-            preview_id VARCHAR(40) NOT NULL,
-            payload    LONGTEXT NOT NULL,
-            expires_at DATETIME NOT NULL,
-            PRIMARY KEY (preview_id),
-            INDEX idx_expires (expires_at)
-        ) ENGINE=' . _MYSQL_ENGINE_ . ' DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;';
-
-        return $db->execute($auditSql) && $db->execute($previewSql);
+        return true;
     }
 
     public function uninstall()
     {
-        $keys = [
-            'DOWABA_AI_STATUS', 'DOWABA_AI_SCOPE_READ', 'DOWABA_AI_SCOPE_WRITE',
-            'DOWABA_AI_AUDIT_RETENTION_DAYS', 'DOWABA_AI_IP_WHITELIST',
-            'DOWABA_AI_API_KEY_HASH', 'DOWABA_AI_API_KEY_PREFIX',
-            'DOWABA_AI_API_KEY_LAST_USED', 'DOWABA_AI_MANIFEST_BASE_URL',
-        ];
-        foreach ($keys as $k) {
-            Configuration::deleteByName($k);
+        foreach (array_keys(self::SETTINGS) as $name) {
+            Configuration::deleteByName($name);
         }
 
-        $db = Db::getInstance();
-        $db->execute('DROP TABLE IF EXISTS `' . _DB_PREFIX_ . self::TABLE_AUDIT . '`');
-        $db->execute('DROP TABLE IF EXISTS `' . _DB_PREFIX_ . self::TABLE_PREVIEW . '`');
-
-        return parent::uninstall();
+        return DowabaSchema::uninstall() && parent::uninstall();
     }
 
+    // ================================================================ module page
+
     /**
-     * Admin config page — accessed via "Configure" link in module list.
+     * Page behind the "Configure" button.
      */
     public function getContent()
     {
-        $output = '';
-
-        // POST save
-        if (Tools::isSubmit('submit_dowaba_ai')) {
-            Configuration::updateValue('DOWABA_AI_STATUS', (int) Tools::getValue('DOWABA_AI_STATUS'));
-            Configuration::updateValue('DOWABA_AI_SCOPE_READ', (int) Tools::getValue('DOWABA_AI_SCOPE_READ'));
-            Configuration::updateValue('DOWABA_AI_SCOPE_WRITE', (int) Tools::getValue('DOWABA_AI_SCOPE_WRITE'));
-            Configuration::updateValue('DOWABA_AI_AUDIT_RETENTION_DAYS', max(1, (int) Tools::getValue('DOWABA_AI_AUDIT_RETENTION_DAYS')));
-            Configuration::updateValue('DOWABA_AI_IP_WHITELIST', pSQL(Tools::getValue('DOWABA_AI_IP_WHITELIST')));
-            Configuration::updateValue('DOWABA_AI_MANIFEST_BASE_URL', pSQL(Tools::getValue('DOWABA_AI_MANIFEST_BASE_URL')));
-            $output .= $this->displayConfirmation($this->l('Settings saved.'));
+        $message = '';
+        $newKey = '';
+        $wasConnected = (bool) Configuration::get('DOWABA_AI_API_KEY_HASH');
+        if (Tools::isSubmit('submitDowabaConnect')) {
+            $newKey = $this->connect();
+        } elseif (Tools::isSubmit('submitDowabaSettings')) {
+            $message = $this->saveSettings();
         }
 
-        // Regenerate key action
-        $fresh_key = null;
-        if (Tools::isSubmit('regenerate_key')) {
-            require_once __DIR__ . '/classes/Auth.php';
-            $fresh_key = DowabaAuth::generateKey();
-            $output .= $this->displayConfirmation($this->l('New API Key generated (shown once — copy it now): ') . '<code>' . htmlspecialchars($fresh_key) . '</code>');
-        }
-
-        return $output . $this->renderForm($fresh_key);
+        return $message . $this->renderConnectPanel($newKey, $wasConnected) . $this->renderSettings();
     }
 
     /**
-     * @param string|null $fresh_key Plain API key just regenerated this request (for 1-click connect).
+     * One click: switches the connection on and creates the key.
+     *
+     * @return string The new key. It is shown once, the shop keeps only its hash.
      */
-    private function renderForm($fresh_key = null)
+    private function connect()
     {
-        $manifest_url = $this->getManifestUrl();
-        $api_key_prefix = (string) Configuration::get('DOWABA_AI_API_KEY_PREFIX');
+        Configuration::updateValue('DOWABA_AI_STATUS', 1);
+        Configuration::updateValue('DOWABA_AI_SCOPE_READ', 1);
+        Configuration::updateValue('DOWABA_AI_CONNECTED_REVISION', self::MANIFEST_REVISION);
 
-        // One-click connect deep-link → opens DoWaba "Connect store" with the manifest
-        // URL pre-filled. The plain API key (when just regenerated) is carried in the URL
-        // FRAGMENT (#k=) — fragments are client-side only (never sent to servers / logs /
-        // Referer), so the secret is not exposed in query strings.
-        $connect_base = 'https://dowaba.com/admin/connect?platform=prestashop&manifest=' . rawurlencode($manifest_url);
-        $connect_with_key = $fresh_key ? ($connect_base . '#k=' . rawurlencode($fresh_key)) : '';
+        return DowabaAuth::generateKey();
+    }
 
-        // 2026-05-26: Validator requirement — HTML must live in Smarty templates,
-        // not PHP code. Header (manifest URL + API key + regenerate + connect) rendered
-        // via views/templates/admin/configure_header.tpl.
+    /**
+     * @return string HTML message
+     */
+    private function saveSettings()
+    {
+        $errors = [];
+        foreach (['DOWABA_AI_STATUS', 'DOWABA_AI_SCOPE_READ', 'DOWABA_AI_SCOPE_WRITE'] as $name) {
+            Configuration::updateValue($name, (int) (bool) Tools::getValue($name));
+        }
+        $days = (int) Tools::getValue('DOWABA_AI_AUDIT_RETENTION_DAYS');
+        Configuration::updateValue('DOWABA_AI_AUDIT_RETENTION_DAYS', max(1, min(365, $days)));
+
+        $ips = DowabaAuth::parseIps((string) Tools::getValue('DOWABA_AI_IP_WHITELIST'));
+        if ($ips['invalid']) {
+            $errors[] = $this->l('This is not an IP address:') . ' ' . Tools::safeOutput(implode(', ', $ips['invalid']));
+        } else {
+            Configuration::updateValue('DOWABA_AI_IP_WHITELIST', implode(', ', $ips['valid']));
+        }
+
+        $address = DowabaStoreUrl::cleanOverride((string) Tools::getValue('DOWABA_AI_MANIFEST_BASE_URL'));
+        if (null === $address) {
+            $errors[] = $this->l('The public shop address must look like https://www.example.com');
+        } else {
+            Configuration::updateValue('DOWABA_AI_MANIFEST_BASE_URL', $address);
+        }
+
+        return $errors ? $this->displayError(implode('<br>', $errors)) : $this->displayConfirmation($this->l('Settings saved.'));
+    }
+
+    /**
+     * @param string $newKey Key created by this request, or empty
+     * @param bool $wasConnected True when an older key existed before this request
+     */
+    private function renderConnectPanel($newKey, $wasConnected)
+    {
+        $manifestUrl = DowabaStoreUrl::manifest();
+        $lastUsed = (string) Configuration::get('DOWABA_AI_API_KEY_LAST_USED');
+        $hasKey = (bool) Configuration::get('DOWABA_AI_API_KEY_HASH');
+
+        if ($newKey) {
+            $state = 'finish';
+        } elseif (!$hasKey) {
+            $state = 'new';
+        } elseif ((int) Configuration::get('DOWABA_AI_CONNECTED_REVISION') !== self::MANIFEST_REVISION) {
+            $state = 'update';
+        } else {
+            $state = $lastUsed ? 'connected' : 'waiting';
+        }
+
+        // The key travels behind "#". Browsers never send that part to a server, so it is in no log.
+        $connectUrl = self::DOWABA_URL . '/admin/connect?platform=prestashop&manifest=' . rawurlencode($manifestUrl) . '#k=' . rawurlencode($newKey);
+
         $this->context->smarty->assign([
-            'dowaba_manifest_url' => $manifest_url,
-            'dowaba_api_key_prefix' => $api_key_prefix,
-            'dowaba_regenerate_url' => AdminController::$currentIndex . '&configure=' . $this->name . '&regenerate_key=1&token=' . Tools::getAdminTokenLite('AdminModules'),
-            'dowaba_connect_url' => $connect_base,
-            'dowaba_connect_with_key' => $connect_with_key,
+            'dowaba_state' => $state,
+            'dowaba_action' => $this->pageUrl(),
+            // src tells DoWaba that this account comes from the PrestaShop module.
+            'dowaba_signup_url' => self::DOWABA_URL . '/admin/login?signup=1&src=prestashop',
+            'dowaba_price_url' => self::DOWABA_URL . '/fiyatlandirma?lang=' . $this->dowabaLanguage(),
+            'dowaba_connect_url' => $newKey ? $connectUrl : '',
+            'dowaba_new_key' => $newKey,
+            'dowaba_was_connected' => $wasConnected,
+            'dowaba_key_prefix' => (string) Configuration::get('DOWABA_AI_API_KEY_PREFIX'),
+            'dowaba_manifest_url' => $manifestUrl,
+            'dowaba_last_used' => $lastUsed ? Tools::displayDate($lastUsed, true) : '',
+            'dowaba_warnings' => $this->connectionProblems($manifestUrl),
         ]);
-        $headerHtml = $this->display(__FILE__, 'views/templates/admin/configure_header.tpl');
 
-        $fields_form = [
+        return $this->display(__FILE__, 'views/templates/admin/configure_header.tpl');
+    }
+
+    /**
+     * Reasons why DoWaba could not reach this shop.
+     *
+     * @return string[] Codes, the texts are in configure_header.tpl
+     */
+    private function connectionProblems($manifestUrl)
+    {
+        $problems = [];
+        if (!DowabaStoreUrl::isPublic($manifestUrl)) {
+            $problems[] = 'local';
+        } elseif (0 !== strpos($manifestUrl, 'https://')) {
+            $problems[] = 'http';
+        }
+        if (!Configuration::get('PS_SHOP_ENABLE')) {
+            $problems[] = 'maintenance';
+        }
+
+        return $problems;
+    }
+
+    /** Pages of dowaba.com exist in these languages. All others read English. */
+    private function dowabaLanguage()
+    {
+        $iso = $this->context->language->iso_code;
+
+        return in_array($iso, ['tr', 'en', 'de', 'fr', 'it', 'ru', 'ar'], true) ? $iso : 'en';
+    }
+
+    private function pageUrl()
+    {
+        return AdminController::$currentIndex . '&configure=' . $this->name . '&token=' . Tools::getAdminTokenLite('AdminModules');
+    }
+
+    private function renderSettings()
+    {
+        $form = [
             'form' => [
-                'legend' => ['title' => $this->l('DoWaba AI Settings'), 'icon' => 'icon-cog'],
+                'legend' => ['title' => $this->l('Settings'), 'icon' => 'icon-cog'],
                 'input' => [
+                    $this->yesNo('DOWABA_AI_STATUS', $this->l('Connection on'), $this->l('Off: the assistant gets no answer from this shop.')),
+                    $this->yesNo('DOWABA_AI_SCOPE_READ', $this->l('Read products and orders'), $this->l('Order data is given only to the person who placed the order.')),
+                    $this->yesNo('DOWABA_AI_SCOPE_WRITE', $this->l('Take orders in the chat'), $this->l('The customer sees the total with shipping and must say yes. Works with cash on delivery, bank transfer and check. For card payment the assistant sends the product link.')),
                     [
-                        'type' => 'switch', 'label' => $this->l('Module enabled'), 'name' => 'DOWABA_AI_STATUS', 'is_bool' => true,
-                        'values' => [
-                            ['id' => 'on', 'value' => 1, 'label' => $this->l('Yes')],
-                            ['id' => 'off', 'value' => 0, 'label' => $this->l('No')],
-                        ],
+                        'type' => 'text', 'name' => 'DOWABA_AI_MANIFEST_BASE_URL',
+                        'label' => $this->l('Public shop address (optional)'),
+                        'desc' => $this->l('Only when customers use another address than the one set in PrestaShop, for example behind a proxy.'),
                     ],
                     [
-                        'type' => 'switch', 'label' => $this->l('Read scope (products, orders, customers)'), 'name' => 'DOWABA_AI_SCOPE_READ', 'is_bool' => true,
-                        'values' => [
-                            ['id' => 'r1', 'value' => 1, 'label' => $this->l('Yes')],
-                            ['id' => 'r0', 'value' => 0, 'label' => $this->l('No')],
-                        ],
+                        'type' => 'text', 'name' => 'DOWABA_AI_IP_WHITELIST',
+                        'label' => $this->l('Allowed IP addresses (optional)'),
+                        'desc' => $this->l('Leave empty if you are not sure. The API key already protects the connection. DoWaba calls from:') . ' ' . implode(', ', DowabaAuth::DOWABA_IPS),
                     ],
                     [
-                        'type' => 'switch', 'label' => $this->l('Write scope (AI can create orders)'), 'name' => 'DOWABA_AI_SCOPE_WRITE', 'is_bool' => true,
-                        'desc' => $this->l('AI can place orders on behalf of customers — only with explicit 2-step confirmation.'),
-                        'values' => [
-                            ['id' => 'w1', 'value' => 1, 'label' => $this->l('Yes')],
-                            ['id' => 'w0', 'value' => 0, 'label' => $this->l('No')],
-                        ],
-                    ],
-                    [
-                        'type' => 'text', 'label' => $this->l('IP Whitelist (optional)'), 'name' => 'DOWABA_AI_IP_WHITELIST',
-                        'desc' => $this->l('Comma-separated. Empty = no restriction. DoWaba prod IPs: 178.105.68.170, 49.13.120.112'),
-                    ],
-                    [
-                        'type' => 'text', 'label' => $this->l('Audit retention (days)'), 'name' => 'DOWABA_AI_AUDIT_RETENTION_DAYS',
-                    ],
-                    [
-                        'type' => 'text', 'label' => $this->l('Manifest base URL override (optional)'), 'name' => 'DOWABA_AI_MANIFEST_BASE_URL',
-                        'desc' => $this->l('Leave empty for auto-detect. Use this for Cloudflare tunnel / reverse proxy setups.'),
+                        'type' => 'text', 'name' => 'DOWABA_AI_AUDIT_RETENTION_DAYS', 'class' => 'fixed-width-sm',
+                        'label' => $this->l('Keep the request log (days)'),
                     ],
                 ],
-                'submit' => ['title' => $this->l('Save'), 'class' => 'btn btn-primary'],
+                'submit' => ['title' => $this->l('Save')],
             ],
         ];
 
@@ -215,23 +276,23 @@ class Dowaba_Ai extends Module
         $helper->name_controller = $this->name;
         $helper->token = Tools::getAdminTokenLite('AdminModules');
         $helper->currentIndex = AdminController::$currentIndex . '&configure=' . $this->name;
-        $helper->submit_action = 'submit_dowaba_ai';
-        $helper->fields_value = [
-            'DOWABA_AI_STATUS' => Configuration::get('DOWABA_AI_STATUS'),
-            'DOWABA_AI_SCOPE_READ' => Configuration::get('DOWABA_AI_SCOPE_READ'),
-            'DOWABA_AI_SCOPE_WRITE' => Configuration::get('DOWABA_AI_SCOPE_WRITE'),
-            'DOWABA_AI_IP_WHITELIST' => Configuration::get('DOWABA_AI_IP_WHITELIST'),
-            'DOWABA_AI_AUDIT_RETENTION_DAYS' => Configuration::get('DOWABA_AI_AUDIT_RETENTION_DAYS'),
-            'DOWABA_AI_MANIFEST_BASE_URL' => Configuration::get('DOWABA_AI_MANIFEST_BASE_URL'),
-        ];
+        $helper->submit_action = 'submitDowabaSettings';
+        $helper->default_form_language = (int) $this->context->language->id;
+        foreach ($form['form']['input'] as $input) {
+            $helper->fields_value[$input['name']] = Tools::getValue($input['name'], Configuration::get($input['name']));
+        }
 
-        return $headerHtml . $helper->generateForm([$fields_form]);
+        return $helper->generateForm([$form]);
     }
 
-    private function getManifestUrl(): string
+    private function yesNo($name, $label, $description)
     {
-        $base = rtrim(Tools::getShopDomainSsl(true), '/');
-
-        return $base . '/index.php?fc=module&module=dowaba_ai&controller=manifest';
+        return [
+            'type' => 'switch', 'name' => $name, 'label' => $label, 'desc' => $description, 'is_bool' => true,
+            'values' => [
+                ['id' => $name . '_on', 'value' => 1, 'label' => $this->l('Yes')],
+                ['id' => $name . '_off', 'value' => 0, 'label' => $this->l('No')],
+            ],
+        ];
     }
 }

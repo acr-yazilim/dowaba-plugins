@@ -1,0 +1,450 @@
+{
+  "DoWaba AI: chatbot for WhatsApp and Instagram": {
+    "tr": "DoWaba AI: WhatsApp ve Instagram için sohbet botu",
+    "fr": "DoWaba AI : chatbot pour WhatsApp et Instagram",
+    "es": "DoWaba AI: chatbot para WhatsApp e Instagram",
+    "it": "DoWaba AI: chatbot per WhatsApp e Instagram",
+    "de": "DoWaba AI: Chatbot für WhatsApp und Instagram",
+    "pl": "DoWaba AI: chatbot do WhatsAppa i Instagrama"
+  },
+  "AI assistant that answers your customers on WhatsApp and Instagram with live products, stock and order status from your shop. It can also take orders in the chat.": {
+    "tr": "Müşterilerinize WhatsApp ve Instagram’da mağazanızdaki güncel ürün, stok ve sipariş durumuyla cevap veren yapay zeka asistanı. Sohbette sipariş de alabilir.",
+    "fr": "Assistant IA qui répond à vos clients sur WhatsApp et Instagram avec les produits, le stock et le suivi des commandes de votre boutique. Il peut aussi prendre des commandes dans la discussion.",
+    "es": "Asistente de IA que responde a sus clientes en WhatsApp e Instagram con los productos, el stock y el estado de los pedidos de su tienda. También puede tomar pedidos en el chat.",
+    "it": "Assistente IA che risponde ai clienti su WhatsApp e Instagram con prodotti, disponibilità e stato degli ordini del suo negozio. Può anche raccogliere ordini in chat.",
+    "de": "KI-Assistent, der Ihren Kunden auf WhatsApp und Instagram mit aktuellen Produkten, Lagerbestand und Bestellstatus Ihres Shops antwortet. Er kann auch Bestellungen im Chat aufnehmen.",
+    "pl": "Asystent AI, który odpowiada klientom na WhatsAppie i Instagramie, korzystając z aktualnych produktów, stanów magazynowych i statusów zamówień Twojego sklepu. Może też przyjmować zamówienia na czacie."
+  },
+  "Uninstall DoWaba AI? The assistant can no longer read your shop. Your products and orders stay.": {
+    "tr": "DoWaba AI kaldırılsın mı? Asistan artık mağazanızı okuyamaz. Ürünleriniz ve siparişleriniz kalır.",
+    "fr": "Désinstaller DoWaba AI ? L’assistant ne pourra plus lire votre boutique. Vos produits et vos commandes sont conservés.",
+    "es": "¿Desinstalar DoWaba AI? El asistente ya no podrá leer su tienda. Sus productos y pedidos se conservan.",
+    "it": "Disinstallare DoWaba AI? L’assistente non potrà più leggere il negozio. Prodotti e ordini restano.",
+    "de": "DoWaba AI deinstallieren? Der Assistent kann Ihren Shop dann nicht mehr lesen. Ihre Produkte und Bestellungen bleiben erhalten.",
+    "pl": "Odinstalować DoWaba AI? Asystent nie będzie mógł już odczytywać danych sklepu. Produkty i zamówienia pozostaną."
+  },
+  "Not connected yet. Click Configure: it takes a few minutes.": {
+    "tr": "Henüz bağlı değil. Yapılandır düğmesine tıklayın; birkaç dakika sürer.",
+    "fr": "Pas encore connecté. Cliquez sur Configurer : cela prend quelques minutes.",
+    "es": "Aún no está conectado. Haga clic en Configurar: tarda unos minutos.",
+    "it": "Non ancora collegato. Clicchi su Configura: servono pochi minuti.",
+    "de": "Noch nicht verbunden. Klicken Sie auf Konfigurieren: Das dauert nur wenige Minuten.",
+    "pl": "Jeszcze nie połączono. Kliknij Konfiguruj: zajmie to kilka minut."
+  },
+  "DoWaba AI needs PHP 7.1 or newer. Ask your hosting company to update PHP.": {
+    "tr": "DoWaba AI için PHP 7.1 ya da daha yeni bir sürüm gerekir. Barındırma firmanızdan PHP’yi güncellemesini isteyin.",
+    "fr": "DoWaba AI nécessite PHP 7.1 ou une version plus récente. Demandez à votre hébergeur de mettre PHP à jour.",
+    "es": "DoWaba AI necesita PHP 7.1 o una versión más reciente. Pida a su proveedor de hosting que actualice PHP.",
+    "it": "DoWaba AI richiede PHP 7.1 o una versione più recente. Chieda al suo provider di hosting di aggiornare PHP.",
+    "de": "DoWaba AI benötigt PHP 7.1 oder neuer. Bitten Sie Ihren Hosting-Anbieter, PHP zu aktualisieren.",
+    "pl": "DoWaba AI wymaga PHP 7.1 lub nowszego. Poproś firmę hostingową o aktualizację PHP."
+  },
+  "This is not an IP address:": {
+    "tr": "Bu bir IP adresi değil:",
+    "fr": "Ceci n’est pas une adresse IP :",
+    "es": "Esto no es una dirección IP:",
+    "it": "Questo non è un indirizzo IP:",
+    "de": "Das ist keine IP-Adresse:",
+    "pl": "To nie jest adres IP:"
+  },
+  "The public shop address must look like https://www.example.com": {
+    "tr": "Mağaza adresi şu biçimde olmalı: https://www.example.com",
+    "fr": "L’adresse publique de la boutique doit ressembler à https://www.example.com",
+    "es": "La dirección pública de la tienda debe tener este formato: https://www.example.com",
+    "it": "L’indirizzo pubblico del negozio deve essere simile a https://www.example.com",
+    "de": "Die öffentliche Shop-Adresse muss so aussehen: https://www.example.com",
+    "pl": "Publiczny adres sklepu musi wyglądać tak: https://www.example.com"
+  },
+  "Settings saved.": {
+    "tr": "Ayarlar kaydedildi.",
+    "fr": "Paramètres enregistrés.",
+    "es": "Ajustes guardados.",
+    "it": "Impostazioni salvate.",
+    "de": "Einstellungen gespeichert.",
+    "pl": "Ustawienia zapisane."
+  },
+  "Settings": {
+    "tr": "Ayarlar",
+    "fr": "Paramètres",
+    "es": "Ajustes",
+    "it": "Impostazioni",
+    "de": "Einstellungen",
+    "pl": "Ustawienia"
+  },
+  "Connection on": {
+    "tr": "Bağlantı açık",
+    "fr": "Connexion active",
+    "es": "Conexión activa",
+    "it": "Connessione attiva",
+    "de": "Verbindung aktiv",
+    "pl": "Połączenie włączone"
+  },
+  "Off: the assistant gets no answer from this shop.": {
+    "tr": "Kapalıyken asistan bu mağazadan cevap alamaz.",
+    "fr": "Désactivée : l’assistant ne reçoit aucune réponse de cette boutique.",
+    "es": "Desactivada: el asistente no recibe respuesta de esta tienda.",
+    "it": "Disattivata: l’assistente non riceve risposte da questo negozio.",
+    "de": "Aus: Der Assistent erhält keine Antwort von diesem Shop.",
+    "pl": "Wyłączone: asystent nie otrzymuje odpowiedzi z tego sklepu."
+  },
+  "Read products and orders": {
+    "tr": "Ürünleri ve siparişleri oku",
+    "fr": "Lire les produits et les commandes",
+    "es": "Leer productos y pedidos",
+    "it": "Leggere prodotti e ordini",
+    "de": "Produkte und Bestellungen lesen",
+    "pl": "Odczyt produktów i zamówień"
+  },
+  "Order data is given only to the person who placed the order.": {
+    "tr": "Sipariş bilgisi yalnız siparişi veren kişiye verilir.",
+    "fr": "Les données d’une commande sont données uniquement à la personne qui l’a passée.",
+    "es": "Los datos de un pedido solo se dan a la persona que lo hizo.",
+    "it": "I dati di un ordine vengono dati solo a chi lo ha effettuato.",
+    "de": "Bestelldaten erhält nur die Person, die bestellt hat.",
+    "pl": "Dane zamówienia otrzymuje tylko osoba, która je złożyła."
+  },
+  "Take orders in the chat": {
+    "tr": "Sohbette sipariş al",
+    "fr": "Prendre des commandes dans la discussion",
+    "es": "Tomar pedidos en el chat",
+    "it": "Raccogliere ordini in chat",
+    "de": "Bestellungen im Chat aufnehmen",
+    "pl": "Przyjmowanie zamówień na czacie"
+  },
+  "The customer sees the total with shipping and must say yes. Works with cash on delivery, bank transfer and check. For card payment the assistant sends the product link.": {
+    "tr": "Müşteri kargo dahil toplamı görür ve evet demelidir. Kapıda ödeme, havale ve çekle çalışır. Kartla ödemede asistan ürün bağlantısını gönderir.",
+    "fr": "Le client voit le total avec la livraison et doit dire oui. Fonctionne avec le paiement à la livraison, le virement et le chèque. Pour un paiement par carte, l’assistant envoie le lien du produit.",
+    "es": "El cliente ve el total con el envío y debe decir que sí. Funciona con pago contra reembolso, transferencia bancaria y cheque. Para pagar con tarjeta, el asistente envía el enlace del producto.",
+    "it": "Il cliente vede il totale con la spedizione e deve dire sì. Funziona con contrassegno, bonifico e assegno. Per il pagamento con carta l’assistente invia il link del prodotto.",
+    "de": "Der Kunde sieht die Summe mit Versand und muss zustimmen. Funktioniert mit Nachnahme, Überweisung und Scheck. Für Kartenzahlung sendet der Assistent den Produktlink.",
+    "pl": "Klient widzi sumę z dostawą i musi się zgodzić. Działa z płatnością przy odbiorze, przelewem i czekiem. Przy płatności kartą asystent wysyła link do produktu."
+  },
+  "Public shop address (optional)": {
+    "tr": "Mağazanın dış adresi (isteğe bağlı)",
+    "fr": "Adresse publique de la boutique (facultatif)",
+    "es": "Dirección pública de la tienda (opcional)",
+    "it": "Indirizzo pubblico del negozio (facoltativo)",
+    "de": "Öffentliche Shop-Adresse (optional)",
+    "pl": "Publiczny adres sklepu (opcjonalnie)"
+  },
+  "Only when customers use another address than the one set in PrestaShop, for example behind a proxy.": {
+    "tr": "Yalnız müşteriler PrestaShop’ta yazılı olandan başka bir adres kullanıyorsa doldurun, örneğin bir vekil sunucu arkasında.",
+    "fr": "Uniquement si vos clients utilisent une autre adresse que celle définie dans PrestaShop, par exemple derrière un proxy.",
+    "es": "Solo si los clientes usan una dirección distinta de la configurada en PrestaShop, por ejemplo detrás de un proxy.",
+    "it": "Solo se i clienti usano un indirizzo diverso da quello impostato in PrestaShop, per esempio dietro un proxy.",
+    "de": "Nur wenn Kunden eine andere Adresse benutzen als die in PrestaShop eingestellte, zum Beispiel hinter einem Proxy.",
+    "pl": "Tylko gdy klienci używają innego adresu niż ustawiony w PrestaShop, na przykład za serwerem proxy."
+  },
+  "Allowed IP addresses (optional)": {
+    "tr": "İzin verilen IP adresleri (isteğe bağlı)",
+    "fr": "Adresses IP autorisées (facultatif)",
+    "es": "Direcciones IP permitidas (opcional)",
+    "it": "Indirizzi IP consentiti (facoltativo)",
+    "de": "Erlaubte IP-Adressen (optional)",
+    "pl": "Dozwolone adresy IP (opcjonalnie)"
+  },
+  "Leave empty if you are not sure. The API key already protects the connection. DoWaba calls from:": {
+    "tr": "Emin değilseniz boş bırakın. API anahtarı bağlantıyı zaten korur. DoWaba şu adreslerden bağlanır:",
+    "fr": "Laissez vide en cas de doute. La clé API protège déjà la connexion. DoWaba appelle depuis :",
+    "es": "Déjelo vacío si no está seguro. La clave API ya protege la conexión. DoWaba llama desde:",
+    "it": "Lasci vuoto se non è sicuro. La chiave API protegge già la connessione. DoWaba chiama da:",
+    "de": "Leer lassen, wenn Sie nicht sicher sind. Der API-Schlüssel schützt die Verbindung bereits. DoWaba greift zu von:",
+    "pl": "Pozostaw puste, jeśli nie masz pewności. Klucz API już chroni połączenie. DoWaba łączy się z adresów:"
+  },
+  "Keep the request log (days)": {
+    "tr": "İstek kaydını sakla (gün)",
+    "fr": "Conserver le journal des requêtes (jours)",
+    "es": "Conservar el registro de solicitudes (días)",
+    "it": "Conservare il registro delle richieste (giorni)",
+    "de": "Anfrageprotokoll aufbewahren (Tage)",
+    "pl": "Przechowuj dziennik zapytań (dni)"
+  },
+  "Save": {
+    "tr": "Kaydet",
+    "fr": "Enregistrer",
+    "es": "Guardar",
+    "it": "Salva",
+    "de": "Speichern",
+    "pl": "Zapisz"
+  },
+  "Yes": {
+    "tr": "Evet",
+    "fr": "Oui",
+    "es": "Sí",
+    "it": "Sì",
+    "de": "Ja",
+    "pl": "Tak"
+  },
+  "No": {
+    "tr": "Hayır",
+    "fr": "Non",
+    "es": "No",
+    "it": "No",
+    "de": "Nein",
+    "pl": "Nie"
+  },
+  "DoWaba cannot reach this shop, because the address below works only on your own network. Use the module on the live shop.": {
+    "tr": "DoWaba bu mağazaya ulaşamaz, çünkü aşağıdaki adres yalnız sizin ağınızda çalışır. Modülü canlı mağazada kullanın.",
+    "fr": "DoWaba ne peut pas joindre cette boutique, car l’adresse ci-dessous fonctionne uniquement sur votre propre réseau. Utilisez le module sur la boutique en ligne.",
+    "es": "DoWaba no puede acceder a esta tienda, porque la dirección de abajo solo funciona en su propia red. Use el módulo en la tienda publicada.",
+    "it": "DoWaba non può raggiungere questo negozio, perché l’indirizzo qui sotto funziona solo nella sua rete. Usi il modulo nel negozio online.",
+    "de": "DoWaba kann diesen Shop nicht erreichen, weil die Adresse unten nur in Ihrem eigenen Netzwerk funktioniert. Benutzen Sie das Modul im Live-Shop.",
+    "pl": "DoWaba nie może połączyć się z tym sklepem, ponieważ poniższy adres działa tylko w Twojej sieci. Użyj modułu w sklepie dostępnym w internecie."
+  },
+  "The shop address has no SSL (https). Switch on SSL in Shop Parameters > General before you connect, so that the API key is sent encrypted.": {
+    "tr": "Mağaza adresinde SSL (https) yok. API anahtarının şifreli gitmesi için bağlanmadan önce Mağaza Parametreleri, Genel bölümünde SSL’yi açın.",
+    "fr": "L’adresse de la boutique n’utilise pas SSL (https). Activez SSL dans Paramètres de la boutique, Paramètres généraux avant de vous connecter, pour que la clé API soit envoyée chiffrée.",
+    "es": "La dirección de la tienda no usa SSL (https). Active SSL en Parámetros de la tienda, Configuración antes de conectar, para que la clave API se envíe cifrada.",
+    "it": "L’indirizzo del negozio non usa SSL (https). Attivi SSL in Parametri Negozio, Generale prima di collegarsi, così la chiave API viene inviata cifrata.",
+    "de": "Die Shop-Adresse hat kein SSL (https). Schalten Sie SSL unter Shop-Einstellungen, Allgemein ein, bevor Sie verbinden, damit der API-Schlüssel verschlüsselt gesendet wird.",
+    "pl": "Adres sklepu nie używa SSL (https). Przed połączeniem włącz SSL w Preferencjach sklepu, w zakładce Ogólny, aby klucz API był wysyłany w postaci zaszyfrowanej."
+  },
+  "The shop is in maintenance mode. The assistant gets no answers until you enable the shop.": {
+    "tr": "Mağaza bakım modunda. Mağazayı açana kadar asistan cevap alamaz.",
+    "fr": "La boutique est en maintenance. L’assistant ne reçoit aucune réponse tant que vous n’activez pas la boutique.",
+    "es": "La tienda está en modo mantenimiento. El asistente no recibe respuestas hasta que active la tienda.",
+    "it": "Il negozio è in manutenzione. L’assistente non riceve risposte finché non lo attiva.",
+    "de": "Der Shop ist im Wartungsmodus. Der Assistent erhält keine Antworten, bis Sie den Shop aktivieren.",
+    "pl": "Sklep jest w trybie konserwacji. Asystent nie otrzyma odpowiedzi, dopóki nie włączysz sklepu."
+  },
+  "Connect your shop to DoWaba": {
+    "tr": "Mağazanızı DoWaba’ya bağlayın",
+    "fr": "Connectez votre boutique à DoWaba",
+    "es": "Conecte su tienda con DoWaba",
+    "it": "Colleghi il suo negozio a DoWaba",
+    "de": "Verbinden Sie Ihren Shop mit DoWaba",
+    "pl": "Połącz swój sklep z DoWaba"
+  },
+  "One click left.": {
+    "tr": "Tek tık kaldı.",
+    "fr": "Encore un clic.",
+    "es": "Falta un clic.",
+    "it": "Manca un clic.",
+    "de": "Noch ein Klick.",
+    "pl": "Jeszcze jedno kliknięcie."
+  },
+  "DoWaba opens in a new tab. Choose your site there and click the connect button. Address and key are already filled in.": {
+    "tr": "DoWaba yeni sekmede açılır. Orada sitenizi seçin ve bağlan düğmesine tıklayın. Adres ve anahtar doldurulmuş gelir.",
+    "fr": "DoWaba s’ouvre dans un nouvel onglet. Choisissez-y votre site et cliquez sur le bouton de connexion. L’adresse et la clé sont déjà remplies.",
+    "es": "DoWaba se abre en una pestaña nueva. Elija allí su sitio y haga clic en el botón de conexión. La dirección y la clave ya están rellenadas.",
+    "it": "DoWaba si apre in una nuova scheda. Scelga il suo sito e clicchi sul pulsante di collegamento. Indirizzo e chiave sono già compilati.",
+    "de": "DoWaba öffnet sich in einem neuen Tab. Wählen Sie dort Ihre Site und klicken Sie auf die Schaltfläche zum Verbinden. Adresse und Schlüssel sind bereits ausgefüllt.",
+    "pl": "DoWaba otworzy się w nowej karcie. Wybierz tam swoją witrynę i kliknij przycisk połączenia. Adres i klucz są już wypełnione."
+  },
+  "Finish on DoWaba": {
+    "tr": "DoWaba’da tamamla",
+    "fr": "Terminer sur DoWaba",
+    "es": "Terminar en DoWaba",
+    "it": "Completa su DoWaba",
+    "de": "Auf DoWaba abschließen",
+    "pl": "Dokończ w DoWaba"
+  },
+  "You have no account yet? Create it first with the link in step 1 below, then come back to this page and click the green button.": {
+    "tr": "Henüz hesabınız yok mu? Önce aşağıdaki 1. adımdaki bağlantıyla hesabı açın, sonra bu sayfaya dönüp yeşil düğmeye tıklayın.",
+    "fr": "Pas encore de compte ? Créez-le d’abord avec le lien de l’étape 1 ci-dessous, puis revenez sur cette page et cliquez sur le bouton vert.",
+    "es": "¿Aún no tiene cuenta? Créela primero con el enlace del paso 1 de abajo, vuelva a esta página y haga clic en el botón verde.",
+    "it": "Non ha ancora un account? Lo crei prima con il link del passo 1 qui sotto, poi torni su questa pagina e clicchi sul pulsante verde.",
+    "de": "Noch kein Konto? Erstellen Sie es zuerst mit dem Link in Schritt 1 unten, kommen Sie dann auf diese Seite zurück und klicken Sie auf die grüne Schaltfläche.",
+    "pl": "Nie masz jeszcze konta? Najpierw utwórz je za pomocą linku w kroku 1 poniżej, potem wróć na tę stronę i kliknij zielony przycisk."
+  },
+  "You connected this shop before: choose the same site and tick Replace existing connection.": {
+    "tr": "Bu mağazayı daha önce bağladınız: aynı siteyi seçin ve Mevcut bağlantıyı değiştir kutusunu işaretleyin.",
+    "fr": "Vous avez déjà connecté cette boutique : choisissez le même site et cochez Remplacer la connexion existante.",
+    "es": "Ya conectó esta tienda antes: elija el mismo sitio y marque la casilla para reemplazar la conexión existente.",
+    "it": "Ha già collegato questo negozio: scelga lo stesso sito e spunti Sostituisci la connessione esistente.",
+    "de": "Sie haben diesen Shop schon einmal verbunden: Wählen Sie dieselbe Site und setzen Sie den Haken bei Bestehende Verbindung ersetzen.",
+    "pl": "Ten sklep był już połączony: wybierz tę samą witrynę i zaznacz pole zastąpienia istniejącego połączenia."
+  },
+  "Connected.": {
+    "tr": "Bağlandı.",
+    "fr": "Connecté.",
+    "es": "Conectado.",
+    "it": "Collegato.",
+    "de": "Verbunden.",
+    "pl": "Połączono."
+  },
+  "Last request from DoWaba:": {
+    "tr": "DoWaba’dan gelen son istek:",
+    "fr": "Dernière requête de DoWaba :",
+    "es": "Última solicitud de DoWaba:",
+    "it": "Ultima richiesta da DoWaba:",
+    "de": "Letzte Anfrage von DoWaba:",
+    "pl": "Ostatnie zapytanie z DoWaba:"
+  },
+  "The key is created, but DoWaba has not asked this shop for anything yet. If you did not finish the connection, click the button in step 2 again.": {
+    "tr": "Anahtar oluşturuldu, ama DoWaba bu mağazadan henüz bir şey istemedi. Bağlantıyı tamamlamadıysanız 2. adımdaki düğmeye yeniden tıklayın.",
+    "fr": "La clé est créée, mais DoWaba n’a encore rien demandé à cette boutique. Si vous n’avez pas terminé la connexion, cliquez à nouveau sur le bouton de l’étape 2.",
+    "es": "La clave está creada, pero DoWaba aún no ha pedido nada a esta tienda. Si no terminó la conexión, haga clic de nuevo en el botón del paso 2.",
+    "it": "La chiave è stata creata, ma DoWaba non ha ancora richiesto nulla a questo negozio. Se non ha completato il collegamento, clicchi di nuovo sul pulsante del passo 2.",
+    "de": "Der Schlüssel ist erstellt, aber DoWaba hat diesen Shop noch nichts gefragt. Wenn Sie die Verbindung nicht abgeschlossen haben, klicken Sie erneut auf die Schaltfläche in Schritt 2.",
+    "pl": "Klucz został utworzony, ale DoWaba nie wysłała jeszcze żadnego zapytania do tego sklepu. Jeśli nie dokończono połączenia, kliknij ponownie przycisk w kroku 2."
+  },
+  "The module was updated. Please connect once more.": {
+    "tr": "Modül güncellendi. Lütfen bir kez daha bağlanın.",
+    "fr": "Le module a été mis à jour. Veuillez vous connecter encore une fois.",
+    "es": "El módulo se ha actualizado. Conéctelo una vez más.",
+    "it": "Il modulo è stato aggiornato. Lo colleghi ancora una volta.",
+    "de": "Das Modul wurde aktualisiert. Bitte verbinden Sie es noch einmal.",
+    "pl": "Moduł został zaktualizowany. Połącz go jeszcze raz."
+  },
+  "Your assistant then learns the new functions: variants, categories, orders with your real shipping prices.": {
+    "tr": "Asistanınız böylece yeni işlevleri öğrenir: varyantlar, kategoriler, gerçek kargo ücretinizle sipariş.",
+    "fr": "Votre assistant apprend alors les nouvelles fonctions : déclinaisons, catégories, commandes avec vos vrais frais de livraison.",
+    "es": "Su asistente aprende entonces las nuevas funciones: variantes, categorías y pedidos con sus gastos de envío reales.",
+    "it": "L’assistente impara così le nuove funzioni: varianti, categorie, ordini con le sue spese di spedizione reali.",
+    "de": "Ihr Assistent lernt dann die neuen Funktionen: Varianten, Kategorien, Bestellungen mit Ihren echten Versandkosten.",
+    "pl": "Asystent pozna wtedy nowe funkcje: warianty, kategorie i zamówienia z rzeczywistymi kosztami dostawy."
+  },
+  "Create your DoWaba account": {
+    "tr": "DoWaba hesabınızı açın",
+    "fr": "Créez votre compte DoWaba",
+    "es": "Cree su cuenta de DoWaba",
+    "it": "Crei il suo account DoWaba",
+    "de": "Erstellen Sie Ihr DoWaba-Konto",
+    "pl": "Utwórz konto DoWaba"
+  },
+  "The assistant runs on dowaba.com. An account is free and needs no card. After the sign-up, create a site there: it is the place of your shop in DoWaba.": {
+    "tr": "Asistan dowaba.com üzerinde çalışır. Hesap ücretsizdir ve kart istemez. Kayıttan sonra orada bir site oluşturun; mağazanızın DoWaba’daki yeri odur.",
+    "fr": "L’assistant fonctionne sur dowaba.com. Le compte est gratuit et sans carte bancaire. Après l’inscription, créez-y un site : c’est la place de votre boutique dans DoWaba.",
+    "es": "El asistente funciona en dowaba.com. La cuenta es gratuita y no requiere tarjeta. Después de registrarse, cree allí un sitio: es el lugar de su tienda en DoWaba.",
+    "it": "L’assistente funziona su dowaba.com. L’account è gratuito e non richiede carta. Dopo la registrazione crei un sito: è il posto del suo negozio in DoWaba.",
+    "de": "Der Assistent läuft auf dowaba.com. Ein Konto ist kostenlos und braucht keine Karte. Legen Sie nach der Anmeldung dort eine Site an: Sie steht in DoWaba für Ihren Shop.",
+    "pl": "Asystent działa na dowaba.com. Konto jest bezpłatne i nie wymaga karty. Po rejestracji utwórz tam witrynę: to miejsce Twojego sklepu w DoWaba."
+  },
+  "Create a free account": {
+    "tr": "Ücretsiz hesap aç",
+    "fr": "Créer un compte gratuit",
+    "es": "Crear una cuenta gratis",
+    "it": "Crea un account gratuito",
+    "de": "Kostenloses Konto erstellen",
+    "pl": "Utwórz bezpłatne konto"
+  },
+  "Connect this shop": {
+    "tr": "Bu mağazayı bağlayın",
+    "fr": "Connectez cette boutique",
+    "es": "Conecte esta tienda",
+    "it": "Colleghi questo negozio",
+    "de": "Verbinden Sie diesen Shop",
+    "pl": "Połącz ten sklep"
+  },
+  "The module creates an API key and opens DoWaba with everything filled in.": {
+    "tr": "Modül bir API anahtarı oluşturur ve DoWaba’yı her şey doldurulmuş olarak açar.",
+    "fr": "Le module crée une clé API et ouvre DoWaba avec tout déjà rempli.",
+    "es": "El módulo crea una clave API y abre DoWaba con todo rellenado.",
+    "it": "Il modulo crea una chiave API e apre DoWaba con tutto già compilato.",
+    "de": "Das Modul erstellt einen API-Schlüssel und öffnet DoWaba mit allen Angaben.",
+    "pl": "Moduł tworzy klucz API i otwiera DoWaba z wypełnionymi danymi."
+  },
+  "A new key replaces the old one. The assistant stops reading this shop until you finish the connection on DoWaba. Continue?": {
+    "tr": "Yeni anahtar eskisinin yerini alır. DoWaba’da bağlantıyı tamamlayana kadar asistan bu mağazayı okuyamaz. Devam edilsin mi?",
+    "fr": "Une nouvelle clé remplace l’ancienne. L’assistant ne lit plus cette boutique tant que vous n’avez pas terminé la connexion sur DoWaba. Continuer ?",
+    "es": "Una clave nueva sustituye a la anterior. El asistente deja de leer esta tienda hasta que termine la conexión en DoWaba. ¿Continuar?",
+    "it": "Una nuova chiave sostituisce la precedente. L’assistente non legge più questo negozio finché non completa il collegamento su DoWaba. Continuare?",
+    "de": "Ein neuer Schlüssel ersetzt den alten. Der Assistent liest diesen Shop erst wieder, wenn Sie die Verbindung auf DoWaba abgeschlossen haben. Fortfahren?",
+    "pl": "Nowy klucz zastąpi poprzedni. Asystent przestanie odczytywać dane sklepu, dopóki nie dokończysz połączenia w DoWaba. Kontynuować?"
+  },
+  "Connect to DoWaba": {
+    "tr": "DoWaba’ya bağlan",
+    "fr": "Connecter à DoWaba",
+    "es": "Conectar con DoWaba",
+    "it": "Collega a DoWaba",
+    "de": "Mit DoWaba verbinden",
+    "pl": "Połącz z DoWaba"
+  },
+  "Connect again": {
+    "tr": "Yeniden bağlan",
+    "fr": "Reconnecter",
+    "es": "Conectar de nuevo",
+    "it": "Collega di nuovo",
+    "de": "Erneut verbinden",
+    "pl": "Połącz ponownie"
+  },
+  "Connect WhatsApp or Instagram": {
+    "tr": "WhatsApp ya da Instagram’ı bağlayın",
+    "fr": "Connectez WhatsApp ou Instagram",
+    "es": "Conecte WhatsApp o Instagram",
+    "it": "Colleghi WhatsApp o Instagram",
+    "de": "Verbinden Sie WhatsApp oder Instagram",
+    "pl": "Połącz WhatsApp lub Instagram"
+  },
+  "In the DoWaba panel open your site and choose the channel. Then ask your assistant for a product of your shop.": {
+    "tr": "DoWaba panelinde sitenizi açın ve kanalı seçin. Sonra asistanınıza mağazanızdan bir ürün sorun.",
+    "fr": "Dans le panneau DoWaba, ouvrez votre site et choisissez le canal. Demandez ensuite à votre assistant un produit de votre boutique.",
+    "es": "En el panel de DoWaba, abra su sitio y elija el canal. Después pregunte a su asistente por un producto de su tienda.",
+    "it": "Nel pannello DoWaba apra il suo sito e scelga il canale. Poi chieda all’assistente un prodotto del suo negozio.",
+    "de": "Öffnen Sie im DoWaba-Panel Ihre Site und wählen Sie den Kanal. Fragen Sie dann Ihren Assistenten nach einem Produkt Ihres Shops.",
+    "pl": "W panelu DoWaba otwórz swoją witrynę i wybierz kanał. Następnie zapytaj asystenta o produkt ze swojego sklepu."
+  },
+  "This module has no monthly fee. Only the AI answers cost money: you load credit on DoWaba and pay per answer, without a subscription, or you use your own Gemini or OpenAI key.": {
+    "tr": "Modülün aylık ücreti yoktur. Yalnız yapay zeka cevapları ücretlidir: DoWaba’ya kredi yükler ve cevap başına ödersiniz, abonelik gerekmez; ya da kendi Gemini veya OpenAI anahtarınızı kullanırsınız.",
+    "fr": "Ce module n’a pas de frais mensuels. Seules les réponses de l’IA sont payantes : vous rechargez du crédit sur DoWaba et payez à la réponse, sans abonnement, ou vous utilisez votre propre clé Gemini ou OpenAI.",
+    "es": "Este módulo no tiene cuota mensual. Solo se pagan las respuestas de la IA: usted carga saldo en DoWaba y paga por respuesta, sin suscripción, o usa su propia clave de Gemini u OpenAI.",
+    "it": "Questo modulo non ha costi mensili. Si pagano solo le risposte dell’IA: carica credito su DoWaba e paga a risposta, senza abbonamento, oppure usa la sua chiave Gemini o OpenAI.",
+    "de": "Dieses Modul hat keine monatliche Gebühr. Nur die KI-Antworten kosten Geld: Sie laden bei DoWaba Guthaben auf und zahlen pro Antwort, ohne Abonnement, oder Sie benutzen Ihren eigenen Gemini- oder OpenAI-Schlüssel.",
+    "pl": "Moduł nie ma opłaty miesięcznej. Płatne są tylko odpowiedzi AI: doładowujesz środki w DoWaba i płacisz za odpowiedź, bez abonamentu, albo używasz własnego klucza Gemini lub OpenAI."
+  },
+  "See the prices": {
+    "tr": "Fiyatlara bakın",
+    "fr": "Voir les tarifs",
+    "es": "Ver los precios",
+    "it": "Vedi i prezzi",
+    "de": "Preise ansehen",
+    "pl": "Zobacz ceny"
+  },
+  "Manual connection": {
+    "tr": "Elle bağlama",
+    "fr": "Connexion manuelle",
+    "es": "Conexión manual",
+    "it": "Collegamento manuale",
+    "de": "Manuelle Verbindung",
+    "pl": "Połączenie ręczne"
+  },
+  "Only if the button does not work: open Connect store in the DoWaba panel and paste these two values.": {
+    "tr": "Yalnız düğme çalışmazsa: DoWaba panelinde Mağaza Bağla sayfasını açın ve bu iki değeri yapıştırın.",
+    "fr": "Uniquement si le bouton ne fonctionne pas : ouvrez la page de connexion de boutique dans le panneau DoWaba et collez ces deux valeurs.",
+    "es": "Solo si el botón no funciona: abra la página para conectar una tienda en el panel de DoWaba y pegue estos dos valores.",
+    "it": "Solo se il pulsante non funziona: apra la pagina per collegare un negozio nel pannello DoWaba e incolli questi due valori.",
+    "de": "Nur wenn die Schaltfläche nicht funktioniert: Öffnen Sie im DoWaba-Panel die Seite zum Verbinden eines Shops und fügen Sie diese beiden Werte ein.",
+    "pl": "Tylko gdy przycisk nie działa: otwórz w panelu DoWaba stronę łączenia sklepu i wklej te dwie wartości."
+  },
+  "Manifest URL": {
+    "tr": "Manifest adresi",
+    "fr": "URL du manifeste",
+    "es": "URL del manifiesto",
+    "it": "URL del manifest",
+    "de": "Manifest-URL",
+    "pl": "Adres URL manifestu"
+  },
+  "API key": {
+    "tr": "API anahtarı",
+    "fr": "Clé API",
+    "es": "Clave API",
+    "it": "Chiave API",
+    "de": "API-Schlüssel",
+    "pl": "Klucz API"
+  },
+  "The key is shown only now. Do not send it to anybody.": {
+    "tr": "Anahtar yalnız şimdi gösterilir. Kimseye göndermeyin.",
+    "fr": "La clé est affichée uniquement maintenant. Ne l’envoyez à personne.",
+    "es": "La clave solo se muestra ahora. No se la envíe a nadie.",
+    "it": "La chiave viene mostrata solo ora. Non la invii a nessuno.",
+    "de": "Der Schlüssel wird nur jetzt angezeigt. Senden Sie ihn niemandem.",
+    "pl": "Klucz jest widoczny tylko teraz. Nie wysyłaj go nikomu."
+  },
+  "The shop stores no readable copy of the key. Click Connect again to create a new one.": {
+    "tr": "Mağaza, anahtarın okunabilir bir kopyasını saklamaz. Yeni anahtar için Yeniden bağlan düğmesine tıklayın.",
+    "fr": "La boutique ne conserve aucune copie lisible de la clé. Cliquez sur Reconnecter pour en créer une nouvelle.",
+    "es": "La tienda no guarda ninguna copia legible de la clave. Haga clic en Conectar de nuevo para crear otra.",
+    "it": "Il negozio non conserva una copia leggibile della chiave. Clicchi su Collega di nuovo per crearne una nuova.",
+    "de": "Der Shop speichert keine lesbare Kopie des Schlüssels. Klicken Sie auf Erneut verbinden, um einen neuen zu erstellen.",
+    "pl": "Sklep nie przechowuje czytelnej kopii klucza. Kliknij Połącz ponownie, aby utworzyć nowy."
+  },
+  "Click Connect to DoWaba to create it.": {
+    "tr": "Oluşturmak için DoWaba’ya bağlan düğmesine tıklayın.",
+    "fr": "Cliquez sur Connecter à DoWaba pour la créer.",
+    "es": "Haga clic en Conectar con DoWaba para crearla.",
+    "it": "Clicchi su Collega a DoWaba per crearla.",
+    "de": "Klicken Sie auf Mit DoWaba verbinden, um ihn zu erstellen.",
+    "pl": "Kliknij Połącz z DoWaba, aby go utworzyć."
+  }
+}
