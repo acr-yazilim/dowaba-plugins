@@ -124,7 +124,7 @@ check('manifest status and type', status == 200 and 'json' in headers['Content-T
 check('manifest is not cached', 'no-store' in headers['Cache-Control'], headers['Cache-Control'])
 check('manifest has the 10 functions', [f['slug'] for f in manifest['functions']] == FUNCTIONS)
 check('manifest base url is the shop', manifest['connection']['base_url'] == shop['root'] + 'index.php', manifest['connection'])
-check('manifest version', manifest['plugin_version'] == '0.2.10', manifest['plugin_version'])
+check('manifest version', manifest['plugin_version'] == '0.2.11', manifest['plugin_version'])
 check('manifest name keeps its format', manifest['name'].startswith('PrestaShop — '))
 
 
@@ -428,6 +428,10 @@ for user in ({}, {'channel': 'instagram', 'phone': owner}):
     status, data, url = ask('psm_customer_lookup', {'identity': {'channel': 'whatsapp', 'phone': owner}}, user)
     check(f'manifest call: customer lookup refused for {user}', status == 403 and data['error'] == 'identity_not_verified', (status, data))
 check('identity in the body wins', call('customer_lookup', whatsapp(owner), body={'identity': {'channel': 'instagram', 'phone': owner}})[0] == 403)
+since = str(int(time.time()))
+status, data = call('customer_lookup', body={'identity': {'channel': 'whatsapp', 'phone': [owner]}})
+log = subprocess.run(['docker', 'logs', '--since', since, CONTAINER], capture_output=True, text=True, timeout=120)
+check('a list is no number', status == 403 and data.get('error') == 'identity_not_verified' and 'Array to string' not in log.stdout + log.stderr, (status, data))
 inside('open_cart', account, shop['simple'])
 status, data = call('cart_recover', whatsapp(owner))
 check('open cart', status == 200 and data['data'] and 'DWB-SIMPLE' in json.dumps(data), data)
@@ -458,6 +462,28 @@ status, data = call('order_confirm', body={'preview_id': data['preview_id'], 'co
 order = inside('order', data['data']['reference'])
 check('order from a gift number is a guest order', status == 200 and order['customer'] != account and order['guest'], order)
 check('the person sees the own parcel', call('order', {'reference': order['id'], **whatsapp(gift)})[0] == 200)
+
+# Italy: the landline 0331 1234567 and the mobile phone 331 1234567 belong to two people.
+inside('account', 'landline@example.com', '0331 1234567', 'IT')
+check('Italian landline', call('customer_lookup', whatsapp('3903311234567'))[0] == 200)
+status, data = call('customer_lookup', whatsapp('393311234567'))
+check('Italian mobile phone without the zero is another person', status == 404, (status, data))
+# One number, typed in two accounts in two ways: the order goes to none of them.
+inside('stock', shop['simple'], 0, 10)  # the orders above took it
+for case, number, first, second, country in [('short number', '43151234', '+43 1 51234', '01 51234', 'AT'),
+                                             ('no-break spaces', '436641234567', '+43 664 1234567', '0664\u00a01234\u00a0567', 'AT'),
+                                             ('address without a country', '436645550000', '0664 5550000', '+43 664 5550000', '')]:
+    accounts = [inside('account', f'0-{number}@example.com', first, 'AT')['id'], inside('account', f'1-{number}@example.com', second, country)['id']]
+    status, data = call('order_preview', body={**preview, 'identity': {'channel': 'whatsapp', 'phone': number}})
+    status, data = call('order_confirm', body={'preview_id': data['preview_id'], 'confirmed': True})
+    order = inside('order', data['data']['reference'])
+    check(f'two accounts with one number, {case}', status == 200 and order['customer'] not in accounts and order['guest'], (order, accounts))
+# 200 addresses with the same last digits stand between two accounts with one number.
+inside('account', 'crowd1@example.com', '+43 664 6007080', 'AT')
+inside('crowd', inside('account', 'crowd2@example.com', '+99 6007080', 'AT')['id'], '+99 6007080')
+inside('account', 'crowd3@example.com', '+43 664 6007080', 'AT')
+status, data = call('customer_lookup', whatsapp('436646007080'))
+check('too many addresses with the same last digits: nobody is chosen', status == 404, (status, data))
 
 # ---------------------------------------------------------------- update from 0.2.9
 data = inside('upgrade')

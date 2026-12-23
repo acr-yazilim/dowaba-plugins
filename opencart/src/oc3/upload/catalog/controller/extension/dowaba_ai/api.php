@@ -43,6 +43,9 @@ class ControllerExtensionDowabaAiApi extends Controller {
         'order_confirm'   => 'orderConfirm',
     ];
 
+    /** Son haneleri aynı bundan çok kayıt varsa arama bırakılır, kimse seçilmez. */
+    private const MAX_CANDIDATES = 200;
+
     private $startTime;
     private $currentSlug = '';
     private $clientIp = '';
@@ -979,24 +982,30 @@ class ControllerExtensionDowabaAiApi extends Controller {
 
     /** Bu numarayı taşıyan etkin müşteri kayıtları. */
     private function customersWithPhone(string $digits) {
-        // Veritabanı adayları son 7 haneyle daraltır (haneler arasında boşluk ya da tire olabilir), DowabaPhone tam karşılaştırır.
-        $ending = implode('[^0-9]*', str_split(substr($digits, -7))) . '[^0-9]*$';
-        $rows = $this->db->query("SELECT customer_id, firstname, lastname, telephone, date_added FROM `" . DB_PREFIX . "customer` WHERE status = 1 AND telephone REGEXP '" . $ending . "' ORDER BY customer_id DESC LIMIT 200")->rows;
+        // Veritabanı adayları son hanelerle daraltır (haneler arasında boşluk ya da tire olabilir), DowabaPhone tam karşılaştırır.
+        // Kısa numarada son haneler ülke koduna (en çok 3 hane) taşmamalıdır; yoksa aynı numaralı ikinci kayıt bulunmaz.
+        $ending = implode('[^0-9]*', str_split(substr($digits, -min(7, strlen($digits) - 3)))) . '[^0-9]*$';
+        $rows = $this->db->query("SELECT customer_id, firstname, lastname, telephone, date_added FROM `" . DB_PREFIX . "customer` WHERE status = 1 AND telephone REGEXP '" . $ending . "' ORDER BY customer_id DESC LIMIT " . (self::MAX_CANDIDATES + 1))->rows;
+        if (count($rows) > self::MAX_CANDIDATES) return [];
 
         return array_values(array_filter($rows, function ($row) use ($digits) {
-            return DowabaPhone::matches($digits, (string) $row['telephone'], $this->customerCallPrefix((int) $row['customer_id']));
+            return DowabaPhone::matches($digits, (string) $row['telephone'], $this->customerCallPrefix($row));
         }));
     }
 
     /**
-     * Müşterinin adres ülkesinin arama kodu. Adresi yoksa ya da adresleri farklı ülkelerdeyse 0: yerel yazılmış numaranın
-     * (0532...) ülkesi tahmin edilmez, yalnız + ya da 00 ile yazılmış numara eşleşir.
+     * Müşterinin adres ülkesinin arama kodu. Yalnız kendi adına yazılmış adres sayılır; hediye adresinin ülkesi başkasınındır.
+     * Böyle bir adresi yoksa ya da adresleri farklı ülkelerdeyse 0: yerel yazılmış numaranın (0532...) ülkesi tahmin
+     * edilmez, yalnız + ile yazılmış numara eşleşir.
      */
-    private function customerCallPrefix(int $customerId) {
-        $countries = $this->db->query("SELECT DISTINCT c.iso_code_2 FROM `" . DB_PREFIX . "address` a INNER JOIN `" . DB_PREFIX . "country` c ON c.country_id = a.country_id WHERE a.customer_id = " . $customerId)->rows;
+    private function customerCallPrefix(array $customer) {
+        $addresses = $this->db->query("SELECT DISTINCT a.firstname, a.lastname, c.iso_code_2 FROM `" . DB_PREFIX . "address` a INNER JOIN `" . DB_PREFIX . "country` c ON c.country_id = a.country_id WHERE a.customer_id = " . (int) $customer['customer_id'])->rows;
+        $own = array_filter($addresses, function ($row) use ($customer) {
+            return DowabaPhone::isSameName($row['firstname'] . $row['lastname'], $customer['firstname'] . $customer['lastname']);
+        });
         $prefixes = array_unique(array_map(function ($row) {
             return DowabaPhone::callPrefix((string) $row['iso_code_2']);
-        }, $countries));
+        }, $own));
 
         return count($prefixes) === 1 ? (int) reset($prefixes) : 0;
     }

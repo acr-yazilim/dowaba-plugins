@@ -1,7 +1,7 @@
 {
   "name": "DoWaba AI Chatbot and Live Chat",
   "description": "Connects your store to DoWaba. The AI assistant answers customers on WhatsApp, Instagram, Messenger, Telegram, e-mail and your website chat with the products, prices and stock of this store.",
-  "version": "0.2.23",
+  "version": "0.2.24",
   "author": "ACR Yapay Zeka (DoWaba)",
   "link": "https://dowaba.com",
   "code": "dowaba_ai"

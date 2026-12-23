@@ -15,6 +15,32 @@ final class Phone {
     /** Kimlik sayılan en kısa numara (ülke kodu dahil). */
     const MIN_DIGITS = 8;
 
+    /** Ülke koduyla başlayan rakamlar bu uzunluktan sonra tam numaradır ("905321112233"). */
+    const MIN_COMPLETE_DIGITS = 11;
+
+    /**
+     * Arama kodu => artı işareti ve baştaki sıfır yazılmayınca iki anlama gelen ilk haneler. Almanya'da 49 211 234567
+     * hem Düsseldorf (+49 211 234567) hem alan kodu 04921 olan bir ilçe olabilir. Bu ülkelerde numara uzunluğu
+     * değişkendir, uzunluğa bakmak ayırmaz.
+     */
+    const TWO_MEANINGS = [
+        39 => '390', 43 => '43', 46 => '46', 49 => '49', 62 => '62', 95 => '95', 352 => '352', 358 => '358',
+    ];
+
+    /**
+     * Bu ülkelerde yurt dışı "00" ile değil 001, 009, 0011, 011... ile aranır. "001 65..." yazımında ülke ABD (1)
+     * değil Singapur'dur (65). Kaynak: Google libphonenumber.
+     */
+    const OTHER_EXIT_CODE = [
+        1, 7, 53, 55, 57, 61, 62, 65, 66, 81, 82, 234, 254, 255, 256, 375, 591, 592, 680, 691, 692, 852, 855, 886, 976, 992, 993,
+    ];
+
+    /**
+     * İtalya, Fildişi Sahili, Benin, Kongo, San Marino: baştaki sıfır numaranın parçasıdır. İtalya'da 0331 1234567 bir
+     * sabit hattır, 331 1234567 ise başka bir kişinin cep telefonudur.
+     */
+    const ZERO_STAYS = [39, 225, 229, 242, 378];
+
     /** Arama kodu => ülkeler (ISO 3166 iki harf). Kaynak: Google libphonenumber; AN ve IC OpenCart ülke listesinden. */
     const COUNTRIES = [
         1 => 'AG AI AS BB BM BS CA DM DO GD GU JM KN KY LC MP MS PR SX TC TT US VC VG VI', 7 => 'KZ RU', 20 => 'EG',
@@ -66,26 +92,45 @@ final class Phone {
     public static function matches(string $verified, string $stored, int $callPrefix) {
         $verified = self::digits($verified);
 
-        return strlen($verified) >= self::MIN_DIGITS && in_array($verified, self::internationalForms($stored, $callPrefix), true);
+        return strlen($verified) >= self::MIN_DIGITS && $verified === self::international($stored, $callPrefix);
     }
 
-    /** Mağazadaki yazımın karşılık gelebileceği ülke kodlu numaralar. */
-    private static function internationalForms(string $stored, int $callPrefix) {
-        $stored = trim(str_replace('(0)', '', $stored));  // "+33 (0)6 12": parantezli sıfır ülke koduyla çevrilmez
+    /**
+     * Büyük harf ve boşluk fark etmez. Türkçedeki dört i harfi (I, ı, İ, i) bir sayılır. İçinde harf olmayan ad
+     * ("-", ".") doldurulmuş boş alandır, kanıt sayılmaz.
+     */
+    public static function isSameName(string $a, string $b) {
+        $simple = function (string $name) {
+            return mb_strtolower(str_replace(['I', 'ı', 'İ'], 'i', (string) preg_replace('/\s+/u', '', $name)), 'UTF-8');
+        };
+
+        return preg_match('/\p{L}/u', $a) === 1 && $simple($a) === $simple($b);
+    }
+
+    /** Mağazadaki yazımın ülke kodlu hali. Anlamı kesin değilse boş: tahmin yapılmaz. */
+    private static function international(string $stored, int $callPrefix) {
+        $unclear = '~\d.*[^\d\p{Z}\p{Cc}\p{Cf}\p{Pd}.()/]' // rakamdan sonra harf ya da başka bir işaret: "... dahili 56"
+            . '|\d\D*[(/\r\n]\D*(\d\D*){1,5}$' // ayraç, bölü ya da satır sonundan sonra dahili numara: "... / 56"
+            . '|^(?!(.*\p{Z}\p{Pd}\p{Z}){2}).*\d\p{Z}\p{Pd}\p{Z}\D*(\d\D*){1,3}$' // "... - 56"; ama "0532 - 123 - 45 - 67" değil
+            . '|(?![0-9])\p{Nd}' // başka yazıların rakamları (０, ٠) kaybolurdu: digits() yalnız 0-9 tutar
+            . '|\p{L}[+＋]|[+＋]\D*\p{L}~su'; // artı işareti sözcüğe ait: "WhatsApp+ 532...", "Tel + SMS: 532..."
+        if (preg_match($unclear, $stored) !== 0) return '';
+
+        $stored = str_replace('＋', '+', $stored);  // Asya klavyelerindeki geniş artı işareti
+        // "+33 (0)6 12": parantezli sıfır çevrilmez. Sıfırın numaraya ait olduğu ülkeler dışında.
+        if (!preg_match('/^(00)?(' . implode('|', self::ZERO_STAYS) . ')/', self::digits($stored))) {
+            $stored = (string) preg_replace('/^(\D*(00\D*)?\d{1,3}\D*)\(0\)/', '$1', $stored);
+        }
         $digits = self::digits($stored);
-        if ($digits === '') return [];
-        if ($stored[0] === '+') return [$digits];
-        if (strpos($digits, '00') === 0) return [substr($digits, 2)];
-        // Ülke bilinmiyorsa yerel yazımın hangi ülkeye ait olduğu tahmin edilmez.
-        if ($callPrefix <= 0) return [];
 
-        $forms = [
-            $callPrefix . $digits,              // İtalya, İspanya: baştaki hane atılmaz
-            $callPrefix . ltrim($digits, '0'),  // Türkiye, Almanya, Fransa...: 0532... -> 90532...
-        ];
-        // Ülke kodu artı işareti olmadan yazılmış olabilir: 905321112233
-        if (strpos($digits, (string) $callPrefix) === 0 && strlen($digits) >= self::MIN_DIGITS + 2) $forms[] = $digits;
+        // "+" ya da "00" ile yazılan numara tamdır; ülke kodundan sonraki sıfır atılmaz ("+39 06..." doğrudur).
+        // Kopyalanan numarada artıdan önce görünmez bir karakter ya da bir sözcük olabilir.
+        if (preg_match('/^\D*\+/', $stored)) return $digits;
+        if ($digits === '' || $callPrefix <= 0) return '';
+        if (strpos($digits, '00') === 0) return in_array($callPrefix, self::OTHER_EXIT_CODE, true) ? '' : substr($digits, 2);
+        if (strpos($digits, self::TWO_MEANINGS[$callPrefix] ?? ' ') === 0) return '';
+        if (strpos($digits, (string) $callPrefix) === 0 && strlen($digits) >= self::MIN_COMPLETE_DIGITS) return $digits;
 
-        return $forms;
+        return $callPrefix . (in_array($callPrefix, self::ZERO_STAYS, true) ? $digits : ltrim($digits, '0'));
     }
 }

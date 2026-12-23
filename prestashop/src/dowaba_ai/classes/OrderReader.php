@@ -26,6 +26,9 @@ class DowabaOrderReader
     const MAX_ORDERS = 5;
     const CART_MAX_AGE_DAYS = 30;
 
+    /** More addresses than this with the same last digits: the search is given up and nobody is chosen. */
+    const MAX_CANDIDATES = 200;
+
     /** @var Context */
     private $context;
 
@@ -193,21 +196,27 @@ class DowabaOrderReader
         if (Tools::strlen($digits) < DowabaPhone::MIN_DIGITS) {
             return [];
         }
-        // The database narrows the list by the last digits, DowabaPhone then compares exactly.
-        $ending = "'%" . pSQL(Tools::substr($digits, -7)) . "'";
+        // The database narrows the list by the last digits, DowabaPhone then compares exactly. Any separator can
+        // stand between the digits. In a short number the last digits must not reach into the country code (3 digits
+        // at most): the second account with the number would not be found.
+        $ending = str_split(substr($digits, -min(7, strlen($digits) - 3)));
+        $ending = "'" . implode('[^0-9]*', $ending) . "[^0-9]*$'";
         $rows = Db::getInstance()->executeS(
             'SELECT a.id_customer, a.phone, a.phone_mobile, co.call_prefix,
                     a.firstname, a.lastname, cu.firstname AS owner_firstname, cu.lastname AS owner_lastname
              FROM `' . _DB_PREFIX_ . 'address` a
              INNER JOIN `' . _DB_PREFIX_ . 'customer` cu ON cu.id_customer = a.id_customer AND cu.active = 1 AND cu.deleted = 0
-             INNER JOIN `' . _DB_PREFIX_ . 'country` co ON co.id_country = a.id_country
+             LEFT JOIN `' . _DB_PREFIX_ . 'country` co ON co.id_country = a.id_country
              WHERE a.deleted = 0 AND cu.id_shop = ' . (int) $this->context->shop->id . '
-             AND (' . $this->sqlDigits('a.phone') . ' LIKE ' . $ending . ' OR ' . $this->sqlDigits('a.phone_mobile') . ' LIKE ' . $ending . ')
-             ORDER BY a.id_customer DESC LIMIT 200'
-        );
+             AND (a.phone REGEXP ' . $ending . ' OR a.phone_mobile REGEXP ' . $ending . ')
+             ORDER BY a.id_customer DESC LIMIT ' . (self::MAX_CANDIDATES + 1)
+        ) ?: [];
+        if (count($rows) > self::MAX_CANDIDATES) {
+            return [];
+        }
 
         $ids = [];
-        foreach ($rows ?: [] as $row) {
+        foreach ($rows as $row) {
             if (!self::isSameName($row['firstname'] . $row['lastname'], $row['owner_firstname'] . $row['owner_lastname'])) {
                 continue;
             }
@@ -232,16 +241,6 @@ class DowabaOrderReader
         };
 
         return 1 === preg_match('/\p{L}/u', $a) && $simple($a) === $simple($b);
-    }
-
-    /** SQL expression that removes the separators people type in phone numbers. */
-    private function sqlDigits(string $column): string
-    {
-        foreach ([' ', '-', '.', '/', '(', ')'] as $separator) {
-            $column = 'REPLACE(' . $column . ", '" . $separator . "', '')";
-        }
-
-        return $column;
     }
 
     /**

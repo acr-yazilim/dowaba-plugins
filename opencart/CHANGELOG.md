@@ -2,6 +2,27 @@
 
 Tüm önemli değişiklikler bu dosyada listelenir. [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) formatı, [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kuralları.
 
+## [0.2.24] - 2026-12-23 — Müşteri numarası kesin eşleşir
+
+### Güvenlik
+- **WhatsApp'tan yazan kişi, numarası benzeyen başka bir müşteriyle eşleşebiliyordu.** Anlamı kesin olmayan yazım artık kanıt
+  sayılmaz: kimse seçilmez, asistan sipariş numarası ve e-posta ister.
+  - İtalya, Fildişi Sahili, Benin, Kongo ve San Marino'da baştaki sıfır numaranın parçasıdır: `0331 1234567` ile `331 1234567`
+    iki ayrı kişinindir.
+  - Almanya, Avusturya, İsveç, Finlandiya, Lüksemburg, Endonezya ve Myanmar'da ülke koduyla ama `+` olmadan yazılan numara iki
+    anlama gelir (`49 211 234567`). Öbür ülkelerde bu yazım en az 11 haneyse tanınır (`905321234567`).
+  - Dahili numara (`… / 56`, `… - 56`), `00` dışındaki çıkış kodları (`001 65…`) ve ülkesi bilinmeyen müşterinin `00` ile yazdığı
+    numara eşleşmez.
+  - `+` işaretinden önce görünmez bir karakter ya da sözcük varsa (`Tel: +90 532…`) numara yerel sanılmaz; ülke koduyla okunur.
+    İşaret sözcüğe aitse (`WhatsApp+ 532…`) numara eşleşmez.
+  - Rakamlardan biri başka bir yazıdansa (`０`, `٠`) numara eşleşmez.
+- Aynı kısa numara iki kayıtta farklı yazılmışsa ikinci kayıt gözden kaçabiliyordu. Artık bulunur ve kimse seçilmez. Son haneleri
+  aynı 200'den çok kayıt varsa da kimse seçilmez.
+- Yerel yazılmış numaranın ülkesi yalnız müşterinin kendi adına yazılmış adresinden alınır. Yurt dışına gönderilen bir hediyenin
+  adresi artık sayılmaz.
+- Bu adreste ülke varsa `0532 123 45 67`, `0090 532…` ve `90532…` yazımları eskisi gibi tanınır. `+90 532…` ülke olmadan da
+  tanınır.
+
 ## [0.2.23] - 2026-12-23 — Tek düğmeyle bağlanma + OpenCart 4 düzeltmeleri
 
 ### Değişti

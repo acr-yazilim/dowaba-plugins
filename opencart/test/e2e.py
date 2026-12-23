@@ -362,9 +362,10 @@ class Store:
 
     def test_customer_identity(self):
         """Müşteri bilgisi yalnız kanıtlanmış WhatsApp numarasının sahibine verilir."""
-        def add(number, name, phone, countries=(), orders=0, status=1):
+        def add(number, name, phone, countries=(), orders=0, status=1, gifts=()):
             self.sql("SET sql_mode='';INSERT INTO oc_customer SET customer_id=%d, firstname='%s', lastname='Deneme', email='%s@deneme.invalid', telephone='%s', status=%d, date_added='2026-01-02 03:04:05';" % (number, name, name.lower(), phone, status)
-                     + "".join("INSERT INTO oc_address SET customer_id=%d, country_id=(SELECT country_id FROM oc_country WHERE iso_code_2='%s' LIMIT 1);" % (number, c) for c in countries)
+                     + "".join("INSERT INTO oc_address SET customer_id=%d, firstname='%s', lastname=' deneme', country_id=(SELECT country_id FROM oc_country WHERE iso_code_2='%s' LIMIT 1);" % (number, who, c)
+                               for who, places in ((name.upper(), countries), ("Hediye", gifts)) for c in places)
                      + "".join("INSERT INTO oc_order SET order_id=%d, customer_id=%d, total=10, currency_code='USD', currency_value=1, date_added=NOW();" % (number * 10 + i, number) for i in range(orders)))
 
         def lookup(sender, channel="whatsapp"):
@@ -409,11 +410,34 @@ class Store:
         self.check("ülkesi belirsiz yerel yazım 404", lookup("905321239900")[0] == 404)
         status, body = lookup("905324445566")
         self.check("aynı numara iki kayıtta: kimse seçilmez", status == 409 and "Cem" not in json.dumps(body) and "Can" not in json.dumps(body), (status, body))
+
+        add(9009, "Ida", "0331 1234567", ["IT"])
+        self.check("İtalya: sabit hattın sahibi bulunur", lookup("3903311234567")[1].get("data", {}).get("name") == "Ida Deneme")
+        status, body = lookup("393311234567")
+        self.check("İtalya: sıfırsız cep numarası başka kişidir", status == 404 and "Ida" not in json.dumps(body), (status, body))
+        add(9010, "Jan", "+43 1 51234", ["AT"])
+        add(9011, "Kai", "01 51234", ["AT"])
+        self.check("kısa numara iki kayıtta: kimse seçilmez", lookup("43151234")[0] == 409)
+
+        # Hediye adresinin ülkesi alıcınındır: yerel yazılmış numara o ülkenin numarası sayılmaz.
+        add(9013, "Nil", "0532 100 20 30", gifts=["DE"])
+        status, body = lookup("495321002030")
+        self.check("hediye adresinin ülkesi sayılmaz", status == 404 and "Nil" not in json.dumps(body), (status, body))
+        self.check("yalnız hediye adresi olanın ülkesi bilinmez", lookup("905321002030")[0] == 404)
+        add(9014, "Oya", "0532 100 20 40", ["TR"], gifts=["DE"])
+        self.check("kendi adresinin ülkesi sayılır", lookup("905321002040")[1].get("data", {}).get("name") == "Oya Deneme")
+
+        # Son haneleri aynı 200 kayıt araya girer. Sınıra takılan arama aynı numaralı ikinci kaydı (en eskisi) göremez.
+        add(9012, "Lea", "0532 600 70 80", ["TR"])
+        self.sql("SET sql_mode='';INSERT INTO oc_customer (customer_id, firstname, lastname, telephone, status) SELECT 9100 + seq, 'Kalabalik', 'Deneme', '+99 600 70 80', 1 FROM seq_1_to_200")
+        add(9400, "Mia", "0532 600 70 80", ["TR"])
+        status, body = lookup("905326007080")
+        self.check("aday sınırı aşılınca kimse seçilmez", status == 404 and "Mia" not in json.dumps(body), (status, body))
         self.remove_test_customers()
 
     def remove_test_customers(self):
-        self.sql("DELETE FROM oc_customer WHERE customer_id BETWEEN 9001 AND 9008; DELETE FROM oc_address WHERE customer_id BETWEEN 9001 AND 9008;"
-                 "DELETE FROM oc_order WHERE customer_id BETWEEN 9001 AND 9008")
+        self.sql("DELETE FROM oc_customer WHERE customer_id BETWEEN 9001 AND 9400; DELETE FROM oc_address WHERE customer_id BETWEEN 9001 AND 9400;"
+                 "DELETE FROM oc_order WHERE customer_id BETWEEN 9001 AND 9400")
 
     def test_product_data(self):
         status, body = self.call("opc_product_detail", self.key, product_id=40)

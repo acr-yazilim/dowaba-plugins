@@ -49,8 +49,8 @@ Taban adres: `https://magazaniz.com/wp-json/dowaba/v1`. Liste `GET /manifest` il
 - Müşterinin adı, son siparişleri ve kayıtlı sepeti yalnız WhatsApp'ta ve yalnız yazan numaranın sahibine açılır. DoWaba
   `identity_channel` ve `identity_phone` alanlarını imzalı WhatsApp mesajından doldurur; yapay zeka bu alanları yazamaz.
   Öteki kanallarda bot sipariş numarasını ve siparişteki e-postayı ister (`wcm_order_status`).
-- `+` ya da `00` ile yazılmış numara olduğu gibi karşılaştırılır. Ülke kodu yazılmamış numara, yalnız müşterinin fatura
-  ülkesi biliniyorsa eşleşir; mağazanın ülkesi varsayılmaz.
+- `+` ile yazılmış numara olduğu gibi karşılaştırılır. `+` olmadan yazılmış numara, yalnız müşterinin fatura ülkesi biliniyorsa
+  ve yazım tek anlama geliyorsa eşleşir; mağazanın ülkesi varsayılmaz.
 - E-posta ve telefon istek adresinde değil gövdede gider. Böylece sunucunun erişim günlüğüne düşmez.
 - Her çağrı mağazanın kendi veritabanına kaydedilir (varsayılan 30 gün). Geçerli anahtarı olmayan isteklerden dakikada en çok
   30 satır yazılır; bağlantı kapalıyken hiç yazılmaz.

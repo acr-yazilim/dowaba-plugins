@@ -126,6 +126,13 @@ $order->set_status('completed');
 $ids['order']    = $order->save();
 $ids['customer'] = $customer;
 
+// ---- a landline in Italy, and one short number in Austria that two accounts typed in two ways
+foreach ([['ida', '0331 1234567', 'IT'], ['jan', '+43 1 51234', 'AT'], ['kai', '01 51234', 'AT']] as [$name, $phone, $country]) {
+    $id = wc_create_new_customer("$name@example.com", $name, wp_generate_password(), ['first_name' => ucfirst($name)]);
+    update_user_meta($id, 'billing_phone', $phone);
+    update_user_meta($id, 'billing_country', $country);
+}
+
 // ---- connect the plugin the way the "Connect" button does
 $key = \DowabaAI\Auth::generate_key();
 update_option('dowaba_ai_status', 1);

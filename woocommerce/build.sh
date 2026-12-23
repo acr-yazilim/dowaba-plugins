@@ -2,7 +2,7 @@
 # Builds the installable zip: dist/dowaba-ai-<version>.zip
 #
 #   bash build.sh            version from the plugin header
-#   bash build.sh 0.4.0      used by the release workflow; must match the plugin header
+#   bash build.sh 0.4.1      used by the release workflow; must match the plugin header
 #
 # The folder inside the zip is the WordPress.org slug. WordPress.org needs folder = main file = text domain.
 set -euo pipefail

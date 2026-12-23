@@ -3,7 +3,7 @@
  * Plugin Name:          DoWaba AI Chatbot for WooCommerce
  * Plugin URI:           https://github.com/acr-yazilim/dowaba-plugins/tree/main/woocommerce
  * Description:          AI chatbot that answers customers with your live products, prices and stock, and takes orders after the customer approves.
- * Version:              0.4.0
+ * Version:              0.4.1
  * Requires at least:    6.5
  * Requires PHP:         8.0
  * Requires Plugins:     woocommerce
@@ -41,7 +41,7 @@ if (in_array('dowaba-ai/dowaba-ai.php', $dowaba_ai_active_plugins, true)) {
     return;
 }
 
-define('DOWABA_AI_VERSION', '0.4.0');
+define('DOWABA_AI_VERSION', '0.4.1');
 define('DOWABA_AI_PLUGIN_FILE', __FILE__);
 define('DOWABA_AI_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('DOWABA_AI_PLUGIN_URL', plugin_dir_url(__FILE__));

@@ -1,6 +1,6 @@
 # PrestaShop Marketplace - ficha de producto, español
 
-Versión 0.2.10. Traducción de `MARKETPLACE_LISTING_EN.md`; cambiar los cuatro idiomas a la vez.
+Versión 0.2.11. Traducción de `MARKETPLACE_LISTING_EN.md`; cambiar los cuatro idiomas a la vez.
 
 ## Nombre
 

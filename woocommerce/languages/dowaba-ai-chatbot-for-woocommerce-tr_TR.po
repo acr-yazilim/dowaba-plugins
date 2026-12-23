@@ -2,7 +2,7 @@
 # This file is distributed under the MIT.
 msgid ""
 msgstr ""
-"Project-Id-Version: DoWaba AI Chatbot for WooCommerce 0.4.0\n"
+"Project-Id-Version: DoWaba AI Chatbot for WooCommerce 0.4.1\n"
 "Report-Msgid-Bugs-To: https://github.com/acr-yazilim/dowaba-plugins/issues\n"
 "POT-Creation-Date: 2026-12-23T13:25:16+00:00\n"
 "PO-Revision-Date: 2026-12-23 12:00+0300\n"

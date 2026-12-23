@@ -10,7 +10,7 @@ require_once DIR_SYSTEM . 'library/dowaba_ai/manifest_functions.php';
 class ControllerExtensionDowabaAiManifest extends Controller {
 
     /** Eklenti sürümü. Elle değiştirme: build.sh src/oc4/install.json'daki sürümle eşitler. */
-    const PLUGIN_VERSION = '0.2.23';
+    const PLUGIN_VERSION = '0.2.24';
 
     public function index() {
         $this->response->addHeader('Content-Type: application/json; charset=utf-8');

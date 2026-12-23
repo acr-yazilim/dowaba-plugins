@@ -1,6 +1,6 @@
 # PrestaShop Marketplace - product sheet, English
 
-For module version 0.2.10. Copy each block into the field with the same name.
+For module version 0.2.11. Copy each block into the field with the same name.
 Manage: https://addons.prestashop.com/sellers/en/products/97927
 Sister files: `MARKETPLACE_LISTING_FR.md`, `_ES.md`, `_IT.md`. Change all four together.
 

@@ -258,7 +258,7 @@ function run(string $action, array $args): array
             $result = ['added' => $address->add()];
             break;
 
-        case 'account': // registered customer with this e-mail and phone
+        case 'account': // registered customer with this e-mail, phone and country ('' = the address has no country)
             $id = (int) one('SELECT id_customer FROM ' . _DB_PREFIX_ . "customer WHERE is_guest = 0 AND email = '" . pSQL($args[0]) . "'");
             if (!$id) {
                 $customer = new Customer();
@@ -277,12 +277,19 @@ function run(string $action, array $args): array
                 $address->city = 'Test';
                 $address->postcode = '20100';
                 $address->dni = '12345678Z';
-                $address->id_country = (int) Configuration::get('PS_COUNTRY_DEFAULT');
+                $address->id_country = !empty($args[2]) ? (int) Country::getByIso($args[2]) : (int) Configuration::get('PS_COUNTRY_DEFAULT');
                 $address->id_state = (int) one('SELECT id_state FROM ' . _DB_PREFIX_ . 'state WHERE id_country = ' . (int) $address->id_country);
-                $address->phone = $args[1];
                 $address->add();
+                // Written directly: an import can bring values that the address form refuses.
+                $db->update('address', ['phone' => pSQL($args[1]), 'id_country' => '' === ($args[2] ?? null) ? 0 : (int) $address->id_country], 'id_address = ' . (int) $address->id);
             }
             $result = ['id' => $id];
+            break;
+
+        case 'crowd': // 200 addresses of a customer with this phone
+            $result = ['added' => $db->execute('INSERT INTO ' . _DB_PREFIX_ . "address
+                (id_customer, id_country, alias, firstname, lastname, address1, city, phone, date_add, date_upd)
+                SELECT " . (int) $args[0] . ", 1, 'Crowd', 'Maria', 'Rossi', 'Test 1', 'Test', '" . pSQL($args[1]) . "', NOW(), NOW() FROM seq_1_to_200")];
             break;
 
         case 'open_cart': // the registered customer leaves a product in the cart

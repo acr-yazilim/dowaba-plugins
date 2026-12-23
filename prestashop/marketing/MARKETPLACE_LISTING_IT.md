@@ -1,6 +1,6 @@
 # PrestaShop Marketplace - scheda prodotto, italiano
 
-Versione 0.2.10. Traduzione di `MARKETPLACE_LISTING_EN.md`; modificare le quattro lingue insieme.
+Versione 0.2.11. Traduzione di `MARKETPLACE_LISTING_EN.md`; modificare le quattro lingue insieme.
 
 ## Nome
 

@@ -17,6 +17,9 @@ final class Api {
     /** Far above every real order; larger numbers would only break the total. */
     private const MAX_QUANTITY = 1000000;
 
+    /** More accounts than this with the same last digits: the search is given up and nobody is chosen. */
+    private const MAX_CANDIDATES = 200;
+
     /** method, path, function in this class, name in the manifest */
     private const ROUTES = [
         ['GET',  '/products',               'products',        'wcm_product_search'],
@@ -431,12 +434,14 @@ final class Api {
 
     /** If two accounts have the number, nobody is chosen. */
     private static function find_customer(string $verified_phone): ?\WP_User {
-        $ending = substr($verified_phone, -7);
-        if (strlen($ending) < 7) {
+        if (strlen($verified_phone) < Phone::MIN_DIGITS) {
             return null;
         }
 
         // The database finds the numbers with the same last digits. Phone::matches() then compares completely.
+        // In a short number the last digits must not reach into the country code (3 digits at most): the second
+        // account with the number would not be found.
+        $ending     = substr($verified_phone, -min(7, strlen($verified_phone) - 3));
         $candidates = get_users([
             // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- meta_key has an index; only billing_phone rows are read.
             'meta_query' => [[
@@ -444,12 +449,15 @@ final class Api {
                 'value'   => implode('[^0-9]*', str_split($ending)) . '[^0-9]*$',
                 'compare' => 'REGEXP',
             ]],
-            'number'     => 200,
+            'number'     => self::MAX_CANDIDATES + 1,
         ]);
+        if (count($candidates) > self::MAX_CANDIDATES) {
+            return null;
+        }
 
         $found = array_filter($candidates, static function (\WP_User $user) use ($verified_phone): bool {
             // Without a country the store's own country is not assumed: "0532..." could then become the number
-            // of a stranger. Only a number with "+" or "00" can match.
+            // of a stranger. Only a number with "+" can match.
             $country = (string) get_user_meta($user->ID, 'billing_country', true);
             return Phone::matches(
                 $verified_phone,

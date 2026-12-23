@@ -105,6 +105,11 @@ test('customer data only for the proven WhatsApp number', async () => {
   assert.equal((await lookup({ identity_channel: 'whatsapp', identity_phone: '905321234567' })).status, 200);
   assert.equal((await lookup({ identity_channel: 'instagram', identity_phone: '905321234567' })).status, 403);
   assert.equal((await lookup({ identity_channel: 'whatsapp', identity_phone: '905550000000' })).status, 404);
+  // Italy: the landline 0331 1234567 and the mobile phone 331 1234567 belong to two people.
+  assert.equal((await lookup({ identity_channel: 'whatsapp', identity_phone: '3903311234567' })).status, 200);
+  assert.equal((await lookup({ identity_channel: 'whatsapp', identity_phone: '393311234567' })).status, 404);
+  // Two accounts have this short number: nobody is chosen.
+  assert.equal((await lookup({ identity_channel: 'whatsapp', identity_phone: '43151234' })).status, 404);
   // This is what a store that was connected with version 0.3 still sends.
   const old = await lookup({ phone: '05321234567', email: 'ayse@example.com' });
   assert.equal(old.status, 403);

@@ -227,7 +227,9 @@ class Dowaba_AiApiModuleFrontController extends ModuleFrontController
             return '';
         }
 
-        return DowabaPhone::digits((string) ($identity['phone'] ?? ''));
+        $phone = $identity['phone'] ?? '';
+
+        return is_scalar($phone) ? DowabaPhone::digits((string) $phone) : '';
     }
 
     // ================================================================ order in chat

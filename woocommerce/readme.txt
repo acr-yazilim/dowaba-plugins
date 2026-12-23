@@ -4,7 +4,7 @@ Tags: ai chatbot, chatbot, whatsapp, instagram, live chat
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 0.4.0
+Stable tag: 0.4.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -134,6 +134,9 @@ The settings, the access key and the call log are deleted. Your orders stay.
 
 == Changelog ==
 
+= 0.4.1 =
+* Security: a customer is recognised on WhatsApp only when the phone number in the account has exactly one meaning. In some countries (for example Italy, Germany and Austria) the number of another customer could match.
+
 = 0.4.0 =
 * New: one-click connection. The setup screen opens after the activation.
 * New: checkout links, variations and price ranges for the chatbot.
@@ -146,6 +149,9 @@ The settings, the access key and the call log are deleted. Your orders stay.
 The complete history is in [CHANGELOG.md](https://github.com/acr-yazilim/dowaba-plugins/blob/main/woocommerce/CHANGELOG.md).
 
 == Upgrade Notice ==
+
+= 0.4.1 =
+Security: the phone number of another customer can no longer match the person who writes on WhatsApp.
 
 = 0.4.0 =
 Connect your store again after this update and select "Replace existing connection" in DoWaba. Deleting the old plugin also deletes its access key, so the chatbot cannot read your store until you connect again.

@@ -12,7 +12,7 @@ use Opencart\System\Library\Extension\DowabaAi\ManifestFunctions;
 class Manifest extends \Opencart\System\Engine\Controller {
 
     /** Eklenti sürümü. Elle değiştirme: build.sh src/oc4/install.json'daki sürümle eşitler. */
-    const PLUGIN_VERSION = '0.2.23';
+    const PLUGIN_VERSION = '0.2.24';
 
     public function index(): void {
         $this->response->addHeader('Content-Type: application/json; charset=utf-8');
