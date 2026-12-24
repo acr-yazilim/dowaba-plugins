@@ -32,16 +32,16 @@ if (PHP_VERSION_ID >= 70100) {
 
 class Dowaba_Ai extends Module
 {
-    const DOWABA_URL = 'https://dowaba.com';
+    public const DOWABA_URL = 'https://dowaba.com';
 
     /**
      * Raise this number when controllers/front/manifest.php changes. DoWaba keeps a copy of the
      * manifest, so the module page then asks the shop owner to connect once more.
      */
-    const MANIFEST_REVISION = 2;
+    public const MANIFEST_REVISION = 2;
 
     /** Settings and their values after the installation. */
-    const SETTINGS = [
+    public const SETTINGS = [
         'DOWABA_AI_STATUS' => 0,
         'DOWABA_AI_SCOPE_READ' => 1,
         'DOWABA_AI_SCOPE_WRITE' => 0,
@@ -58,7 +58,7 @@ class Dowaba_Ai extends Module
     {
         $this->name = 'dowaba_ai';
         $this->tab = 'social_networks';
-        $this->version = '0.2.12';
+        $this->version = '0.2.13';
         $this->author = 'ACR Yapay Zeka (DoWaba)';
         $this->need_instance = 0;
         // Plain strings on purpose: the validator of PrestaShop reads them without running the code.

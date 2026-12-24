@@ -27,7 +27,7 @@ require_once _PS_MODULE_DIR_ . 'dowaba_ai/dowaba_ai.php';
 class Dowaba_AiManifestModuleFrontController extends ModuleFrontController
 {
     /** Who writes now. Filled in by DoWaba, see above. */
-    const IDENTITY = ['channel' => '{{user.channel}}', 'phone' => '{{user.phone}}'];
+    public const IDENTITY = ['channel' => '{{user.channel}}', 'phone' => '{{user.phone}}'];
 
     public $auth = false;
 

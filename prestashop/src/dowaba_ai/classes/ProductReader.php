@@ -16,16 +16,16 @@ if (!defined('_PS_VERSION_')) {
 
 class DowabaProductReader
 {
-    const MAX_VARIANTS = 60;
-    const MAX_DESCRIPTION = 1500;
+    public const MAX_VARIANTS = 60;
+    public const MAX_DESCRIPTION = 1500;
 
     /** Matches that are read at most, before the rules below: PrestaShop loads the price of every one. */
-    const MAX_MATCHES = 1000;
+    public const MAX_MATCHES = 1000;
 
     // Where a visitor finds a product. The shop uses the same three rules.
-    const IN_SEARCH = "IN ('both', 'search')";
-    const IN_CATEGORIES = "IN ('both', 'catalog')";
-    const BY_LINK = "<> 'none'";
+    public const IN_SEARCH = "IN ('both', 'search')";
+    public const IN_CATEGORIES = "IN ('both', 'catalog')";
+    public const BY_LINK = "<> 'none'";
 
     /** @var Context */
     private $context;
@@ -295,7 +295,8 @@ class DowabaProductReader
         if ($idParent !== $idHome && !$this->isOpenBranch($idParent, $idHome)) {
             return [];
         }
-        $rows = Category::getChildren($idParent, $this->idLang, true, (int) $this->context->shop->id) ?: [];
+        // PrestaShop reads the shop from the context. Its fourth argument is only a part of the cache name.
+        $rows = Category::getChildren($idParent, $this->idLang, true) ?: [];
         $open = $this->openCategories(array_map('intval', array_column($rows, 'id_category')));
 
         $categories = [];

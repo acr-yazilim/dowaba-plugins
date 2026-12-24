@@ -124,7 +124,7 @@ check('manifest status and type', status == 200 and 'json' in headers['Content-T
 check('manifest is not cached', 'no-store' in headers['Cache-Control'], headers['Cache-Control'])
 check('manifest has the 10 functions', [f['slug'] for f in manifest['functions']] == FUNCTIONS)
 check('manifest base url is the shop', manifest['connection']['base_url'] == shop['root'] + 'index.php', manifest['connection'])
-check('manifest version', manifest['plugin_version'] == '0.2.12', manifest['plugin_version'])
+check('manifest version', manifest['plugin_version'] == '0.2.13', manifest['plugin_version'])
 check('manifest name keeps its format', manifest['name'].startswith('PrestaShop — '))
 
 

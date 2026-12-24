@@ -23,7 +23,7 @@ require_once _PS_MODULE_DIR_ . 'dowaba_ai/dowaba_ai.php';
 class Dowaba_AiApiModuleFrontController extends ModuleFrontController
 {
     /** action in the URL => [method, scope, name in the log] */
-    const ACTIONS = [
+    public const ACTIONS = [
         'products' => ['products', 'read', 'psm_product_search'],
         'product' => ['product', 'read', 'psm_product_detail'],
         'compare' => ['compare', 'read', 'psm_product_compare'],

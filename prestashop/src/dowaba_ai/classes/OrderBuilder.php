@@ -21,13 +21,13 @@ if (!defined('_PS_VERSION_')) {
 
 class DowabaOrderBuilder
 {
-    const MAX_ITEMS = 50;
-    const MAX_QUANTITY = 999;
+    public const MAX_ITEMS = 50;
+    public const MAX_QUANTITY = 999;
 
     /**
      * Payment methods that need no card page. The value is the order state of the shop, first match wins.
      */
-    const PAYMENT_MODULES = [
+    public const PAYMENT_MODULES = [
         'ps_cashondelivery' => ['PS_OS_COD_VALIDATION', 'PS_OS_PREPARATION'],
         'ps_wirepayment' => ['PS_OS_BANKWIRE'],
         'ps_checkpayment' => ['PS_OS_CHEQUE'],

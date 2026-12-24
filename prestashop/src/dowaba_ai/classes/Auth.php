@@ -16,10 +16,10 @@ if (!defined('_PS_VERSION_')) {
 class DowabaAuth
 {
     /** Addresses DoWaba calls from. Shown in the help text of the IP setting. */
-    const DOWABA_IPS = ['116.202.235.124', '2a01:4f8:2b02:2d5::2'];
+    public const DOWABA_IPS = ['116.202.235.124', '2a01:4f8:2b02:2d5::2'];
 
     /** Error code while the connection is off. These requests are not logged. */
-    const SWITCHED_OFF = 'module_disabled';
+    public const SWITCHED_OFF = 'module_disabled';
 
     /**
      * @throws DowabaApiException when the request may not continue

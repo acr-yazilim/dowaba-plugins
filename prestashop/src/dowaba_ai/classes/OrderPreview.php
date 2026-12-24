@@ -23,16 +23,16 @@ if (!defined('_PS_VERSION_')) {
 
 class DowabaOrderPreview
 {
-    const TTL_SECONDS = 300;
+    public const TTL_SECONDS = 300;
 
     /**
      * Longest time one request may need to create an order. Mail servers of shops can be very slow.
      * Until then a repeated confirmation hears "in progress" and never starts a second order.
      */
-    const PROCESSING_TTL_SECONDS = 600;
+    public const PROCESSING_TTL_SECONDS = 600;
 
     /** How long a finished preview can still answer "this order already exists". */
-    const DONE_TTL_SECONDS = 86400;
+    public const DONE_TTL_SECONDS = 86400;
 
     /**
      * @return string New preview id

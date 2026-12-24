@@ -23,11 +23,11 @@ if (!defined('_PS_VERSION_')) {
 
 class DowabaOrderReader
 {
-    const MAX_ORDERS = 5;
-    const CART_MAX_AGE_DAYS = 30;
+    public const MAX_ORDERS = 5;
+    public const CART_MAX_AGE_DAYS = 30;
 
     /** More addresses than this with the same last digits: the search is given up and nobody is chosen. */
-    const MAX_CANDIDATES = 200;
+    public const MAX_CANDIDATES = 200;
 
     /** @var Context */
     private $context;

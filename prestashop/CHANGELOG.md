@@ -2,6 +2,12 @@
 
 Tüm önemli değişiklikler bu dosyada listelenir. [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) formatı, [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kuralları.
 
+## [0.2.13] - 2026-12-25 — PrestaShop denetleyicisi yeşil
+
+### Changed
+- validator.prestashop.com'un kırmızı bulguları kapandı: 25 sabitin görünürlüğü yazıldı (`public const`) ve
+  `Category::getChildren()` çağrısından yalnız önbellek adında kullanılan mağaza numarası kalktı. Davranış değişmedi.
+
 ## [0.2.12] - 2026-12-24 — Aramada satılan ürün kaybolmaz
 
 ### Fixed

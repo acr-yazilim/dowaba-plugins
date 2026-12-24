@@ -19,9 +19,9 @@ if (!defined('_PS_VERSION_')) {
 class DowabaAuditLogger
 {
     /** Name of all requests that did not pass the key check or asked for an unknown action. */
-    const REFUSED = 'refused';
+    public const REFUSED = 'refused';
 
-    const REFUSED_LINES_PER_MINUTE = 30;
+    public const REFUSED_LINES_PER_MINUTE = 30;
 
     public static function write(string $function, string $ip, int $status, int $durationMs, ?string $error = null): void
     {

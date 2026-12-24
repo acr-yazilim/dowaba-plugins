@@ -18,7 +18,7 @@ if (!defined('_PS_VERSION_')) {
 class DowabaPhone
 {
     /** Shortest number we accept as an identity (country code included). */
-    const MIN_DIGITS = 8;
+    public const MIN_DIGITS = 8;
 
     /** From this length, digits that start with the country code are a complete number ("905321234567"). */
     private const MIN_COMPLETE_DIGITS = 11;
