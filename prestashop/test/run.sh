@@ -4,7 +4,7 @@
 #   ./test/run.sh            every shop of docker/docker-compose.yml that is running, all at the same time
 #   ./test/run.sh 82         only this shop: 178, 82 or 92. Use it when the computer has little free memory.
 #
-# In a shop without the module, the update from the released version 0.2.9 (git tag) is tested first.
+# In a shop without the module, the update from the released version 0.2.9 (git tag) is tested first. Not in 9.2.
 # SHOTS=<folder> keeps the screenshots of the module page.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -21,7 +21,8 @@ php -n test/unit_test.php || exit 1
 one_shop() { # container, port, admin folder, language
   # The first page of a new shop can take minutes on a busy computer; PHP would stop it after 30 seconds.
   docker exec "$1" sh -c 'printf "max_execution_time=300\nmemory_limit=1G\n" > /usr/local/etc/php/conf.d/zz-test.ini; apache2ctl graceful' 2> /dev/null
-  if ! docker exec "$1" test -d modules/dowaba_ai; then
+  # PrestaShop 9.2 refuses 0.2.9 (it declares "up to 9.1.99"), so there is no such update to test in that shop.
+  if [ "$1" != dwb-ps-92 ] && ! docker exec "$1" test -d modules/dowaba_ai; then
     python3 test/upgrade_test.py "http://localhost:$2/$3" "$4" "$1" "${1/dwb-ps-/ps_}" "$OLD_ZIP" "$ZIP" || return 1
   fi
   python3 test/admin_test.py "http://localhost:$2/$3" "$4" "$SHOTS" "$ZIP" \

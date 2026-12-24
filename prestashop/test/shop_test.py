@@ -392,6 +392,7 @@ status, data = call('order_confirm', body={'preview_id': data['preview_id'], 'co
 check('an order that stopped half way is not started again', status == 409 and data['error'] == 'order_unclear', (status, data))
 
 # ---------------------------------------------------------------- unexpected errors: useful log, no customer data
+inside('clear_log')
 inside('break', 'preview_table', 1)
 status, data = call('order_preview', body=preview)
 inside('break', 'preview_table', 0)
@@ -402,7 +403,8 @@ inside('break', 'module', 1)
 status, data = call('order_confirm', body={'preview_id': data['preview_id'], 'confirmed': True})
 inside('break', 'module', 0)
 check('order survives a crash of another module', status == 200 and data['data']['reference'], data)
-check('shop log names the crash', re.fullmatch(r'DoWaba AI order: Error \(dwbcrash\.php:\d+\)', inside('shop_log')[-1]), inside('shop_log'))
+logs = inside('hook_log') or inside('shop_log')
+check('shop log names the crash', re.match(r'DoWaba AI order: Error \(dwbcrash\.php:\d+\)$|Hook actionValidateOrder of module dwbcrash failed', logs[-1]), logs)
 check('shop log has no customer data', not re.search('example.com|Via Roma|INSERT', ' '.join(inside('shop_log'))), inside('shop_log'))
 inside('stock', shop['simple'], 0, 10)
 

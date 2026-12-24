@@ -4,14 +4,19 @@ Mağaza kuralı ([kaynak](https://helpcenter-partners.prestashop.com/hc/en-us/ar
 en az 3 görsel; modül ekranı (back office) ve müşterinin gördüğü yüz (front office) ayrı gösterilir. Her iki kenar
 1000–2000 piksel, dosya 2 MB altında.
 
-| Sıra | Görsel | Durum |
+| Sıra | İngilizce | Fransızca, İspanyolca, İtalyanca |
 |---|---|---|
-| 1 | `upload/01-live-catalog.jpg` | Tanıtım görseli, İngilizce; üzerinde "Illustrative example" yazar |
-| 2 | `upload/03-confirmed-orders.jpg` | Tanıtım görseli, İngilizce |
-| 3 | `upload/02-pay-as-you-go.jpg` | Tanıtım görseli, İngilizce |
-| 4 | `screenshots/module-page-<dil>.png` | Gerçek modül ekranı: `en`, `fr`, `es`, `it` |
+| 1 | `upload/01-live-catalog.jpg` | `upload/01-live-catalog-<dil>.jpg` |
+| 2 | `upload/03-confirmed-orders.jpg` | `upload/03-confirmed-orders-<dil>.jpg` |
+| 3 | `upload/02-pay-as-you-go.jpg` | `screenshots/module-<dil>-1-start.png` |
+| 4 | `screenshots/module-page-en.png` | `screenshots/module-<dil>-2-connected.png` |
+| 5 | | `screenshots/module-<dil>-3-settings.png` |
 
-Eksik: 1–3 numaralı tanıtım görsellerinin Fransızca, İspanyolca ve İtalyanca sürümleri. Bunlar yalnız ImageGen ile üretilir.
+`upload/` tanıtım görselidir, üzerinde "Illustrative example" (ya da o dildeki karşılığı) yazar. `screenshots/` gerçek modül
+ekranıdır (1400x1140). `guide/panel-*` kesitleri 1000 pikselden küçüktür; mağaza onları reddeder.
+
+Ekranda "yalnız yerel ağda çalışıyor" uyarısı görünmesin: modül ayarında "herkese açık adres" alanına örnek bir adres
+(`https://boutique.example.com`) yaz, sonra ekranı çek.
 
 ## Modül ekranını yeniden çekmek
 

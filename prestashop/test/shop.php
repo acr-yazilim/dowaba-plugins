@@ -255,8 +255,17 @@ function run(string $action, array $args): array
             $result = ['ok' => true];
             break;
 
+        case 'clear_log': // from 9.2 on, PrestaShop does not write the same line twice: a second test run would find old lines
+            $db->execute('DELETE FROM `' . _DB_PREFIX_ . "log` WHERE message LIKE 'DoWaba AI%' OR message LIKE 'Hook % of module dwbcrash failed%'");
+            $result = ['done' => true];
+            break;
+
         case 'shop_log': // lines of this module in Advanced Parameters > Logs
             $result = array_column($db->executeS('SELECT message FROM `' . _DB_PREFIX_ . "log` WHERE message LIKE 'DoWaba AI%' ORDER BY id_log", true, false), 'message');
+            break;
+
+        case 'hook_log': // from 9.2 on, PrestaShop itself catches and logs an error of another module
+            $result = array_column($db->executeS('SELECT message FROM `' . _DB_PREFIX_ . "log` WHERE message LIKE 'Hook % of module dwbcrash failed%' ORDER BY id_log", true, false), 'message');
             break;
 
         case 'count':
