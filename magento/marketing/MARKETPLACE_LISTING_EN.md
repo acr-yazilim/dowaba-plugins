@@ -46,13 +46,13 @@ Dowaba AI:           "Order placed #000000123 🎉"
 - **30+ languages** — the AI replies in whatever language the customer writes
 - **One inbox** — WhatsApp, Instagram, email, phone all in Dowaba
 - **Secure** — Bearer token + sha256, IP whitelist, 2-step order confirmation, audit log
-- **5-minute setup** — finish the wizard, paste the manifest URL into Dowaba, done
+- **5-minute setup** — one button connects the store to Dowaba, no key to copy
 
 ### Install
 1. Install the module (`composer require dowaba/module-ai-connector` or zip)
 2. `bin/magento setup:upgrade`
-3. Admin → Dowaba AI → Setup & Settings → 5-step wizard
-4. dowaba.com panel → Bundle Import → manifest URL + API key
+3. Admin → Dowaba AI → Setup & Settings → **Connect to DoWaba**
+4. Choose your business on the page that opens → **Connect & Import**
 5. Test from your WhatsApp Business line
 
 ### Compatibility

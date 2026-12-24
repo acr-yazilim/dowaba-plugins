@@ -4,7 +4,7 @@
 
 Magento 2 (Adobe Commerce / Open Source) mağazalarını **Dowaba AI**'ya bağlar. Müşteriler WhatsApp / Instagram / Mail / Voice (telefon) kanallarından doğal dilde ürün arar, karşılaştırır, sipariş verir. 7/24 AI asistan, Türkçe + 30+ dil.
 
-[![Latest Release](https://img.shields.io/badge/latest-v0.1.4-blue)](https://github.com/acr-yazilim/dowaba-plugins/releases/tag/magento-v0.1.4)
+[![Latest Release](https://img.shields.io/badge/latest-v0.1.5-blue)](https://github.com/acr-yazilim/dowaba-plugins/releases/tag/magento-v0.1.5)
 [![Magento 2.4.x](https://img.shields.io/badge/Magento-2.4.x-success)](https://magento.com/)
 [![PHP 8.1+](https://img.shields.io/badge/PHP-8.1%E2%80%938.3-777bb3)](https://www.php.net/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
@@ -69,19 +69,21 @@ bin/magento cache:flush
 
 Mağazanın Base URL'si yazılı olmalıdır (Stores → Configuration → General → Web). `{{base_url}}` ile manifest adres vermez.
 
-### 3. Setup wizard
+### 3. DoWaba'ya bağla
 
-Admin → **Dowaba AI → Setup & Settings** → 5 adım:
-1. **API Key Üret** — `mgm_xxxxx...` (kopyala, bir kez gösterilir)
-2. **Manifest URL** — kopyala (`https://mağazan.com/dowaba_ai/manifest`)
-3. **Etkinleştirme & İzinler** — Modül aç + `read` (varsayılan açık) / `write` (sipariş için)
-4. **Güvenlik** (opsiyonel) — IP whitelist (`116.202.235.124, 2a01:4f8:2b02:2d5::2` DoWaba çıkış adresleri)
-5. **Bağlantı testi** — yeşil tik ✅
+1. Admin → **Dowaba AI → Setup & Settings** → **Connect to DoWaba** düğmesine bas. Düğme anahtarı üretir, modülü ve okuma iznini açar.
+2. DoWaba yeni sekmede formu doldurulmuş olarak açılır. Hesabın yoksa orada aç. İşletmeni seç ve **Bağla ve İçe Aktar** düğmesine bas.
+3. Asistanın sipariş de açmasını istiyorsan aynı ekranda **Write scope** kutusunu işaretle ve kaydet. Düğme bu izne dokunmaz.
 
-### 4. Dowaba paneline bağla
+Düğme, internetten ulaşılan ve https kullanan mağazada görünür. Ekran, eksik olan şeyi yazar.
 
-[dowaba.com](https://dowaba.com) → Siteler → [siten] → **Entegrasyonlar → Bundle Import**:
-- Manifest URL yapıştır + API Key yapıştır → **İçe Aktar** → 10 function otomatik aktif
+Aynı ekranda **IP whitelist** (opsiyonel; DoWaba çıkış adresleri `116.202.235.124, 2a01:4f8:2b02:2d5::2`) ve bağlantı testi de vardır.
+
+### 4. Düğme olmadan bağlama
+
+1. Aynı ekranda **Connect by copy and paste** bölümünü aç, anahtarı üret ve kopyala (`mgm_...`, bir kez gösterilir).
+2. **Manifest URL**'yi kopyala (`https://mağazan.com/dowaba_ai/manifest`). **Module enabled** kutusunu işaretle ve kaydet.
+3. [dowaba.com](https://dowaba.com) → Siteler → [siten] → **Entegrasyonlar → Bundle Import** → ikisini yapıştır → **İçe Aktar**.
 
 ### 5. Test
 
@@ -124,7 +126,8 @@ bash build.sh
 # Test mağazası ve testler (Docker; ilk kurulum yaklaşık 10 dakika)
 bash docker/setup.sh
 python3 test/shop_test.py http://localhost:8087 dwb-mag-web      # müşteri, sipariş, e-posta
-python3 test/product_test.py http://localhost:8087 dwb-mag-web   # fiyat ve stok
+python3 test/product_test.py http://localhost:8087 dwb-mag-web   # arama, fiyat ve stok
+PLAYWRIGHT=/yol/node_modules/playwright/index.mjs node test/browser.mjs http://localhost:8087 dwb-mag-web   # ayar ekranı (Chromium, WebKit)
 php test/unit_test.php               # Magento gerekmez
 ```
 
@@ -167,7 +170,7 @@ bin/magento module:enable Dowaba_AiConnector
 bin/magento setup:upgrade && bin/magento cache:flush
 ```
 
-Then Admin → **Dowaba AI → Setup & Settings** → complete the 5-step wizard → copy **Manifest URL** + **API Key** → [dowaba.com](https://dowaba.com) panel → **Bundle Import** → paste both → done.
+Then Admin → **Dowaba AI → Setup & Settings** → press **Connect to DoWaba**. The button makes the key, switches the module on and opens [dowaba.com](https://dowaba.com) with the form filled in. Choose your business and press **Connect & Import**. The button needs a public https address. Without it, use **Connect by copy and paste** on the same page.
 
 ### Security
 

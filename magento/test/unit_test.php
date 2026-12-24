@@ -9,7 +9,7 @@ set_error_handler(function ($no, $message, $file, $line) {
     throw new ErrorException($message, 0, $no, $file, $line);
 });
 $module = dirname(__DIR__) . '/src/Dowaba/AiConnector';
-foreach (['Phone', 'CustomerIdentity', 'Manifest', 'Auth', 'MissingEmail'] as $class) {
+foreach (['Phone', 'CustomerIdentity', 'Manifest', 'Auth', 'MissingEmail', 'ConnectPage'] as $class) {
     require "$module/Model/$class.php";
 }
 
@@ -223,6 +223,28 @@ check('order confirm: every argument is sent', !array_diff($confirmFields, array
 preg_match('/foreach \(\[(.+)\] as \$field\)/', file_get_contents("$module/Model/OrderBuilder.php"), $fields);
 $customerFields = array_keys($functions['mgm_order_preview']['parameters']['properties']['customer']['properties']);
 check('order preview: the module reads the fields of the manifest', $fields[1] === "'" . implode("', '", $customerFields) . "'", $fields[1]);
+
+// ---------------------------------------------------------------- settings page
+foreach (['shop.com' => true, 'www.shop.com.tr' => true, 'SHOP.COM.' => true, '8.8.8.8' => true, '[2a01:4f8::2]' => true, 'mylocal.com' => true,
+    'xn--maaza-m1a.com' => true, 'mağaza.рф' => true, '127.1' => false, '0177.0.0.1' => false, 'localhost.localdomain' => false, 'shop.home.arpa' => false,
+    'localhost' => false, 'shop' => false, 'shop.local' => false, 'SHOP.LOCAL.' => false, 'shop.test' => false, 'shop.localhost' => false,
+    '127.0.0.1' => false, '192.168.1.5' => false, '10.0.0.4' => false, '[::1]' => false, '[fd00::1]' => false, '' => false] as $host => $expected) {
+    check("public address $host", Dowaba\AiConnector\Model\ConnectPage::isPublic((string) $host) === $expected);
+}
+$turkish = [];
+foreach (file("$module/i18n/tr_TR.csv", FILE_IGNORE_NEW_LINES) as $line) {
+    [$english, $turkish[$english]] = str_getcsv($line, ',', '"', '');
+}
+$screen = ['view/adminhtml/templates/settings.phtml', 'Model/StoreUrl.php', 'Model/ConnectPage.php', ...array_map(
+    fn(string $file): string => substr($file, strlen("$module/")),
+    glob("$module/Controller/Adminhtml/Settings/*.php")
+)];
+foreach ($screen as $file) {
+    preg_match_all("/__\('((?:[^'\\\\]|\\\\.)*)'/", file_get_contents("$module/$file"), $texts);
+    foreach ($texts[1] as $english) {
+        check('Turkish text for: ' . $english, ($turkish[stripslashes($english)] ?? '') !== '');
+    }
+}
 
 $version = json_decode(file_get_contents("$module/composer.json"), true)['version'];
 check('one version everywhere', $manifest['plugin_version'] === $version

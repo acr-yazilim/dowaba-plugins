@@ -2,6 +2,35 @@
 
 Tüm önemli değişiklikler bu dosyada listelenir. [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) formatı, [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kuralları.
 
+## [0.1.5] - 2026-12-24 — Tek düğmeyle bağlanma, aramada yalnız satılan ürünler
+
+**Güncelleme adımı:** `bin/magento setup:upgrade` ve `bin/magento setup:di:compile`. Manifesti yeniden içe aktarmak gerekmez
+(0.1.3 ve öncesinden geliyorsanız gerekir).
+
+### Added
+- **"Connect to DoWaba" düğmesi:** anahtarı üretir, modülü ve okuma iznini açar, DoWaba'yı yeni sekmede formu doldurulmuş olarak açar.
+  Sipariş iznine dokunmaz. Anahtar adresin `#` bölümünde gider; tarayıcı bu bölümü sunucuya göndermez. Anahtar zaten varsa ekran,
+  eskisinin geçersiz olacağını söyler ve onay ister.
+- Yerel adreste, https olmayan ya da Base URL'si yazılmamış mağazada düğme yerine ne yapılacağı yazar. Kopyalayıp yapıştırarak bağlama
+  aynı ekranda kalır.
+
+### Fixed
+- **Arama, mağazada satılmayan ürünleri de veriyordu:** kendi sayfası olmayan beden ve renk ürünlerini, yalnız başka web sitesinde satılan
+  ürünleri. Arama artık yalnız bu web sitesinin açık ve sayfası olan ürünlerini verir.
+- **Kapalı ürünün ve başka web sitesinin ürününün ayrıntısı, karşılaştırması ve stoğu veriliyordu.** Yanıt artık 404 `product_not_found`.
+  Sipariş özeti de aynı kuralı kullanır (kapalı ürün önceden 409 `not_available` alıyordu).
+- **Bir bedenin ya da rengin kodu arandığında kendi sayfası olmayan o ürün çıkıyordu.** Artık bedenin seçildiği ana ürün çıkar. Bedenin
+  stoğu koduyla sorulabilir.
+- **Aramadaki `_` ve `%` "herhangi bir harf" sayılıyordu:** `AB_12` araması `ABC12` ürününü de buluyordu. Artık yazıldığı gibi aranır.
+- Sayfa içi betiği yasaklayan mağazada (sıkı CSP) ayar ekranının düğmeleri de çalışır.
+
+### Changed
+- Elle anahtar yenileme de, eski anahtar varsa onay ister.
+
+### Test
+- Magento 2.4.7 (MSI 1.2.7) ve 2.4.8 (MSI 1.2.8), PHP 8.3: `product_test.py` 389,
+  `shop_test.py` 360, `unit_test.php` 252 denetim. Ayar ekranı Chromium (telefon genişliği) ve WebKit'te tıklanarak denendi (`browser.mjs`).
+
 ## [0.1.4] - 2026-12-24 — Doğru fiyat ve gerçek stok
 
 **Güncelleme adımı:** `bin/magento setup:upgrade`, `bin/magento setup:di:compile`, sonra DoWaba panelinde manifesti yeniden içe aktarın.

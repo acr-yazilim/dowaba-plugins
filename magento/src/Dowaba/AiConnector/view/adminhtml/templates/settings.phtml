@@ -4,6 +4,7 @@
  *
  * @var \Dowaba\AiConnector\Block\Adminhtml\Settings $block
  * @var \Magento\Framework\Escaper $escaper
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
  *
  * @author    Aydın Acar <destek@dowaba.com>
  * @copyright 2026 Dowaba (https://dowaba.com)
@@ -15,8 +16,20 @@ try {
     $manifestUrl = '';
     $manifestUrlProblem = $e->getNote();
 }
+$connectProblem = $block->getConnectProblem();
+$text = [
+    'reconnect'  => (string) __('A new key will be created and the current key will stop working right away. In DoWaba, tick "Replace existing connection" before you press "Connect & Import". Continue?'),
+    'regenerate' => (string) __('A new key will be created and the current key will stop working right away. Continue?'),
+    'opened'     => (string) __('DoWaba opened in a new tab. Choose your business there and press "Connect & Import".'),
+    'blocked'    => (string) __('The new tab is not open. Continue with this link:'),
+    'open'       => (string) __('Open DoWaba →'),
+    'failed'     => (string) __('The request failed. Reload the page and try again.'),
+];
 ?>
 <div class="dwb-wizard" id="dwb-wizard"
+     data-connect-url="<?= $escaper->escapeHtmlAttr($block->getConnectUrl()) ?>"
+     data-has-key="<?= $block->hasApiKey() ? '1' : '' ?>"
+     data-text="<?= $escaper->escapeHtmlAttr(json_encode($text)) ?>"
      data-regenerate-url="<?= $escaper->escapeHtmlAttr($block->getRegenerateUrl()) ?>"
      data-test-url="<?= $escaper->escapeHtmlAttr($block->getTestUrl()) ?>"
      data-audit-url="<?= $escaper->escapeHtmlAttr($block->getAuditUrl()) ?>"
@@ -27,11 +40,30 @@ try {
         <p><?= $escaper->escapeHtml(__('Connect your Magento store to Dowaba AI. Customers search, compare and order via WhatsApp / Instagram / Email / Voice — 24/7, multilingual.')) ?></p>
     </div>
 
-    <!-- ============================================ STEP 1: API KEY -->
+    <!-- ============================================ CONNECT -->
+    <section class="dwb-step">
+        <h2><?= $escaper->escapeHtml(__('Connect your store to DoWaba')) ?></h2>
+        <?php if ($connectProblem !== ''): ?>
+            <p class="dwb-warn" id="dwb-connect-problem"><?= $escaper->escapeHtml($connectProblem) ?></p>
+        <?php else: ?>
+            <button type="button" class="action-primary" id="dwb-connect"><?= $escaper->escapeHtml(__('Connect to DoWaba')) ?></button>
+            <div id="dwb-connect-result" class="dwb-test-result" role="status" style="display:none;"></div>
+            <p class="dwb-muted"><?= $escaper->escapeHtml(__('One click creates a private key, switches this module on and opens DoWaba in a new tab with the form already filled in. There you choose your business and press "Connect & Import". You can also create your DoWaba account there.')) ?></p>
+        <?php endif; ?>
+        <p class="dwb-muted"><?= $escaper->escapeHtml(__('DoWaba can read products, stock, orders and customer records. It cannot create orders unless you allow it below.')) ?></p>
+        <p id="dwb-state">
+            <?= $escaper->escapeHtml($block->hasApiKey() && $block->isModuleEnabled() ? __('The module is on and a key is in place.') : __('Not connected yet.')) ?>
+        </p>
+    </section>
+
+    <!-- ============================================ CONNECT BY HAND, STEP 1: API KEY -->
+    <details class="dwb-manual"<?= $connectProblem !== '' ? ' open' : '' ?>>
+    <summary><?= $escaper->escapeHtml(__('Connect by copy and paste')) ?></summary>
     <section class="dwb-step">
         <h2><span class="dwb-num">1</span><?= $escaper->escapeHtml(__('Generate API Key')) ?></h2>
         <p class="dwb-muted"><?= $escaper->escapeHtml(__('The Bearer token Dowaba uses to call your store. Shown only once — copy it now.')) ?></p>
 
+        <div id="dwb-key-state">
         <?php if ($block->hasApiKey()): ?>
             <p class="dwb-current">
                 <?= $escaper->escapeHtml(__('Current key prefix:')) ?>
@@ -43,6 +75,7 @@ try {
         <?php else: ?>
             <p class="dwb-warn"><?= $escaper->escapeHtml(__('No API key yet — generate one to activate the connection.')) ?></p>
         <?php endif; ?>
+        </div>
 
         <button type="button" class="action-default" id="dwb-regenerate">
             <?= $escaper->escapeHtml(__('Generate / Regenerate Key')) ?>
@@ -51,7 +84,7 @@ try {
         <div id="dwb-key-result" class="dwb-key-result" style="display:none;">
             <label><?= $escaper->escapeHtml(__('Your new API key (copy now, it will not be shown again):')) ?></label>
             <div class="dwb-copy-row">
-                <input type="text" id="dwb-plain-key" readonly value="" onclick="this.select();"/>
+                <input type="text" id="dwb-plain-key" readonly value=""/>
                 <button type="button" class="action-secondary" data-copy="#dwb-plain-key"><?= $escaper->escapeHtml(__('Copy')) ?></button>
             </div>
         </div>
@@ -73,25 +106,26 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]</pre>
             <p class="dwb-warn"><?= $escaper->escapeHtml($manifestUrlProblem) ?></p>
         <?php else: ?>
         <div class="dwb-copy-row">
-            <input type="text" id="dwb-manifest-url" readonly value="<?= $escaper->escapeHtmlAttr($manifestUrl) ?>" onclick="this.select();"/>
+            <input type="text" id="dwb-manifest-url" readonly value="<?= $escaper->escapeHtmlAttr($manifestUrl) ?>"/>
             <button type="button" class="action-secondary" data-copy="#dwb-manifest-url"><?= $escaper->escapeHtml(__('Copy')) ?></button>
         </div>
         <p style="margin-top:12px;">
-            <a class="action-primary" target="_blank" rel="noopener"
-               href="<?= $escaper->escapeUrl('https://dowaba.com/admin/connect?platform=magento&manifest=' . rawurlencode($manifestUrl)) ?>">
-                <?= $escaper->escapeHtml(__('Connect to DoWaba →')) ?>
+            <a class="action-secondary" target="_blank" rel="noopener noreferrer"
+               href="<?= $escaper->escapeUrl($block->getConnectPageUrl()) ?>">
+                <?= $escaper->escapeHtml(__('Open DoWaba →')) ?>
             </a>
             <span class="dwb-muted">&nbsp;<?= $escaper->escapeHtml(__('Opens DoWaba with the Manifest URL pre-filled — pick your store and paste the API key.')) ?></span>
         </p>
         <?php endif; ?>
     </section>
+    </details>
 
-    <!-- ============================================ SETTINGS FORM (steps 3 & 4) -->
+    <!-- ============================================ SETTINGS FORM -->
     <form action="<?= $escaper->escapeUrl($block->getSaveUrl()) ?>" method="post" id="dwb-settings-form">
         <input name="form_key" type="hidden" value="<?= $escaper->escapeHtmlAttr($block->getDowabaFormKey()) ?>"/>
 
         <section class="dwb-step">
-            <h2><span class="dwb-num">3</span><?= $escaper->escapeHtml(__('Activation & Scopes')) ?></h2>
+            <h2><?= $escaper->escapeHtml(__('Activation & Scopes')) ?></h2>
 
             <div class="dwb-field">
                 <label class="dwb-switch">
@@ -118,7 +152,7 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]</pre>
         </section>
 
         <section class="dwb-step">
-            <h2><span class="dwb-num">4</span><?= $escaper->escapeHtml(__('Security (optional)')) ?></h2>
+            <h2><?= $escaper->escapeHtml(__('Security (optional)')) ?></h2>
 
             <div class="dwb-field">
                 <label><?= $escaper->escapeHtml(__('IP whitelist (comma-separated)')) ?></label>
@@ -148,9 +182,9 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]</pre>
         </section>
     </form>
 
-    <!-- ============================================ STEP 5: TEST -->
+    <!-- ============================================ TEST -->
     <section class="dwb-step">
-        <h2><span class="dwb-num">5</span><?= $escaper->escapeHtml(__('Test the connection')) ?></h2>
+        <h2><?= $escaper->escapeHtml(__('Test the connection')) ?></h2>
         <button type="button" class="action-default" id="dwb-test"><?= $escaper->escapeHtml(__('Run connection test')) ?></button>
         <div id="dwb-test-result" class="dwb-test-result" style="display:none;"></div>
     </section>
@@ -164,7 +198,7 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]</pre>
     </section>
 </div>
 
-<script>
+<?php ob_start(); ?>
 (function () {
     'use strict';
     var root = document.getElementById('dwb-wizard');
@@ -173,6 +207,29 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]</pre>
     var regenerateUrl = root.getAttribute('data-regenerate-url');
     var testUrl = root.getAttribute('data-test-url');
     var auditUrl = root.getAttribute('data-audit-url');
+    var text = JSON.parse(root.getAttribute('data-text'));
+    var hasKey = root.getAttribute('data-has-key') === '1';
+
+    /** What the page says about the old key is no longer true, and an old key on the page no longer works. */
+    function keyChanged() {
+        hasKey = true;
+        document.getElementById('dwb-plain-key').value = '';
+        ['dwb-state', 'dwb-key-state', 'dwb-key-result', 'dwb-connect-result'].forEach(function (id) {
+            var part = document.getElementById(id);
+            if (part) { part.style.display = 'none'; }
+        });
+    }
+
+    function post(url) {
+        return fetch(url, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+            body: new URLSearchParams({ form_key: root.getAttribute('data-form-key') })
+        })
+            .then(function (r) { return r.json(); })
+            .catch(function () { return { success: false, error: text.failed }; });
+    }
 
     function copyToClipboard(selector) {
         var el = document.querySelector(selector);
@@ -182,33 +239,71 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]</pre>
         if (navigator.clipboard) { navigator.clipboard.writeText(el.value).catch(function () {}); }
     }
 
+    root.querySelectorAll('input[readonly]').forEach(function (input) {
+        input.addEventListener('click', function () { input.select(); });
+    });
+
     document.querySelectorAll('[data-copy]').forEach(function (btn) {
         btn.addEventListener('click', function () { copyToClipboard(btn.getAttribute('data-copy')); });
     });
+
+    // --- Connect to DoWaba
+    var connect = document.getElementById('dwb-connect');
+    if (connect) {
+        connect.addEventListener('click', function () {
+            if (hasKey && !window.confirm(text.reconnect)) { return; }
+
+            // The tab opens during the click. Browsers block a tab that opens after the answer.
+            var tab = window.open('', '_blank');
+            var out = document.getElementById('dwb-connect-result');
+            connect.disabled = true;
+            post(root.getAttribute('data-connect-url')).then(function (data) {
+                connect.disabled = false;
+                if (data.success) { keyChanged(); }
+                out.style.display = 'block';
+                out.className = 'dwb-test-result ' + (data.success ? 'dwb-ok' : 'dwb-bad');
+                if (!data.success) {
+                    if (tab) { tab.close(); }
+                    out.textContent = data.error || text.failed;
+                    return;
+                }
+                // The form below must not switch the module off again when it is saved.
+                document.querySelector('[name=status]').checked = true;
+                document.querySelector('[name=scope_read]').checked = true;
+                if (tab && !tab.closed) {
+                    tab.opener = null;
+                    tab.location.href = data.connect_url;
+                    out.textContent = text.opened;
+                    return;
+                }
+                var link = document.createElement('a');
+                link.href = data.connect_url;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.textContent = text.open;
+                out.textContent = text.blocked + ' ';
+                out.appendChild(link);
+            });
+        });
+    }
 
     // --- Regenerate key
     var regen = document.getElementById('dwb-regenerate');
     if (regen) {
         regen.addEventListener('click', function () {
+            if (hasKey && !window.confirm(text.regenerate)) { return; }
+
             regen.disabled = true;
-            fetch(regenerateUrl, {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                credentials: 'same-origin',
-                body: new URLSearchParams({ form_key: root.getAttribute('data-form-key') })
-            })
-                .then(function (r) { return r.json(); })
-                .then(function (data) {
-                    regen.disabled = false;
-                    if (data && data.success) {
-                        var box = document.getElementById('dwb-key-result');
-                        document.getElementById('dwb-plain-key').value = data.plain_key;
-                        box.style.display = 'block';
-                    } else {
-                        alert((data && data.error) || 'Error');
-                    }
-                })
-                .catch(function () { regen.disabled = false; alert('Request failed'); });
+            post(regenerateUrl).then(function (data) {
+                regen.disabled = false;
+                if (!data.success) {
+                    alert(data.error || text.failed);
+                    return;
+                }
+                keyChanged();
+                document.getElementById('dwb-plain-key').value = data.plain_key;
+                document.getElementById('dwb-key-result').style.display = 'block';
+            });
         });
     }
 
@@ -268,4 +363,6 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]</pre>
         });
     }
 })();
-</script>
+<?php
+// A shop can forbid scripts inside the page. Magento marks this one as allowed.
+echo $secureRenderer->renderTag('script', [], ob_get_clean(), false);

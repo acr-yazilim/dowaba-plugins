@@ -5,7 +5,9 @@
 ```bash
 bash docker/setup.sh          # Magento 2.4.7, http://localhost:8087 (yaklaşık 10 dakika)
 python3 test/shop_test.py http://localhost:8087 dwb-mag-web
-python3 test/product_test.py http://localhost:8087 dwb-mag-web   # fiyat ve stok; öteki testle aynı anda koşmayın
+python3 test/product_test.py http://localhost:8087 dwb-mag-web   # arama, fiyat ve stok
+PLAYWRIGHT=/yol/node_modules/playwright/index.mjs node test/browser.mjs http://localhost:8087 dwb-mag-web   # ayar ekranı, Chromium ve WebKit
+# Testleri aynı mağazada aynı anda koşmayın: hepsi ayar değiştirir.
 docker compose -f docker/docker-compose.yml down -v    # test bitince kapları ve verilerini siler
 ```
 

@@ -447,9 +447,10 @@ class Cookies(urllib.request.BaseHandler):
 browser = urllib.request.build_opener(Cookies)
 
 
-def page(url, fields=None):
+def page(url, fields=None, **headers):
+    request = urllib.request.Request(url, urllib.parse.urlencode(fields).encode() if fields else None, headers)
     try:
-        with browser.open(url, urllib.parse.urlencode(fields).encode() if fields else None, timeout=120) as response:
+        with browser.open(request, timeout=120) as response:
             return response.status, response.read().decode(), response.headers
     except urllib.error.HTTPError as error:
         return error.code, error.read().decode(), error.headers
@@ -459,10 +460,16 @@ def attribute(name, text):
     return html.unescape(re.search(rf'{name}="([^"]+)"', text)[1])
 
 
-admin = inside('admin')
-login = page(f'{SHOP}/admin')[1]
-dashboard = page(f'{SHOP}/admin', {'form_key': re.search(r'name="form_key"[^>]*value="(\w+)"', login)[1],
-                                   'login[username]': admin['user'], 'login[password]': admin['password']})[1]
+def sign_in(admin):
+    """Returns the first page that this administrator sees."""
+    Cookies.jar.clear()
+    login = page(f'{SHOP}/admin')[1]
+    return page(f'{SHOP}/admin', {'form_key': re.search(r'name="form_key"[^>]*value="(\w+)"', login)[1],
+                                  'login[username]': admin['user'], 'login[password]': admin['password']})[1]
+
+
+owner = inside('admin')
+dashboard = sign_in(owner)
 settings_page = page(re.search(r'href="([^"]*dowaba_ai/settings[^"]*)"', dashboard)[1])[1]
 regenerate, form_key = attribute('data-regenerate-url', settings_page), attribute('data-form-key', settings_page)
 check('address on the settings page', attribute('id="dwb-manifest-url" readonly value', settings_page) == f'{SHOP}/dowaba_ai/manifest')
@@ -479,5 +486,59 @@ check('the new key works, the old one does not', http(QUERY, headers={'X-Dowaba-
 save = re.search(r'<form action="([^"]+)" method="post" id="dwb-settings-form"', settings_page)[1]
 page(html.unescape(save), {'form_key': form_key, 'status': 1, 'scope_read': 1, 'manifest_base_url': 'javascript:alert(1)'})
 check('invalid address is not saved', http({}, url=f'{SHOP}/dowaba_ai/manifest')[1]['connection']['base_url'] == SHOP)
+
+# ---------------------------------------------------------------- the button "Connect to DoWaba"
+PUBLIC = 'https://magento-test.dowaba.com'
+inside('settings', {'admin/security/use_form_key': 0})  # addresses without a secret, so that a refusal comes from the permission
+settings_url, connect_url = f'{SHOP}/admin/dowaba_ai/settings/index', f'{SHOP}/admin/dowaba_ai/settings/connect'
+
+
+def press(fields, **headers):
+    status, text, headers = page(connect_url, fields, **headers)
+    try:
+        return status, json.loads(text), headers
+    except ValueError:
+        return status, {}, headers
+
+
+sign_in(owner)
+form_key = attribute('data-form-key', page(settings_url)[1])
+
+
+def no_button(shop_name, words, **headers):
+    before, text, answer = inside('key_hash'), page(settings_url, **headers)[1], press({'form_key': form_key}, **headers)[1]
+    check(f'no button for {shop_name}', 'id="dwb-connect"' not in text and words in text and '<details class="dwb-manual" open>' in text)
+    check(f'no new key for {shop_name}', answer.get('success') is False and words in answer['error'] and inside('key_hash') == before, answer)
+
+
+no_button('a shop on this computer', 'local address')
+inside('settings', {'dowaba_ai/general/manifest_base_url': PUBLIC.replace('https', 'http')})
+no_button('a shop without https', 'does not use https')
+inside('settings', {'dowaba_ai/general/manifest_base_url': None})
+real = inside('base_url', '{{base_url}}')
+no_button('a shop without a fixed address', 'no fixed address', Host='localhost')  # Magento then knows itself only without a port
+inside('base_url', real)
+
+off = {f'dowaba_ai/{name}': 0 for name in ('general/status', 'scope/read', 'scope/write')}
+inside('settings', {'dowaba_ai/general/manifest_base_url': PUBLIC, **off})
+before, text = inside('key_hash'), page(settings_url)[1]
+check('button on the settings page', 'id="dwb-connect"' in text and 'id="dwb-connect-problem"' not in text and '<details class="dwb-manual">' in text)
+press(None)
+press({'x': 1})
+check('button: GET and a POST without the form key change nothing', inside('key_hash') == before and ask_status(QUERY) == 503)
+sign_in(inside('admin', True))
+orders_page = page(f'{SHOP}/admin/sales/order/index')[1]
+status, answer, _ = press({'form_key': re.search(r"FORM_KEY = '(\w+)'", orders_page)[1]})
+check('button: an administrator without the permission is refused', status == 403 and not answer and inside('key_hash') == before, (status, answer))
+sign_in(owner)
+status, answer, headers = press({'form_key': attribute('data-form-key', page(settings_url)[1])})
+address, _, shop['key'] = answer.get('connect_url', '').partition('#k=')
+check('button: address of the DoWaba page', address == 'https://dowaba.com/admin/connect?platform=magento&manifest='
+      + urllib.parse.quote(f'{PUBLIC}/dowaba_ai/manifest', safe=''), answer)
+check('button: the shop keeps only the hash of the new key', hashlib.sha256(shop['key'].encode()).hexdigest() == inside('key_hash')
+      and 'no-store' in headers.get('Cache-Control', ''), headers)
+check('button: the old key stops working', http(QUERY, headers={'X-Dowaba-Key': new_key})[0] == 401)
+check('button: module and reading are on, orders stay off', ask_status(QUERY) == 200 and call('order_preview', body={})[0] == 403, call('order_preview', body={}))
+inside('settings', {'dowaba_ai/general/manifest_base_url': None, 'dowaba_ai/scope/write': 1, 'admin/security/use_form_key': None})
 
 finish()

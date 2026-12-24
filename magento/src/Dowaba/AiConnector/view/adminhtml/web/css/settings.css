@@ -26,6 +26,9 @@
     padding: 20px 24px;
     margin-bottom: 18px;
 }
+.dwb-manual { margin-bottom: 18px; }
+.dwb-manual > summary { display: list-item; cursor: pointer; color: #5b3df5; font-weight: 600; margin-bottom: 12px; }
+
 .dwb-step h2 { font-size: 17px; margin: 0 0 10px; display: flex; align-items: center; }
 .dwb-num {
     display: inline-flex; align-items: center; justify-content: center;

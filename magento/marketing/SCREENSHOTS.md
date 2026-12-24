@@ -4,8 +4,8 @@ Marketplace + README için hazırlanacak görseller. Gerçek ekran görüntüsü
 
 ## Zorunlu (en az 3)
 
-1. **Setup wizard — Adım 1+2** — Admin → Dowaba AI → Setup & Settings. API key üretildi + manifest URL kopyalanabilir halde. (Mor hero başlık görünür.)
-2. **Setup wizard — Aktivasyon & İzinler** — read/write toggle'ları + IP whitelist alanı.
+1. **Bağlama düğmesi** — Admin → Dowaba AI → Setup & Settings, en üstte "Connect to DoWaba". (Mor hero başlık görünür; anahtar görünmez.)
+2. **Aktivasyon & İzinler** — read/write toggle'ları + IP whitelist alanı.
 3. **Bağlantı testi başarılı** — yeşil ✅ "schema 1.0 · 10 functions".
 4. **Audit log paneli** — birkaç gerçek API çağrısı (mgm_product_search 200, mgm_order_status 200...).
 5. **WhatsApp konuşması** — müşteri "iPhone var mı?" → AI mağazadan canlı yanıt (Dowaba inbox veya telefon ekran görüntüsü).

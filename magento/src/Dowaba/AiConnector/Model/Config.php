@@ -100,6 +100,17 @@ class Config
         $this->configWriter->save($path, (string) $value);
     }
 
+    /** A new key; the old one stops working. The shop keeps only its hash, so the key can be shown just this once. */
+    public function createApiKey(): string
+    {
+        $key = 'mgm_' . bin2hex(random_bytes(32));
+        $this->saveValue(self::XML_API_KEY_PREFIX, substr($key, 0, 12));
+        $this->saveValue(self::XML_API_KEY_LAST_USED, '');
+        $this->saveValue(self::XML_API_KEY_HASH, hash('sha256', $key)); // last: after an error before this line the old key still works
+
+        return $key;
+    }
+
     public function flushConfigCache(): void
     {
         $this->cacheTypeList->cleanType('config');

@@ -15,6 +15,7 @@ namespace Dowaba\AiConnector\Block\Adminhtml;
 
 use Dowaba\AiConnector\Model\Api\ApiException;
 use Dowaba\AiConnector\Model\Config;
+use Dowaba\AiConnector\Model\ConnectPage;
 use Dowaba\AiConnector\Model\StoreUrl;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
@@ -30,6 +31,7 @@ class Settings extends Template
         private readonly Config $config,
         private readonly FormKey $formKeyProvider,
         private readonly StoreUrl $storeUrl,
+        private readonly ConnectPage $connectPage,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -84,6 +86,23 @@ class Settings extends Template
     public function getManifestUrl(): string
     {
         return $this->storeUrl->manifest();
+    }
+
+    /** @throws ApiException The store has no fixed address; the note says what the owner has to do. */
+    public function getConnectPageUrl(): string
+    {
+        return $this->connectPage->url();
+    }
+
+    /** Empty = the button can connect this store. */
+    public function getConnectProblem(): string
+    {
+        return $this->connectPage->problem();
+    }
+
+    public function getConnectUrl(): string
+    {
+        return $this->getUrl('dowaba_ai/settings/connect');
     }
 
     public function getDowabaFormKey(): string

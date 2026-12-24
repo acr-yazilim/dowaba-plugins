@@ -46,13 +46,13 @@ Dowaba AI:          "Siparişin oluştu #000000123 🎉"
 - **30+ dil** — müşteri hangi dilde yazarsa AI o dilde yanıtlar
 - **Tek panel** — tüm kanallar (WhatsApp, Instagram, mail, telefon) Dowaba inbox'ında
 - **Güvenli** — Bearer token + sha256, IP whitelist, sipariş için 2 adımlı onay, denetim günlüğü
-- **5 dakika kurulum** — wizard'ı tamamla, manifest URL'i Dowaba'ya yapıştır, bitti
+- **5 dakika kurulum** — tek düğme mağazayı Dowaba'ya bağlar, kopyalanacak anahtar yok
 
 ### Kurulum
 1. Modülü yükle (`composer require dowaba/module-ai-connector` veya zip)
 2. `bin/magento setup:upgrade`
-3. Admin → Dowaba AI → Setup & Settings → 5 adımlı wizard
-4. dowaba.com panel → Bundle Import → manifest URL + API key
+3. Admin → Dowaba AI → Setup & Settings → **Connect to DoWaba**
+4. Açılan sayfada işletmeni seç → **Bağla ve İçe Aktar**
 5. WhatsApp Business hattından test et
 
 ### Uyumluluk

@@ -39,19 +39,12 @@ class RegenerateKey extends Action implements HttpPostActionInterface
         $result = $this->resultJsonFactory->create();
         $result->setHeader('Cache-Control', 'no-store, private', true); // the answer contains the key
 
-        $plainKey = 'mgm_' . bin2hex(random_bytes(32));
-        $hash = hash('sha256', $plainKey);
-        $prefix = substr($plainKey, 0, 12);
-
-        $this->config->saveValue(Config::XML_API_KEY_HASH, $hash);
-        $this->config->saveValue(Config::XML_API_KEY_PREFIX, $prefix);
-        $this->config->saveValue(Config::XML_API_KEY_LAST_USED, '');
+        $key = $this->config->createApiKey();
         $this->config->flushConfigCache();
 
         return $result->setData([
             'success'   => true,
-            'plain_key' => $plainKey, // shown only here, never retrievable again
-            'prefix'    => $prefix,
+            'plain_key' => $key, // shown only here, never retrievable again
         ]);
     }
 }
