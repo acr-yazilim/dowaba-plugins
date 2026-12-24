@@ -103,6 +103,54 @@ check('product with an option that the customer must choose', (engraved['price']
 free = told(shop['special']['free'], 'DWB-FREE')
 check('free product', free['price'] == 0 and free['original_price'] is None, free)
 
+# ---------------------------------------------------------------- products that this website does not sell
+def found(query, **more):
+    return [row['product_id'] for row in ask('mgm_product_search', {'query': query, **more})[1]['data']]
+
+
+def one_product(product, sku):
+    """HTTP status of every function that answers about one product."""
+    return {'details': ask('mgm_product_detail', {'product_id': product})[0], 'stock': ask('mgm_stock_check', {'product_id': product})[0],
+            'stock by SKU': ask('mgm_stock_check', {'sku': sku})[0], 'comparison': ask('mgm_product_compare', {'product_ids': f'{one},{product}'})[0],
+            'order': summary(SHOPPER, {product: 1})[0]}
+
+
+def not_sold(name, product, sku):
+    check(f'search leaves out: {name}', product not in found(sku), found(sku))
+    answers = one_product(product, sku)
+    check(f'404 for: {name}', set(answers.values()) == {404}, answers)
+
+
+extra = shop['special']['free']
+check('product that is sold', extra in found('DWB-FREE') and set(one_product(extra, 'DWB-FREE').values()) == {200}, one_product(extra, 'DWB-FREE'))
+inside('change_product', 'DWB-FREE', {'status': 2})
+not_sold('product that is switched off', extra, 'DWB-FREE')
+inside('change_product', 'DWB-FREE', {'status': 1})
+inside('change_product', 'DWB-FREE', {'status': 2}, 1)
+not_sold('product that is switched off in this store view', extra, 'DWB-FREE')
+inside('change_product', 'DWB-FREE', {'status': 1})
+not_sold('product of another website', shop['special']['elsewhere'], 'DWB-ELSE')
+for visibility, name in {2: 'only in the categories', 3: 'only in the search', 4: 'everywhere'}.items():
+    inside('change_product', 'DWB-FREE', {'visibility': visibility})
+    check(f'search finds a product that is visible {name}', extra in found('DWB-FREE'), found('DWB-FREE'))
+inside('change_product', 'DWB-FREE', {'visibility': 1})
+check('search leaves out a product without a page', found('DWB-FREE') == [], found('DWB-FREE'))
+inside('change_product', 'DWB-FREE', {'visibility': 4})
+
+large = inside('change_product', 'DWB-L', {'status': 1})
+check('code of one size: search gives the product with all sizes', found('DWB-L') == [sizes], found('DWB-L'))
+check('one size: the stock can still be asked', one_product(large, 'DWB-L')['stock by SKU'] == 200)
+inside('change_product', 'DWB-L', {'status': 2})
+check('code of a size that is switched off', found('DWB-L') == [], found('DWB-L'))
+inside('change_product', 'DWB-L', {'status': 1})
+inside('change_product', 'DWB-SIZES', {'status': 2})
+check('code of a size of a product that is switched off', found('DWB-L') == [], found('DWB-L'))
+inside('change_product', 'DWB-SIZES', {'status': 1})
+check('search takes % and _ as they are', found('DWB_FREE') == found('%') == [], (found('DWB_FREE'), found('%')))
+everything = found('DWB', limit=50)
+check('search gives every product once', len(everything) == len(set(everything)) and sizes in everything, everything)
+check('search keeps the limit', len(found('DWB', limit=3)) == 3, found('DWB', limit=3))
+
 # ---------------------------------------------------------------- stock
 few = shop['special']['few']
 

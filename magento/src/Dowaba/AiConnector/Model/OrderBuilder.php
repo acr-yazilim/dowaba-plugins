@@ -17,8 +17,6 @@ declare(strict_types=1);
 namespace Dowaba\AiConnector\Model;
 
 use Dowaba\AiConnector\Model\Api\ApiException;
-use Magento\Catalog\Api\ProductRepositoryInterface;
-use Magento\Catalog\Model\Product;
 use Magento\CatalogInventory\Model\StockStateException;
 use Magento\Checkout\Helper\Data as Checkout;
 use Magento\Customer\Api\Data\GroupInterface;
@@ -26,7 +24,6 @@ use Magento\Directory\Helper\Data as Directory;
 use Magento\Directory\Model\AllowedCountries;
 use Magento\Directory\Model\RegionFactory;
 use Magento\Framework\Exception\LocalizedException;
-use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Phrase;
 use Magento\Framework\Validator\Exception as OrderRuleException;
 use Magento\Payment\Model\Checks\ZeroTotal;
@@ -67,7 +64,7 @@ class OrderBuilder
     ];
 
     public function __construct(
-        private readonly ProductRepositoryInterface $productRepository,
+        private readonly ShopProducts $shopProducts,
         private readonly ProductStock $productStock,
         private readonly StoreManagerInterface $storeManager,
         private readonly Directory $directory,
@@ -276,16 +273,7 @@ class OrderBuilder
 
     private function addProduct(Quote $quote, int $productId, int $quantity): void
     {
-        try {
-            /** @var Product $product */
-            $product = $this->productRepository->getById($productId, false, $quote->getStoreId());
-        } catch (NoSuchEntityException $e) {
-            $product = null;
-        }
-        if (!$product || !in_array((int) $quote->getStore()->getWebsiteId(), array_map('intval', $product->getWebsiteIds()), true)) {
-            throw new ApiException(404, 'product_not_found', 'Search the product again.', ['product_id' => $productId]);
-        }
-
+        $product = $this->shopProducts->get($productId);
         try {
             $result = $quote->addProduct($product, $quantity);
         } catch (LocalizedException $e) {

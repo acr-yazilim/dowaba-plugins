@@ -122,13 +122,13 @@ function reindex(string ...$indexes): void
     }
 }
 
-/** Does this shop have the modules for several stocks (MSI)? */
 /** Stock first: the price index leaves out products that are sold out. */
 function reindexStock(): void
 {
     reindex(...array_filter(['cataloginventory_stock', hasInventory() ? 'inventory' : null, 'catalog_product_price']));
 }
 
+/** Does this shop have the modules for several stocks (MSI)? */
 function hasInventory(): bool
 {
     global $magento;
@@ -480,12 +480,30 @@ function run(string $action, array $args)
             $error = new $args[0](__('dwb'));
             return (fn() => $this->refused($error)->getDetails())->call($magento->get(\Dowaba\AiConnector\Model\OrderBuilder::class));
 
-        case 'admin': // a new administrator of the test shop
+        case 'admin': // a new administrator of the test shop, true = one who may only see orders
+            $name = ($args[0] ?? false) ? 'dwb-orders' : 'dwb-test';
+            $roleId = 1;
+            if ($name === 'dwb-orders') {
+                $role = $magento->create(\Magento\Authorization\Model\Role::class)->load($name, 'role_name');
+                $role->addData(['role_name' => $name, 'parent_id' => 0, 'role_type' => 'G', 'user_type' => 2])->save();
+                $magento->create(\Magento\Authorization\Model\Rules::class)->setRoleId($role->getId())
+                    ->setResources(['Magento_Backend::admin', 'Magento_Backend::dashboard', 'Magento_Sales::sales', 'Magento_Sales::sales_order'])->saveRel();
+                $roleId = $role->getId();
+            }
             $password = 'a1' . bin2hex(random_bytes(12));
-            $user = $magento->create(\Magento\User\Model\User::class)->loadByUsername('dwb-test');
-            $user->addData(['username' => 'dwb-test', 'firstname' => 'Test', 'lastname' => 'Admin', 'email' => 'admin@dwb-test.example',
-                'password' => $password, 'is_active' => 1])->setRoleId(1)->save();
-            return ['user' => 'dwb-test', 'password' => $password];
+            $user = $magento->create(\Magento\User\Model\User::class)->loadByUsername($name);
+            $user->addData(['username' => $name, 'firstname' => 'Test', 'lastname' => 'Admin', 'email' => "$name@dwb-test.example",
+                'password' => $password, 'is_active' => 1])->setRoleId($roleId)->save();
+            return ['user' => $name, 'password' => $password];
+
+        case 'change_product': // SKU, attributes, store view. Without a store view: the value of all of them, also where one had its own.
+            $id = (int) $magento->create(\Magento\Catalog\Model\Product::class)->getIdBySku($args[0]);
+            foreach (isset($args[2]) ? [] : array_keys($args[1]) as $code) {
+                $attribute = $magento->get(\Magento\Eav\Model\Config::class)->getAttribute('catalog_product', $code);
+                $db->delete($attribute->getBackendTable(), ['entity_id = ?' => $id, 'attribute_id = ?' => $attribute->getId(), 'store_id > 0']);
+            }
+            $magento->create(\Magento\Catalog\Model\Product\Action::class)->updateAttributes([$id], $args[1], $args[2] ?? 0);
+            return $id;
 
         case 'key_hash':
             return $db->fetchOne('SELECT value FROM ' . $db->getTableName('core_config_data') . " WHERE path = 'dowaba_ai/general/api_key_hash'");

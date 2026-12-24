@@ -21,10 +21,8 @@ use Dowaba\AiConnector\Model\OrderBuilder;
 use Dowaba\AiConnector\Model\OrderPreview;
 use Dowaba\AiConnector\Model\ProductPrice;
 use Dowaba\AiConnector\Model\ProductStock;
-use Magento\Catalog\Api\ProductRepositoryInterface;
-use Magento\Catalog\Model\Product\Attribute\Source\Status as ProductStatus;
+use Dowaba\AiConnector\Model\ShopProducts;
 use Magento\Catalog\Model\ResourceModel\Category\CollectionFactory as CategoryCollectionFactory;
-use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory as ProductCollectionFactory;
 use Magento\Customer\Api\CustomerRepositoryInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\UrlInterface;
@@ -37,8 +35,7 @@ use Magento\Store\Model\StoreManagerInterface;
 class Dispatcher
 {
     public function __construct(
-        private readonly ProductRepositoryInterface $productRepository,
-        private readonly ProductCollectionFactory $productCollectionFactory,
+        private readonly ShopProducts $shopProducts,
         private readonly CategoryCollectionFactory $categoryCollectionFactory,
         private readonly OrderCollectionFactory $orderCollectionFactory,
         private readonly CustomerRepositoryInterface $customerRepository,
@@ -64,19 +61,7 @@ class Dispatcher
             return ['status' => 400, 'body' => ['error' => 'q parameter required']];
         }
 
-        $collection = $this->productCollectionFactory->create();
-        $collection->addAttributeToSelect(['name', 'sku', 'image', 'status', 'visibility', ...ProductPrice::ATTRIBUTES]);
-        $collection->addAttributeToFilter('status', ProductStatus::STATUS_ENABLED);
-        $collection->addAttributeToFilter([
-            ['attribute' => 'name', 'like' => '%' . $query . '%'],
-            ['attribute' => 'sku', 'like' => '%' . $query . '%'],
-        ]);
-        $collection->setPageSize($limit)->setCurPage(1);
-
-        $data = [];
-        foreach ($collection as $product) {
-            $data[] = $this->shapeProduct($product);
-        }
+        $data = array_map($this->shapeProduct(...), $this->shopProducts->find($query, $limit));
 
         return ['status' => 200, 'body' => ['data' => $data, 'count' => count($data), 'query' => $query]];
     }
@@ -88,12 +73,7 @@ class Dispatcher
             return ['status' => 400, 'body' => ['error' => 'id parameter required']];
         }
 
-        try {
-            $product = $this->productRepository->getById($productId);
-        } catch (\Throwable $e) {
-            return ['status' => 404, 'body' => ['error' => 'product not found', 'product_id' => $productId]];
-        }
-
+        $product = $this->shopProducts->get($productId);
         $description = (string) ($product->getCustomAttribute('description')
             ? $product->getCustomAttribute('description')->getValue() : '');
         $cleanDescription = trim((string) preg_replace('/\s+/u', ' ', strip_tags(html_entity_decode($description, ENT_QUOTES, 'UTF-8'))));
@@ -125,8 +105,8 @@ class Dispatcher
         $allAttributes = [];
         foreach ($ids as $pid) {
             try {
-                $product = $this->productRepository->getById($pid);
-            } catch (\Throwable $e) {
+                $product = $this->shopProducts->get($pid);
+            } catch (ApiException $e) {
                 continue;
             }
             $attrs = $this->shapeAttributes($product);
@@ -172,14 +152,7 @@ class Dispatcher
             return ['status' => 400, 'body' => ['error' => 'product_id or sku required']];
         }
 
-        try {
-            $product = $productId > 0
-                ? $this->productRepository->getById($productId)
-                : $this->productRepository->get($sku);
-        } catch (\Throwable $e) {
-            return ['status' => 404, 'body' => ['error' => 'product not found']];
-        }
-
+        $product = $productId > 0 ? $this->shopProducts->get($productId) : $this->shopProducts->getBySku($sku);
         $stock = $this->productStock->read((int) $product->getId());
         return ['status' => 200, 'body' => ['data' => [
             'product_id' => (int) $product->getId(),
