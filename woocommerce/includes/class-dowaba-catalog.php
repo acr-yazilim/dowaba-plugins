@@ -11,6 +11,9 @@ if (!defined('ABSPATH')) exit;
  */
 final class Catalog {
 
+    /** So many search results are checked at once. */
+    public const PAGE = 1000;
+
     /** Finds a product by ID, or null if visitors cannot find it. Orders and carts use this function too. */
     public static function find(int $product_id): ?\WC_Product {
         $product = $product_id > 0 ? wc_get_product($product_id) : null;
@@ -39,21 +42,33 @@ final class Catalog {
     public static function search(string $query, int $limit): array {
         /** @var \WC_Product_Data_Store_CPT $store */
         $store = \WC_Data_Store::load('product');
-        // Ask for more than needed, because hidden products are removed below.
-        $ids = $store->search_products($query, '', false, false, $limit * 3);
 
-        $categories = get_terms(['taxonomy' => 'product_cat', 'name__like' => $query, 'fields' => 'slugs', 'hide_empty' => true]);
+        // WooCommerce also returns hidden products. Read all results only when the first ones are not enough.
+        $found = [];
+        foreach ([self::PAGE, null] as $size) {
+            $ids   = array_filter($store->search_products($query, '', false, false, $size));
+            $found = [];
+            foreach (array_chunk($ids, self::PAGE) as $page) {
+                $found = array_merge($found, self::ids_in_search(['post__in' => $page, 'orderby' => 'post__in'], $limit));
+                if (count($found) >= $limit) {
+                    break 2;
+                }
+            }
+            if (count($ids) < self::PAGE) {
+                break;
+            }
+        }
+
+        $categories = count($found) < $limit
+            ? get_terms(['taxonomy' => 'product_cat', 'name__like' => $query, 'fields' => 'ids', 'hide_empty' => true])
+            : [];
         if (is_array($categories) && $categories) {
-            $ids = array_merge($ids, wc_get_products([
-                'category' => $categories,
-                'status'   => 'publish',
-                'return'   => 'ids',
-                'limit'    => $limit * 3,
-            ]));
+            // Filters stay on, so that a translation plugin keeps the products of one language.
+            $found = array_merge($found, self::ids_in_search(['suppress_filters' => false], $limit, [['taxonomy' => 'product_cat', 'terms' => $categories]]));
         }
 
         $products = [];
-        foreach (array_unique(array_filter(array_map('intval', $ids))) as $id) {
+        foreach (array_unique($found) as $id) {
             $product = self::find($id);
             if ($product && in_array($product->get_catalog_visibility(), ['visible', 'search'], true)) {
                 $products[] = $product;
@@ -63,6 +78,23 @@ final class Catalog {
             }
         }
         return $products;
+    }
+
+    /**
+     * Products that visitors find in the search of the shop. The database applies the rule before the limit.
+     *
+     * @return int[]
+     */
+    private static function ids_in_search(array $args, int $limit, array $categories = []): array {
+        return get_posts($args + [
+            'post_type'    => 'product',
+            'post_status'  => 'publish',
+            'has_password' => false,
+            'numberposts'  => $limit * 3, // Another plugin can hide some of them while they are read.
+            'fields'       => 'ids',
+            // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- WooCommerce stores the visibility as a term.
+            'tax_query'    => [...$categories, ['taxonomy' => 'product_visibility', 'field' => 'slug', 'terms' => 'exclude-from-search', 'operator' => 'NOT IN']],
+        ]);
     }
 
     /** The fields that every product answer has. */

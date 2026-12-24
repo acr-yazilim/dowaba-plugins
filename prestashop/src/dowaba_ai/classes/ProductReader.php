@@ -19,6 +19,14 @@ class DowabaProductReader
     const MAX_VARIANTS = 60;
     const MAX_DESCRIPTION = 1500;
 
+    /** Matches that are read at most, before the rules below: PrestaShop loads the price of every one. */
+    const MAX_MATCHES = 1000;
+
+    // Where a visitor finds a product. The shop uses the same three rules.
+    const IN_SEARCH = "IN ('both', 'search')";
+    const IN_CATEGORIES = "IN ('both', 'catalog')";
+    const BY_LINK = "<> 'none'";
+
     /** @var Context */
     private $context;
 
@@ -39,18 +47,11 @@ class DowabaProductReader
     public function search(string $query, int $idCategory, int $limit): array
     {
         if ('' === $query) {
-            $ids = $this->visibleIds(null, $idCategory, $limit);
+            $ids = $this->visibleIds(self::IN_CATEGORIES, '1', 'p.id_product DESC', $idCategory, $limit);
         } else {
-            // When a category is also given, read more results first: some of them will be filtered out.
-            $wanted = $idCategory > 0 ? $limit * 5 : $limit;
-            $ids = $this->idsByReference($query);
-            if (!$ids) {
-                $ids = $this->idsBySearchIndex($query, $wanted);
-            }
-            if (!$ids) {
-                $ids = $this->idsByName($query, $wanted);
-            }
-            $ids = $ids ? $this->visibleIds($ids, $idCategory, $limit) : [];
+            $ids = $this->idsByReference($query, self::IN_SEARCH, $idCategory, $limit)
+                ?: $this->idsBySearchIndex($query, $idCategory, $limit)
+                ?: $this->idsByName($query, $idCategory, $limit);
         }
 
         $rows = [];
@@ -62,79 +63,95 @@ class DowabaProductReader
     }
 
     /** The search index of the shop: same words, weights and synonyms as the search box. */
-    private function idsBySearchIndex(string $query, int $limit): array
+    private function idsBySearchIndex(string $query, int $idCategory, int $limit): array
     {
-        $found = Search::find($this->idLang, $query, 1, $limit, 'position', 'desc', false, false, $this->context);
-        $rows = isset($found['result']) && is_array($found['result']) ? $found['result'] : [];
+        $ids = [];
+        // The index does not know the category. Read more only when the best matches are not enough.
+        foreach ([$idCategory > 0 ? $limit * 5 : $limit, self::MAX_MATCHES] as $size) {
+            $found = Search::find($this->idLang, $query, 1, $size, 'position', 'desc', false, false, $this->context);
+            $rows = isset($found['result']) && is_array($found['result']) ? $found['result'] : [];
+            if (!$rows) {
+                break;
+            }
+            $list = implode(',', array_map('intval', array_column($rows, 'id_product')));
+            $ids = $this->visibleIds(self::IN_SEARCH, 'p.id_product IN (' . $list . ')', 'FIELD(p.id_product,' . $list . ')', $idCategory, $limit);
+            if (count($ids) >= $limit || count($rows) < $size) {
+                break;
+            }
+        }
 
-        return array_map('intval', array_column($rows, 'id_product'));
+        return $ids;
     }
 
     /** Used when the index finds nothing, e.g. short words. Every word must be in the name. */
-    private function idsByName(string $query, int $limit): array
+    private function idsByName(string $query, int $idCategory, int $limit): array
     {
         $conditions = [];
         foreach (array_slice(preg_split('/\s+/', $query, -1, PREG_SPLIT_NO_EMPTY), 0, 6) as $word) {
-            $conditions[] = "pl.name LIKE '%" . pSQL(addcslashes($word, '%_')) . "%'";
+            $word = pSQL(addcslashes($word, '%_\\')); // pSQL() also removes HTML tags
+            if ('' !== $word) {
+                $conditions[] = "pl.name LIKE '%" . $word . "%'";
+            }
         }
-        if (!$conditions) {
-            return [];
-        }
-        $rows = Db::getInstance()->executeS(
-            'SELECT DISTINCT pl.id_product FROM `' . _DB_PREFIX_ . 'product_lang` pl
-             WHERE pl.id_lang = ' . $this->idLang . ' AND pl.id_shop = ' . (int) $this->context->shop->id . '
-             AND ' . implode(' AND ', $conditions) . '
-             ORDER BY pl.name ASC LIMIT ' . (int) $limit
-        );
 
-        return array_map('intval', array_column($rows ?: [], 'id_product'));
+        return $conditions ? $this->visibleIds(self::IN_SEARCH, implode(' AND ', $conditions), 'pl.name ASC', $idCategory, $limit) : [];
     }
 
     /** Exact reference or EAN of a product or of one of its variants. */
-    public function idsByReference(string $code): array
+    public function idsByReference(string $code, string $visibility = self::BY_LINK, int $idCategory = 0, int $limit = 1): array
     {
-        $value = "'" . pSQL($code) . "'";
+        $code = trim(pSQL($code)); // pSQL() also removes HTML tags
+        if ('' === $code) {
+            return []; // many products have no reference
+        }
+        $value = "'" . $code . "'";
         $rows = Db::getInstance()->executeS(
             'SELECT id_product FROM `' . _DB_PREFIX_ . 'product` WHERE reference = ' . $value . ' OR ean13 = ' . $value . '
              UNION
              SELECT id_product FROM `' . _DB_PREFIX_ . 'product_attribute` WHERE reference = ' . $value . ' OR ean13 = ' . $value . '
-             LIMIT 20'
+             LIMIT ' . self::MAX_MATCHES
         );
+        $list = implode(',', array_map('intval', array_column($rows ?: [], 'id_product')));
 
-        return array_map('intval', array_column($rows ?: [], 'id_product'));
+        return $list ? $this->visibleIds($visibility, 'p.id_product IN (' . $list . ')', 'p.id_product', $idCategory, $limit) : [];
     }
 
     /**
-     * Keeps the products a visitor can open, in the given order.
+     * Products that match and that a visitor finds. Every rule is in the query: a rule that is applied
+     * after LIMIT loses products that are for sale.
      *
-     * @param int[]|null $ids null = all products of the category
+     * @param string $visibility one of the three constants above
+     * @param string $match SQL condition on p (product) or pl (its texts)
      *
      * @return int[]
      */
-    private function visibleIds(?array $ids, int $idCategory, int $limit): array
+    private function visibleIds(string $visibility, string $match, string $order, int $idCategory, int $limit): array
     {
-        $where = "product_shop.active = 1 AND product_shop.visibility <> 'none'";
-        if (null !== $ids) {
-            $list = implode(',', array_map('intval', array_unique($ids)));
-            $where .= ' AND p.id_product IN (' . $list . ')';
-            $order = 'FIELD(p.id_product,' . $list . ')';
-        } else {
-            $order = 'p.id_product DESC';
+        $where = 'product_shop.active = 1 AND product_shop.visibility ' . $visibility . ' AND (' . $match . ')';
+        $open = '> 0'; // every category
+        if (Group::isFeatureActive()) {
+            $open = 'IN (SELECT id_category FROM `' . _DB_PREFIX_ . 'category_group` WHERE id_group = ' . (int) Group::getCurrent()->id . ')';
+            // The rule of Product::checkAccessStatic(): one category of the product is open for visitors.
+            $where .= ' AND EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'category_product` own
+                WHERE own.id_product = p.id_product AND own.id_category ' . $open . ')';
         }
         if ($idCategory > 0) {
-            // Products of the category and of its sub-categories.
+            // Products of the category and of its sub-categories, when visitors can open them.
             $where .= ' AND EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'category_product` cp
-                INNER JOIN `' . _DB_PREFIX_ . 'category` child ON child.id_category = cp.id_category
-                INNER JOIN `' . _DB_PREFIX_ . 'category` parent ON parent.id_category = ' . $idCategory . '
-                WHERE cp.id_product = p.id_product
+                INNER JOIN `' . _DB_PREFIX_ . 'category` child ON child.id_category = cp.id_category AND child.active = 1
+                INNER JOIN `' . _DB_PREFIX_ . 'category` parent ON parent.id_category = ' . $idCategory . ' AND parent.active = 1
+                WHERE cp.id_product = p.id_product AND child.id_category ' . $open . ' AND parent.id_category ' . $open . '
                 AND child.nleft BETWEEN parent.nleft AND parent.nright)';
         }
         $rows = Db::getInstance()->executeS(
             'SELECT p.id_product FROM `' . _DB_PREFIX_ . 'product` p
              ' . Shop::addSqlAssociation('product', 'p') . '
+             LEFT JOIN `' . _DB_PREFIX_ . 'product_lang` pl ON pl.id_product = p.id_product
+                AND pl.id_lang = ' . $this->idLang . ' AND pl.id_shop = ' . (int) $this->context->shop->id . '
              WHERE ' . $where . ' ORDER BY ' . $order . ' LIMIT ' . (int) ($limit * 2)
         );
 
+        // Ask PrestaShop as well: another module can add its own rule to this function.
         $visible = [];
         foreach ($rows ?: [] as $row) {
             if (count($visible) < $limit && Product::checkAccessStatic((int) $row['id_product'], false)) {
@@ -152,7 +169,7 @@ class DowabaProductReader
      */
     public function load(int $idProduct): Product
     {
-        if ($idProduct <= 0 || !$this->visibleIds([$idProduct], 0, 1)) {
+        if ($idProduct <= 0 || !$this->visibleIds(self::BY_LINK, 'p.id_product = ' . $idProduct, 'p.id_product', 0, 1)) {
             throw new DowabaApiException(404, 'product_not_found', 'Search the product again with psm_product_search.', ['product_id' => $idProduct]);
         }
 

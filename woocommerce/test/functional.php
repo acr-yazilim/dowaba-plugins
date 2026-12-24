@@ -147,6 +147,27 @@ $same('search by name; drafts, private, password and hidden products stay out', 
 $same('search by SKU', ['Kahve Fincanı'], $names($call('GET', '/products', ['q' => 'KF-1'])));
 $same('search by category', 2, count($names($call('GET', '/products', ['q' => 'Mutfak']))));
 $same('search limit', 1, count($names($call('GET', '/products', ['q' => 'Mutfak', 'limit' => 1]))));
+
+// More hidden products than the search reads at once. Visitors find only the last one. It was imported without a product type.
+$crowd  = [];
+$hidden = wc_get_product_visibility_term_ids()['exclude-from-search'];
+for ($i = 0; $i <= Catalog::PAGE; $i++) {
+    $wpdb->insert($wpdb->posts, ['post_type' => 'product', 'post_status' => 'publish', 'post_title' => sprintf('Sandalye %05d', $i)]);
+    $crowd[] = $wpdb->insert_id;
+    $i < Catalog::PAGE && $wpdb->insert($wpdb->term_relationships, ['object_id' => $wpdb->insert_id, 'term_taxonomy_id' => $hidden]);
+}
+$same('a product behind many hidden products', [end($crowd)], array_column($call('GET', '/products', ['q' => 'Sandalye'])[1]['data'], 'product_id'));
+foreach (['posts' => 'ID', 'term_relationships' => 'object_id'] as $table => $column) {
+    $wpdb->query("DELETE FROM {$wpdb->$table} WHERE $column IN (" . implode(',', $crowd) . ')');
+}
+
+// A plugin that hides products with a filter, not in the database.
+$names_shown = $names($call('GET', '/products', ['q' => 'Mutfak']));
+$hide_first  = static fn($value, $product) => $product->get_name() === $names_shown[0] ? 'hidden' : $value;
+add_filter('woocommerce_product_get_catalog_visibility', $hide_first, 10, 2);
+$same('a product hidden by another plugin does not take the place of the next one', [$names_shown[1]], $names($call('GET', '/products', ['q' => 'Mutfak', 'limit' => 1])));
+remove_filter('woocommerce_product_get_catalog_visibility', $hide_first, 10);
+
 $same('search without a result', 0, $call('GET', '/products', ['q' => 'zzzz'])[1]['count']);
 
 $cup = $call('GET', '/product/' . $ids['cup'])[1]['data'];

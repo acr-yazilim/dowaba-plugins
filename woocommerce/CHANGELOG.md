@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.2] - 2026-12-24 — Aramada satılan ürün kaybolmaz
+
+### Düzeltildi
+
+- **Asistan, satışta olan bir ürünü bulamayabiliyordu.** Sonuç sınırı, gizli ürünler ayıklanmadan önce uygulanıyordu. Aranan
+  sözcük çok sayıda gizli, yalnız mağaza sayfasında görünen ya da parolalı üründe de geçiyorsa satılan ürün listeye giremiyordu.
+  Sınır artık yalnız ziyaretçinin aramada bulabildiği ürünleri sayar. Kategori adıyla aramada da kural aynıdır.
+
 ## [0.4.1] - 2026-12-23 — Müşteri numarası kesin eşleşir
 
 ### Güvenlik

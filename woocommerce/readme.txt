@@ -4,7 +4,7 @@ Tags: ai chatbot, chatbot, whatsapp, instagram, live chat
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 0.4.1
+Stable tag: 0.4.2
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -134,6 +134,9 @@ The settings, the access key and the call log are deleted. Your orders stay.
 
 == Changelog ==
 
+= 0.4.2 =
+* Fixed: the product search could miss a product that is for sale when many hidden products matched the same words.
+
 = 0.4.1 =
 * Security: a customer is recognised on WhatsApp only when the phone number in the account has exactly one meaning. In some countries (for example Italy, Germany and Austria) the number of another customer could match.
 
@@ -149,6 +152,9 @@ The settings, the access key and the call log are deleted. Your orders stay.
 The complete history is in [CHANGELOG.md](https://github.com/acr-yazilim/dowaba-plugins/blob/main/woocommerce/CHANGELOG.md).
 
 == Upgrade Notice ==
+
+= 0.4.2 =
+The chatbot finds every product that is for sale, also when hidden products match the same words.
 
 = 0.4.1 =
 Security: the phone number of another customer can no longer match the person who writes on WhatsApp.

@@ -124,7 +124,7 @@ check('manifest status and type', status == 200 and 'json' in headers['Content-T
 check('manifest is not cached', 'no-store' in headers['Cache-Control'], headers['Cache-Control'])
 check('manifest has the 10 functions', [f['slug'] for f in manifest['functions']] == FUNCTIONS)
 check('manifest base url is the shop', manifest['connection']['base_url'] == shop['root'] + 'index.php', manifest['connection'])
-check('manifest version', manifest['plugin_version'] == '0.2.11', manifest['plugin_version'])
+check('manifest version', manifest['plugin_version'] == '0.2.12', manifest['plugin_version'])
 check('manifest name keeps its format', manifest['name'].startswith('PrestaShop — '))
 
 
@@ -243,6 +243,54 @@ check('compare', status == 200 and len(data['data']['products']) == 2, data)
 check('compare needs two', call('compare', {'ids': shop['simple']})[0] == 400)
 status, data = call('stock', {'sku': 'DWB-SIMPLE'})
 check('stock by SKU', status == 200 and data['data']['stock'] == 10, data)
+
+# ---------------------------------------------------------------- a product is found where visitors find it
+# The products that visitors do not find come first, so a limit that is applied too early loses the other ones.
+kinds = [(f'Zq {n} dowasight', kind, 'open', '') for n, kind in enumerate(('none', 'none', 'catalog', 'catalog'))]
+kinds += [('Zq 4 dowasight', 'both', 'closed', ''), ('Zq 5 dowasight', 'both', 'closed', '')]  # not for visitors
+kinds += [('Zq 6 dowasight', 'search', 'open', ''), ('Zq 7 dowasight', 'both', 'open', ''), ('Zq 8 dowasight', 'search', 'open', ''), ('Zq 9 dowasight', 'none', 'open', '')]
+# Eight better matches outside the category.
+kinds += [(f'Dowaglow {n}', 'both', 'home', 'dowaglow') for n in range(8)] + [('Zq lamp', 'none', 'open', ''), ('Lamp', 'both', 'open', 'dowaglow')]
+sight = inside('sight', kinds)
+names = {number: name for name, number in sight['products'].items()}
+
+
+def found(**query):
+    return [names.get(row['product_id'], row['name']) for row in call('products', query)[1].get('data', [])]
+
+
+def on_page(page, words=''):
+    """The same products on a page of the shop, as a visitor sees it."""
+    browser = urllib.request.build_opener()  # follows redirects
+    answer = browser.open(f'{SHOP}/index.php?controller={page}', timeout=300)
+    if words:  # the redirect to the readable address of the page drops the words
+        answer = browser.open(f'{answer.url}{"&" if "?" in answer.url else "?"}s={words}', timeout=300)
+    return sorted({names[int(n)] for n in re.findall(r'data-id-product="(\d+)"', answer.read().decode()) if int(n) in names})
+
+
+in_search = ['Zq 6 dowasight', 'Zq 7 dowasight', 'Zq 8 dowasight']
+in_category = ['Lamp', 'Zq 2 dowasight', 'Zq 3 dowasight', 'Zq 7 dowasight']
+check('the search page of the shop', on_page('search', 'dowasight') == in_search, on_page('search', 'dowasight'))
+check('the category page of the shop', on_page(f'category&id_category={sight["open"]}') == in_category, on_page(f'category&id_category={sight["open"]}'))
+check('search shows what the search page shows', sorted(found(q='dowasight', limit=10)) == in_search, found(q='dowasight', limit=10))
+check('short word shows the same', found(q='zq', limit=10) == in_search, found(q='zq', limit=10))
+check('short word: the limit counts only what visitors find', found(q='zq', limit=1) == in_search[:1], found(q='zq', limit=1))
+check('SKU: the same products', found(q='DWB-SIGHT', limit=2) == in_search[:2], found(q='DWB-SIGHT', limit=2))
+check('category shows what the category page shows', sorted(found(category_id=sight['open'], limit=10)) == in_category, found(category_id=sight['open'], limit=10))
+check('category: the limit counts only what visitors find', found(category_id=sight['open'], limit=1) == ['Lamp'], found(category_id=sight['open'], limit=1))
+check('search in a category: better matches outside it do not hide the product', found(q='dowaglow', category_id=sight['open'], limit=1) == ['Lamp'], found(q='dowaglow', category_id=sight['open'], limit=1))
+check('closed category shows nothing', found(category_id=sight['closed'], limit=10) == [], found(category_id=sight['closed'], limit=10))
+check('closed category: no answer to a search either', found(q='dowaglow', category_id=sight['closed'], limit=10) == [], found(q='dowaglow', category_id=sight['closed'], limit=10))
+inside('config', 'PS_GROUP_FEATURE_ACTIVE', 0)
+check('a shop without customer groups has no closed category', found(category_id=sight['closed'], limit=2) == ['Dowaglow 7', 'Dowaglow 6'], found(category_id=sight['closed'], limit=2))
+inside('config', 'PS_GROUP_FEATURE_ACTIVE', 1)
+check('search for an HTML tag does not find every product', found(q='<a>', limit=10) == [], found(q='<a>', limit=10))
+check('stock for a SKU that is only an HTML tag', call('stock', {'sku': '<a>'})[0] == 404)
+for name, status in (('Zq 0 dowasight', 404), ('Zq 2 dowasight', 200), ('Zq 4 dowasight', 404), ('Zq 6 dowasight', 200)):
+    check(f'{name} by its number', call('product', {'id': sight['products'][name]})[0] == status)
+status, data = call('stock', {'sku': 'DWB-SIGHT'})
+check('stock by a SKU that a hidden product also has', status == 200 and names[data['data']['product_id']] == 'Zq 2 dowasight', data)
+inside('sight', [])
 
 # ---------------------------------------------------------------- order summary
 before = inside('count')

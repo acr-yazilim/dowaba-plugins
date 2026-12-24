@@ -2,6 +2,18 @@
 
 Tüm önemli değişiklikler bu dosyada listelenir. [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) formatı, [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kuralları.
 
+## [0.2.12] - 2026-12-24 — Aramada satılan ürün kaybolmaz
+
+### Fixed
+- **Asistan, satışta olan bir ürünü bulamayabiliyordu.** Sonuç sınırı, ziyaretçinin göremediği ürünler ayıklanmadan önce
+  uygulanıyordu. Kısa sözcükle aramada, kategori listesinde, kategori içinde aramada ve stok koduyla soruda satılan ürün listeye
+  giremeyebiliyordu. Kuralların hepsi artık sınırdan önce uygulanır.
+- **Ürün, mağazada nerede görünüyorsa asistanda da orada görünür.** "Yalnız katalog" ürünü stok koduyla ya da kısa sözcükle
+  aramada çıkmaz; "yalnız arama" ürünü kategori listesinde çıkmaz. İkisinin de ayrıntısı ve stoğu ürün numarasıyla okunur.
+- Aynı stok kodunu taşıyan ürünlerden ilki gizliyse stok sorusu "bulunamadı" cevabı alıyordu. Artık satılan ürünün stoğu gelir.
+- Ziyaretçiye kapalı ya da pasif bir kategorinin numarasıyla o kategorideki ürünler listelenebiliyordu. Artık liste boştur.
+- Yalnız HTML etiketinden oluşan bir arama (`<a>`) bütün ürünleri getiriyordu. Artık sonuç vermez.
+
 ## [0.2.11] - 2026-12-23 — Müşteri numarası kesin eşleşir
 
 ### Security

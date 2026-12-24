@@ -100,6 +100,50 @@ function run(string $action, array $args): array
             $result = ['ok' => true];
             break;
 
+        case 'sight': // products that a visitor finds only in some places, and one category for them. An empty list removes them.
+            foreach ($db->executeS('SELECT DISTINCT id_product FROM ' . _DB_PREFIX_ . "product_lang WHERE link_rewrite = 'dowasight'", true, false) as $row) {
+                (new Product((int) $row['id_product']))->delete();
+            }
+            foreach ($db->executeS('SELECT DISTINCT id_category FROM ' . _DB_PREFIX_ . "category_lang WHERE link_rewrite = 'dowasight'", true, false) as $row) {
+                (new Category((int) $row['id_category']))->delete();
+            }
+            if (!$args[0]) {
+                $result = ['ok' => true];
+                break;
+            }
+            $texts = function (string $text): array {
+                return array_fill_keys(array_column(Language::getLanguages(false), 'id_lang'), $text);
+            };
+            $home = (int) Configuration::get('PS_HOME_CATEGORY');
+            $result = ['home' => $home];
+            foreach (['open', 'closed'] as $name) {
+                $category = new Category();
+                $category->name = $texts("Zone $name");
+                $category->link_rewrite = $texts('dowasight');
+                $category->id_parent = $home;
+                $category->active = true;
+                $category->add();
+                $result[$name] = (int) $category->id;
+            }
+            $db->delete('category_group', 'id_category = ' . $result['closed'] . ' AND id_group = ' . (int) Configuration::get('PS_UNIDENTIFIED_GROUP'));
+            foreach ($args[0] as [$name, $visibility, $category, $description]) {
+                $product = new Product();
+                $product->reference = 'DWB-SIGHT';
+                $product->price = 5;
+                $product->visibility = $visibility;
+                $product->id_category_default = $result[$category];
+                $product->name = $texts($name);
+                $product->link_rewrite = $texts('dowasight');
+                $product->description = $texts($description);
+                $product->add();
+                // A product of the shop's main category is also in the closed one: the closed one must not tell that.
+                $product->addToCategories('home' === $category ? [$home, $result['closed']] : [$result[$category]]);
+                StockAvailable::setQuantity((int) $product->id, 0, 10);
+                Search::indexation(false, (int) $product->id);
+                $result['products'][$name] = (int) $product->id;
+            }
+            break;
+
         case 'variant': // gives a simple product its first variant, or removes it again
             $product = new Product((int) $args[0]);
             if ($args[1]) {

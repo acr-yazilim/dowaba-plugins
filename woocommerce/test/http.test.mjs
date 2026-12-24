@@ -73,6 +73,18 @@ test('a store with plain permalinks works too', async () => {
   assert.equal((await response.json()).count, 1);
 });
 
+test('the limit counts only products that visitors find', async () => {
+  for (const query of ['Masa', 'Aydinlatma']) { // a word of the names, the name of the category
+    for (const limit of [1, 10]) {
+      const answer = await (await fetch(`${API}/products?q=${query}&limit=${limit}`, { headers: auth() })).json();
+      assert.deepEqual(answer.data.map((product) => product.product_id), [ids.lamp], `${query}, limit ${limit}`);
+    }
+  }
+  // The shop agrees: WooCommerce opens the product at once when its own search finds only one.
+  const page = await fetch(`${SHOP}/?s=Masa&post_type=product`);
+  assert.ok(page.redirected && (await page.text()).includes(` postid-${ids.lamp} `), page.url);
+});
+
 test('two confirmations at the same moment create one order', async () => {
   const preview = await (await post('/order/preview', { items: [{ product_id: ids.virtual }], customer: buyer })).json();
   const body = { preview_id: preview.preview_id, confirmed: true };

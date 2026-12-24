@@ -27,10 +27,10 @@ Müşteri: "Sipariş et" → AI özet → "Onaylıyor musun?" → "Evet"
 
 | Platform | En Son Versiyon | ZIP Download | Marketplace |
 |---|---|---|---|
-| **PrestaShop 1.7 – 9.2** | **v0.2.11** | — (yalnızca Addons üzerinden) | ✅ [PrestaShop Addons](https://addons.prestashop.com/en/customer-service/97927-dowaba-ai-sell-on-whatsapp-instagram-tiktok.html) |
+| **PrestaShop 1.7 – 9.2** | **v0.2.12** | — (yalnızca Addons üzerinden) | ✅ [PrestaShop Addons](https://addons.prestashop.com/en/customer-service/97927-dowaba-ai-sell-on-whatsapp-instagram-tiktok.html) |
 | **OpenCart 4.x** | **v0.2.24** | [⬇️ OC4 ZIP](https://github.com/acr-yazilim/dowaba-plugins/releases/download/opencart-v0.2.24/dowaba_ai.ocmod.zip) | [📦 OpenCart Marketplace](https://www.opencart.com/index.php?route=marketplace/extension/info&extension_id=48534) |
 | **OpenCart 3.x** | **v0.2.24** | [⬇️ OC3 ZIP](https://github.com/acr-yazilim/dowaba-plugins/releases/download/opencart-v0.2.24/dowaba-opencart-oc3-0.2.24.ocmod.zip) | [📦 OpenCart Marketplace](https://www.opencart.com/index.php?route=marketplace/extension/info&extension_id=48534) (aynı listing) |
-| **WooCommerce 9.0+** (WordPress 6.5+) | **v0.4.1** | [⬇️ ZIP indir](https://github.com/acr-yazilim/dowaba-plugins/releases/download/woocommerce-v0.4.1/dowaba-ai-0.4.1.zip) | ⏳ WordPress.org başvurusu hazırlanıyor |
+| **WooCommerce 9.0+** (WordPress 6.5+) | **v0.4.2** | [⬇️ ZIP indir](https://github.com/acr-yazilim/dowaba-plugins/releases/download/woocommerce-v0.4.2/dowaba-ai-0.4.2.zip) | ⏳ WordPress.org başvurusu hazırlanıyor |
 | **Magento 2.4.x** | **v0.1.5** | [⬇️ ZIP indir](https://github.com/acr-yazilim/dowaba-plugins/releases/download/magento-v0.1.5/dowaba-magento-aiconnector-0.1.5.zip) | ⏳ Adobe Commerce Marketplace submission |
 | **Shopify** | — | Shopify App Store'dan kurulur (dosya yok) | ⏳ App Store incelemesi; henüz yayında değil |
 | **ikas** | — | DoWaba panelinden bağlanır (dosya yok) | Kendi ikas panelinde açılan özel uygulamayla bağlanır ([ikas.md](./ikas.md)); ikas App Store başvurusu hazırlanıyor |
@@ -54,7 +54,7 @@ Müşteri: "Sipariş et" → AI özet → "Onaylıyor musun?" → "Evet"
 4. **DoWaba'ya bağlan** düğmesine bas → DoWaba formu dolu açılır → işletmeni seç → **Bağla ve İçe Aktar**
 
 ### WooCommerce
-1. [⬇️ WooCommerce ZIP](https://github.com/acr-yazilim/dowaba-plugins/releases/download/woocommerce-v0.4.1/dowaba-ai-0.4.1.zip) indir
+1. [⬇️ WooCommerce ZIP](https://github.com/acr-yazilim/dowaba-plugins/releases/download/woocommerce-v0.4.2/dowaba-ai-0.4.2.zip) indir
 2. WP admin → Plugins → Add New → Upload Plugin → ZIP'i yükle → Activate
 3. Kurulum ekranı açılır (WooCommerce → DoWaba AI) → **Connect to DoWaba** → işletmeni seç
 4. Eski "dowaba-ai" eklentisi (0.3.1 ve öncesi) varsa önce onu devre dışı bırak ve sil

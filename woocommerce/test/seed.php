@@ -93,6 +93,14 @@ $ids['password']  = $make(new WC_Product_Simple(), ['name' => 'Gizli Parolalı F
 $ids['hidden']    = $make(new WC_Product_Simple(), ['name' => 'Listelenmeyen Fincan', 'sku' => 'LF-1', 'regular_price' => '10', 'catalog_visibility' => 'hidden']);
 $ids['no_price']  = $make(new WC_Product_Simple(), ['name' => 'Fiyatsız Vazo']);
 
+// ---- many products that visitors do not find, and one that they do: it comes last in the search and in the category
+$lamps = term_exists('Aydinlatma', 'product_cat') ?: wp_insert_term('Aydinlatma', 'product_cat');
+$ids['lamp'] = $make(new WC_Product_Simple(), ['name' => 'Masa lambası 9', 'regular_price' => '10', 'category_ids' => [(int) $lamps['term_id']], 'date_created' => '2020-01-01']);
+foreach (['catalog', 'catalog', 'hidden', 'hidden', 'password', 'password', 'password', 'password'] as $number => $kind) {
+    $make(new WC_Product_Simple(), ['name' => "Masa lambası $number", 'regular_price' => '10', 'category_ids' => [(int) $lamps['term_id']]]
+        + ($kind === 'password' ? ['post_password' => 'x'] : ['catalog_visibility' => $kind]));
+}
+
 $size = new WC_Product_Attribute();
 $size->set_name('Size');
 $size->set_options(['S', 'M']);

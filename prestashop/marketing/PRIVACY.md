@@ -1,7 +1,7 @@
 # Privacy Policy — Dowaba AI Integration for PrestaShop
 
 **Effective Date**: 2026-05-26
-**Last Updated**: 2026-12-23 (module 0.2.11)
+**Last Updated**: 2026-12-24 (module 0.2.12)
 
 This document describes how the Dowaba AI Integration module processes data from your PrestaShop store and customers. The module is open source ([MIT License](../LICENSE)); the connected SaaS service is **Dowaba** (https://dowaba.com), operated by ACR Yapay Zeka Eğitim ve Bilişim Teknolojileri Ltd. Şti. (Burdur Teknokent, Turkey).
 

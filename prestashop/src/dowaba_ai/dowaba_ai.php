@@ -58,7 +58,7 @@ class Dowaba_Ai extends Module
     {
         $this->name = 'dowaba_ai';
         $this->tab = 'social_networks';
-        $this->version = '0.2.11';
+        $this->version = '0.2.12';
         $this->author = 'ACR Yapay Zeka (DoWaba)';
         $this->need_instance = 0;
         // Plain strings on purpose: the validator of PrestaShop reads them without running the code.

@@ -48,7 +48,7 @@ result=$(wp "$SITE" eval '
   global $wpdb;
   \DowabaAI\Installer::maybe_install();
   echo DOWABA_AI_VERSION, " ", (int) (bool) $wpdb->get_var("SHOW TABLES LIKE \"{$wpdb->prefix}dowaba_audit\""), " ", get_option("dowaba_ai_audit_retention_days"), " ", get_option("dowaba_ai_status"), " ", get_option("dowaba_ai_scope_write");' 2>/dev/null)
-[[ "$result" == "0.4.1 1 30 0 0" ]] || fail "after the old plugin is deleted: $result"
+[[ "$result" == "0.4.2 1 30 0 0" ]] || fail "after the old plugin is deleted: $result"
 echo "update from 0.3.1: passed"
 
 # ---- 2. the 10 functions
