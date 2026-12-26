@@ -2,6 +2,29 @@
 
 Tüm önemli değişiklikler bu dosyada listelenir. [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) formatı, [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kuralları.
 
+## [0.3.0] - 2026-12-26 — Kurulum mağazanın içinde
+
+### Added
+- **Modülün kendi sayfasında çalışan ekran.** Mağaza sahibi DoWaba hesabını e-postasına gelen 6 haneli kodla açar, asistanı
+  kendi ürünleriyle dener, WhatsApp ve Instagram'ı bağlar, kredisini görür, asistanı açıp kapatır. Mağaza panelinden çıkması
+  gerekmez.
+- DoWaba hesabı olan kişi mağazasını o hesaba bağlar; modülü yeniden kuran mağaza eski asistanına döner.
+- "Başla"ya basmadan DoWaba'ya hiçbir bilgi gitmez. Ekran, hangi bilginin gideceğini ve yapay zeka cevaplarının ücretli
+  olduğunu önceden yazar.
+- Yönetim menüsünde, "Müşteri Hizmetleri" altında "DoWaba AI" girişi.
+- Modül güncellenince yeni işlev listesi DoWaba'ya kendiliğinden gider. Ekranla bağlanan mağazada "yeniden bağlanın" uyarısı
+  çıkmaz.
+
+### Changed
+- Eski yolla bağlı mağazada hiçbir şey değişmez: üç adımlı sayfa ve anahtar aynen çalışır. Yeni kurulumda elle bağlama
+  "Gelişmiş" bölümündedir.
+
+### Security
+- Tarayıcı yalnız mağazayla konuşur; DoWaba'ya isteği mağazanın sunucusu atar. Mağazanın DoWaba sırrı veritabanında şifreli
+  durur, çözen anahtar veritabanının dışındadır. Mağaza anahtarının yine yalnız özeti saklanır.
+- Kanal bağlama ve DoWaba paneline geçiş, kodu yazan tarayıcıya bağlıdır. Tarayıcının anahtarı JavaScript'in okuyamadığı bir
+  çerezde durur.
+
 ## [0.2.13] - 2026-12-25 — PrestaShop denetleyicisi yeşil
 
 ### Changed

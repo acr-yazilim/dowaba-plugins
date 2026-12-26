@@ -25,6 +25,8 @@ Müşterileriniz zaten WhatsApp ve Instagram'dan soruyor: Stokta var mı? Hangi 
 - Sipariş bilgisini yalnız siparişi veren kişiye verir.
 - Modül ekranı Türkçe, İngilizce, Fransızca, İspanyolca, İtalyanca, Almanca ve Lehçedir. Asistan müşterinin dilinde cevap verir.
 
+**Kurulum mağaza panelinden çıkmadan biter (0.3.0).** Modülün sayfasında e-posta adresinizi yazar, gelen 6 haneli kodla hesabınızı açarsınız. Aynı sayfada asistanı kendi ürünlerinizle dener, WhatsApp ve Instagram'ı bağlar, kredinizi görürsünüz. "Başla"ya basmadan DoWaba'ya hiçbir bilgi gitmez.
+
 DoWaba hesabı gerekir ve ücretsizdir. Yapay zeka cevapları modülden ayrı ücretlidir: Türkiye'de 100 TL'den başlayan ön ödemeli kredi ya da kendi Gemini veya OpenAI anahtarınız. Kredi bitince asistan durur; otomatik ödeme alınmaz. WhatsApp'ın kendi ücretleri ayrıdır.
 
 ## Görseller

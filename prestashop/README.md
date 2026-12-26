@@ -26,11 +26,28 @@ Mağaza açıklaması ve görsel yönetimi: dowaba deposu `magaza-basvuru/presta
 ## Kurulum
 
 1. PrestaShop yönetiminde **Modules > Module Manager > Upload a module** ile ZIP dosyasını yükle, **Configure**'a tıkla.
-2. **Create a free account** ile DoWaba hesabı aç ve orada mağazan için bir site oluştur.
-3. PrestaShop'a dön, **Connect to DoWaba**'ya, sonra **Finish on DoWaba**'ya tıkla. Adres ve anahtar doldurulmuş gelir.
-4. DoWaba panelinde WhatsApp ya da Instagram'ı bağla.
+   Sayfa menüde **Customer Service > DoWaba AI** altındadır.
+2. **Start**'a bas, e-posta adresini yaz ve gelen 6 haneli kodu gir. DoWaba hesabın böyle açılır.
+3. Aynı sayfada asistanı kendi ürünlerinle dene, sonra WhatsApp ya da Instagram'ı bağla.
+
+Mağaza adresi `https` olmalı ve internetten açılmalı. Ekranı kullanamayan mağaza aynı sayfadaki **Advanced: connect by hand**
+bölümünden bağlanır: DoWaba'da hesap ve site aç, **Connect to DoWaba**'ya, sonra **Finish on DoWaba**'ya tıkla.
 
 Ayrıntılı kılavuz: `src/dowaba_ai/docs/readme_en.pdf` (ayrıca `fr`, `es`, `it`).
+
+## Modül ekranı
+
+Mağaza sahibi hesabını, deneme sohbetini, kanallarını ve kredisini mağaza panelinden çıkmadan görür.
+
+- Tarayıcı yalnız mağazayla konuşur; DoWaba'ya isteği mağazanın sunucusu atar. **Start**'a basılmadan hiçbir bilgi gitmez.
+- Mağazanın DoWaba sırrı veritabanında şifreli durur. Mağaza anahtarının yalnız özeti saklanır.
+- Kanal bağlamak ve DoWaba paneline geçmek için tarayıcı bir kez e-posta koduyla onaylanır. Başka bir yönetici kendi
+  tarayıcısında aynı şeyi yapar.
+- Hesabı yalnız mağazanın ana yöneticisi (SuperAdmin) açar.
+- E-posta DoWaba'da kayıtlıysa mağaza sahibi DoWaba'da oturum açıp mağazayı onaylar. Bu mağazanın asistanı ve kanalları DoWaba
+  panelinden yönetilir; ekran durumu gösterir ve panele bağlantı verir.
+- Modülü yeniden kuran mağaza aynı e-posta adresine gelen kodla eski asistanına döner.
+- Yapay zeka cevapları ücretlidir; kredi DoWaba panelinde yüklenir.
 
 ## 10 fonksiyon
 
@@ -46,13 +63,18 @@ Ayrıntılı kılavuz: `src/dowaba_ai/docs/readme_en.pdf` (ayrıca `fr`, `es`, `
 
 | Yer | İş |
 |---|---|
-| `src/dowaba_ai/dowaba_ai.php` | Kurulum ve modül ekranı |
-| `src/dowaba_ai/controllers/front/manifest.php` | DoWaba'nın okuduğu fonksiyon listesi |
+| `src/dowaba_ai/dowaba_ai.php` | Kurulum ve modül sayfası |
+| `src/dowaba_ai/views/js/screen.js`, `views/css/screen.css` | Ekran. PrestaShop'a bağlı değildir; metinleri ve adresleri sayfadaki JSON'dan alır |
+| `src/dowaba_ai/classes/Screen.php` | Ekranın sunucu tarafı: tarayıcının isteğini süzer, DoWaba'ya iletir |
+| `src/dowaba_ai/classes/ScreenTexts.php` | Ekranın İngilizce metinleri |
+| `src/dowaba_ai/classes/Client.php`, `Registration.php` | dowaba.com istekleri; mağazanın kaydı ve şifreli sırrı |
+| `src/dowaba_ai/classes/Manifest.php` | DoWaba'ya giden fonksiyon listesi |
 | `src/dowaba_ai/controllers/front/api.php` | Asistanın çağrıları; işi `classes/` yapar |
 | `i18n/texts.json` | Modül ekranının çevirileri |
 | `marketing/guide/` | Kılavuz metinleri ve PDF üretici |
 
-`manifest.php` değişirse `Dowaba_Ai::MANIFEST_REVISION` sayısını artır: modül ekranı mağazaya "yeniden bağlan" der.
+Fonksiyon listesi değişirse `DowabaManifest::REVISION` sayısını artır: elle bağlanmış mağaza "yeniden bağlan" uyarısını görür.
+Ekranla bağlanan mağaza yeni listeyi kendisi gönderir.
 
 ## Test
 
@@ -62,6 +84,14 @@ docker compose -f docker/docker-compose.yml up -d --wait    # üç mağaza: Pres
 ./test/run.sh                                               # ZIP'i üçüne kurar, HTTP ve tarayıcı testlerini aynı anda koşar
 ./test/run.sh 82                                            # yalnız bir mağaza; bellek azsa mağazaları sırayla dene
 docker compose -f docker/docker-compose.yml down -v         # mağazaları kapatır ve verilerini siler
+```
+
+Ekranın testleri (`test/screen_test.py`) dowaba.com yerine `test/fake_dowaba.py` ile koşar. Ekranı elle denemek için sahte sunucuyu
+başlat ve deneme mağazasına adresini yaz:
+
+```bash
+python3 test/fake_dowaba.py 9092
+docker exec dwb-ps-82 sh -c "echo \"<?php define('DOWABA_AI_SERVER', 'http://host.docker.internal:9092');\" > config/defines_custom.inc.php"
 ```
 
 ## 🛠️ Geliştirici / Marketplace

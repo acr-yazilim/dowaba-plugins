@@ -1,6 +1,6 @@
 # PrestaShop Marketplace - ficha de producto, español
 
-Versión 0.2.13. Traducción de `MARKETPLACE_LISTING_EN.md`; cambiar los cuatro idiomas a la vez.
+Versión 0.3.0. Traducción de `MARKETPLACE_LISTING_EN.md`; cambiar los cuatro idiomas a la vez.
 
 ## Nombre
 
@@ -57,10 +57,12 @@ Idiomas
 
 ## Instalación
 
-1. Instale el módulo y haga clic en Configurar.
-2. Haga clic en «Crear una cuenta gratis» y cree un sitio para su tienda en DoWaba.
-3. De vuelta en PrestaShop, haga clic en «Conectar con DoWaba» y después en «Terminar en DoWaba». La dirección y la clave ya están rellenadas.
-4. Conecte WhatsApp o Instagram en el panel de DoWaba y pregunte a su asistente por un producto.
+1. Instale el módulo y haga clic en Configurar. Después encontrará la página en el menú: Servicio al cliente > DoWaba AI.
+2. Haga clic en «Empezar», escriba su correo electrónico y el código de 6 cifras que reciba. Su cuenta de DoWaba queda abierta.
+3. En la misma página, pregunte a su asistente por un producto de su tienda.
+4. Conecte WhatsApp o Instagram.
+
+Todo se hace en su back office. No se envía nada a DoWaba antes de que haga clic en «Empezar»; la página indica qué se enviará.
 
 La conexión tarda unos minutos. WhatsApp o Instagram pueden necesitar más tiempo para aprobar su número o cuenta.
 
