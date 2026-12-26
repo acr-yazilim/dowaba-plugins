@@ -1,5 +1,8 @@
 {*
- * DoWaba AI for PrestaShop - Connection panel of the module page
+ * DoWaba AI for PrestaShop - Connection by hand, in three steps
+ *
+ * The whole module page of a shop that was connected this way. For all others it is under "Advanced" of
+ * screen.tpl.
  *
  * $dowaba_state tells what the shop owner has to do next:
  *   new        nothing done yet
@@ -7,6 +10,7 @@
  *   waiting    key exists, DoWaba has not called yet
  *   connected  DoWaba has called
  *   update     connected with an older version, connect once more to get the new functions
+ *   screen     connected with the screen, see screen.tpl
  *
  * @author    Aydın Acar <support@dowaba.com>
  * @copyright 2024-2026 Aydın Acar (DoWaba)
@@ -48,7 +52,8 @@
             {l s='Last request from DoWaba:' mod='dowaba_ai'} {$dowaba_last_used|escape:'html':'UTF-8'}
         </div>
     {elseif $dowaba_state == 'waiting'}
-        <div class="alert alert-info">{l s='The key is created, but DoWaba has not asked this shop for anything yet. If you did not finish the connection, click the button in step 2 again.' mod='dowaba_ai'}</div>
+        <div class="alert alert-info">{l s='The key is created, but DoWaba has not asked this shop for anything yet. If you did not finish the connection, click the button in step 2 again.' mod='dowaba_ai'}
+            <br><a id="dowaba-new-screen" href="{$dowaba_action|escape:'html':'UTF-8'}&amp;dowaba_screen=1">{l s='Or set everything up on this page, without going to DoWaba.' mod='dowaba_ai'}</a></div>
     {elseif $dowaba_state == 'update'}
         <div class="alert alert-warning">
             <strong>{l s='The module was updated. Please connect once more.' mod='dowaba_ai'}</strong>
@@ -70,7 +75,7 @@
             <form action="{$dowaba_action|escape:'html':'UTF-8'}" method="post" style="display:inline;">
                 <button type="submit" name="submitDowabaConnect" value="1" id="dowaba-connect-button"
                         class="btn {if $dowaba_state == 'finish' || $dowaba_state == 'connected'}btn-default{else}btn-primary btn-lg{/if}"
-                        {if $dowaba_state == 'connected' || $dowaba_state == 'update'}onclick="return confirm('{l s='A new key replaces the old one. The assistant stops reading this shop until you finish the connection on DoWaba. Continue?' mod='dowaba_ai' js=1}');"{/if}>
+                        {if in_array($dowaba_state, ['connected', 'update', 'screen'])}onclick="return confirm('{l s='A new key replaces the old one. The assistant stops reading this shop until you finish the connection on DoWaba. Continue?' mod='dowaba_ai' js=1}');"{/if}>
                     <i class="icon-link"></i>
                     {if $dowaba_state == 'new'}{l s='Connect to DoWaba' mod='dowaba_ai'}{else}{l s='Connect again' mod='dowaba_ai'}{/if}
                 </button>

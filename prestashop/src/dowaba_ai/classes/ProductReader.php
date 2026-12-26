@@ -162,6 +162,15 @@ class DowabaProductReader
         return $visible;
     }
 
+    /** Name of one product that a visitor can buy, for the example question of the screen. '' = there is none. */
+    public function sampleName(): string
+    {
+        // The oldest one: a name that changes with every new product would be sent to DoWaba again and again.
+        $ids = $this->visibleIds(self::IN_SEARCH, "product_shop.available_for_order = 1 AND pl.name <> ''", 'p.id_product', 0, 1);
+
+        return $ids ? (string) (new Product($ids[0], false, $this->idLang))->name : '';
+    }
+
     // ---------------------------------------------------------------- one product
 
     /**

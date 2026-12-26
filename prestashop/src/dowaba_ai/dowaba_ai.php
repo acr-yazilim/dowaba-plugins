@@ -6,12 +6,15 @@
  * and reads products, stock and orders from this shop. The storefront does not change.
  *
  * Where to find what:
- *   controllers/front/manifest.php  tells DoWaba which functions exist
- *   controllers/front/api.php       answers the calls of the assistant
- *   classes/                        catalog, orders, API key, database tables
- *   translations/                   made from i18n/*.json, see build.sh in the repository
+ *   views/js/screen.js, classes/Screen.php  the screen of the module page: account, test chat, channels, credit
+ *   views/templates/admin/                  the module page
+ *   controllers/front/api.php               answers the calls of the assistant
+ *   controllers/front/manifest.php          tells DoWaba which functions exist
+ *   classes/                                catalog, orders, API key, database tables
+ *   translations/                           made from i18n/*.json, see build.sh in the repository
  *
- * This file must stay readable for PHP 5.6, so that old servers get a clear message in install().
+ * This file must stay readable for PHP 5.6, so that old servers get a clear message in install(). Constants
+ * with "public" are not, that is why they are in the classes.
  *
  * @author    Aydın Acar <support@dowaba.com>
  * @copyright 2024-2026 Aydın Acar (DoWaba)
@@ -24,7 +27,7 @@ if (!defined('_PS_VERSION_')) {
 }
 
 if (PHP_VERSION_ID >= 70100) {
-    foreach (['ApiException', 'Phone', 'StoreUrl', 'Schema', 'Auth', 'ScopeGuard', 'AuditLogger', 'ProductReader', 'OrderReader', 'OrderPreview', 'OrderBuilder'] as $dowabaClass) {
+    foreach (['ApiException', 'Json', 'Phone', 'StoreUrl', 'Schema', 'Auth', 'ScopeGuard', 'AuditLogger', 'ProductReader', 'OrderReader', 'OrderPreview', 'OrderBuilder', 'Manifest', 'Registration', 'Client', 'Screen', 'ScreenTexts', 'MenuEntry'] as $dowabaClass) {
         require_once dirname(__FILE__) . '/classes/' . $dowabaClass . '.php';
     }
     unset($dowabaClass);
@@ -32,33 +35,11 @@ if (PHP_VERSION_ID >= 70100) {
 
 class Dowaba_Ai extends Module
 {
-    public const DOWABA_URL = 'https://dowaba.com';
-
-    /**
-     * Raise this number when controllers/front/manifest.php changes. DoWaba keeps a copy of the
-     * manifest, so the module page then asks the shop owner to connect once more.
-     */
-    public const MANIFEST_REVISION = 2;
-
-    /** Settings and their values after the installation. */
-    public const SETTINGS = [
-        'DOWABA_AI_STATUS' => 0,
-        'DOWABA_AI_SCOPE_READ' => 1,
-        'DOWABA_AI_SCOPE_WRITE' => 0,
-        'DOWABA_AI_AUDIT_RETENTION_DAYS' => 30,
-        'DOWABA_AI_IP_WHITELIST' => '',
-        'DOWABA_AI_MANIFEST_BASE_URL' => '',
-        'DOWABA_AI_API_KEY_HASH' => '',
-        'DOWABA_AI_API_KEY_PREFIX' => '',
-        'DOWABA_AI_API_KEY_LAST_USED' => '',
-        'DOWABA_AI_CONNECTED_REVISION' => 0,
-    ];
-
     public function __construct()
     {
         $this->name = 'dowaba_ai';
         $this->tab = 'social_networks';
-        $this->version = '0.2.13';
+        $this->version = '0.3.0';
         $this->author = 'ACR Yapay Zeka (DoWaba)';
         $this->need_instance = 0;
         // Plain strings on purpose: the validator of PrestaShop reads them without running the code.
@@ -88,10 +69,10 @@ class Dowaba_Ai extends Module
         if (Shop::isFeatureActive()) {
             Shop::setContext(Shop::CONTEXT_ALL);
         }
-        if (!parent::install() || !DowabaSchema::install()) {
+        if (!parent::install() || !DowabaSchema::install() || !DowabaMenuEntry::install()) {
             return false;
         }
-        foreach (self::SETTINGS as $name => $value) {
+        foreach (DowabaSchema::SETTINGS as $name => $value) {
             Configuration::updateValue($name, $value);
         }
 
@@ -100,17 +81,27 @@ class Dowaba_Ai extends Module
 
     public function uninstall()
     {
-        foreach (array_keys(self::SETTINGS) as $name) {
+        $this->screen()->disconnect();
+        foreach (array_keys(DowabaSchema::SETTINGS) as $name) {
             Configuration::deleteByName($name);
         }
 
-        return DowabaSchema::uninstall() && parent::uninstall();
+        return DowabaMenuEntry::uninstall() && DowabaSchema::uninstall() && parent::uninstall();
+    }
+
+    /**
+     * @return DowabaScreen
+     */
+    public function screen()
+    {
+        return new DowabaScreen($this, $this->context);
     }
 
     // ================================================================ module page
 
     /**
-     * Page behind the "Configure" button.
+     * Page behind the "Configure" button: the screen, or the three steps by hand for a shop that was connected
+     * that way. The steps are also under "Advanced" of the screen.
      */
     public function getContent()
     {
@@ -123,19 +114,39 @@ class Dowaba_Ai extends Module
             $message = $this->saveSettings();
         }
 
-        return $message . $this->renderConnectPanel($newKey, $wasConnected) . $this->renderSettings();
+        $this->assignConnectPanel($newKey, $wasConnected);
+        $byHand = Configuration::get('DOWABA_AI_API_KEY_HASH') && !DowabaRegistration::exists();
+        if ($byHand && !Tools::getValue('dowaba_screen')) {
+            return $message . $this->display(__FILE__, 'views/templates/admin/configure_header.tpl') . $this->renderSettings();
+        }
+
+        // The version in the address makes browsers load the new files after an update.
+        $files = $this->_path . 'views/';
+        $this->context->controller->addJS($files . 'js/screen.js?v=' . $this->version);
+        $this->context->controller->addCSS($files . 'css/screen.css?v=' . $this->version, 'all', null, false);
+        $this->context->smarty->assign([
+            'dowaba_screen' => json_encode($this->screen()->pageData()),
+            'dowaba_settings' => $this->renderSettings(),
+            'dowaba_settings_open' => Tools::isSubmit('submitDowabaSettings'),
+        ]);
+
+        return $message . $this->display(__FILE__, 'views/templates/admin/screen.tpl');
     }
 
     /**
-     * One click: switches the connection on and creates the key.
+     * Connection by hand, one click: switches the connection on and creates the key.
      *
      * @return string The new key. It is shown once, the shop keeps only its hash.
      */
     private function connect()
     {
+        // The new key replaces the one that the screen gave to DoWaba, so that registration ends here.
+        $this->screen()->disconnect();
+        DowabaRegistration::restore();
+
         Configuration::updateValue('DOWABA_AI_STATUS', 1);
         Configuration::updateValue('DOWABA_AI_SCOPE_READ', 1);
-        Configuration::updateValue('DOWABA_AI_CONNECTED_REVISION', self::MANIFEST_REVISION);
+        Configuration::updateValue('DOWABA_AI_CONNECTED_REVISION', DowabaManifest::REVISION);
 
         return DowabaAuth::generateKey();
     }
@@ -170,10 +181,12 @@ class Dowaba_Ai extends Module
     }
 
     /**
+     * Values for configure_header.tpl.
+     *
      * @param string $newKey Key created by this request, or empty
      * @param bool $wasConnected True when an older key existed before this request
      */
-    private function renderConnectPanel($newKey, $wasConnected)
+    private function assignConnectPanel($newKey, $wasConnected)
     {
         $manifestUrl = DowabaStoreUrl::manifest();
         $lastUsed = (string) Configuration::get('DOWABA_AI_API_KEY_LAST_USED');
@@ -183,31 +196,31 @@ class Dowaba_Ai extends Module
             $state = 'finish';
         } elseif (!$hasKey) {
             $state = 'new';
-        } elseif ((int) Configuration::get('DOWABA_AI_CONNECTED_REVISION') !== self::MANIFEST_REVISION) {
+        } elseif (DowabaRegistration::exists()) {
+            $state = 'screen';
+        } elseif ((int) Configuration::get('DOWABA_AI_CONNECTED_REVISION') !== DowabaManifest::REVISION) {
             $state = 'update';
         } else {
             $state = $lastUsed ? 'connected' : 'waiting';
         }
 
         // The key travels behind "#". Browsers never send that part to a server, so it is in no log.
-        $connectUrl = self::DOWABA_URL . '/admin/connect?platform=prestashop&manifest=' . rawurlencode($manifestUrl) . '#k=' . rawurlencode($newKey);
+        $connectUrl = DowabaClient::SERVER . '/admin/connect?platform=prestashop&manifest=' . rawurlencode($manifestUrl) . '#k=' . rawurlencode($newKey);
 
         $this->context->smarty->assign([
             'dowaba_state' => $state,
             'dowaba_action' => $this->pageUrl(),
             // src tells DoWaba that this account comes from the PrestaShop module.
-            'dowaba_signup_url' => self::DOWABA_URL . '/admin/login?signup=1&src=prestashop',
-            'dowaba_price_url' => self::DOWABA_URL . '/fiyatlandirma?lang=' . $this->dowabaLanguage(),
+            'dowaba_signup_url' => DowabaClient::SERVER . '/admin/login?signup=1&src=prestashop',
+            'dowaba_price_url' => $this->screen()->pricesUrl(),
             'dowaba_connect_url' => $newKey ? $connectUrl : '',
             'dowaba_new_key' => $newKey,
             'dowaba_was_connected' => $wasConnected,
             'dowaba_key_prefix' => (string) Configuration::get('DOWABA_AI_API_KEY_PREFIX'),
             'dowaba_manifest_url' => $manifestUrl,
             'dowaba_last_used' => $lastUsed ? Tools::displayDate($lastUsed, true) : '',
-            'dowaba_warnings' => $this->connectionProblems($manifestUrl),
+            'dowaba_warnings' => $this->connectionProblems(),
         ]);
-
-        return $this->display(__FILE__, 'views/templates/admin/configure_header.tpl');
     }
 
     /**
@@ -215,27 +228,14 @@ class Dowaba_Ai extends Module
      *
      * @return string[] Codes, the texts are in configure_header.tpl
      */
-    private function connectionProblems($manifestUrl)
+    private function connectionProblems()
     {
-        $problems = [];
-        if (!DowabaStoreUrl::isPublic($manifestUrl)) {
-            $problems[] = 'local';
-        } elseif (0 !== strpos($manifestUrl, 'https://')) {
-            $problems[] = 'http';
-        }
+        $problems = array_filter([DowabaStoreUrl::problem()]);
         if (!Configuration::get('PS_SHOP_ENABLE')) {
             $problems[] = 'maintenance';
         }
 
         return $problems;
-    }
-
-    /** Pages of dowaba.com exist in these languages. All others read English. */
-    private function dowabaLanguage()
-    {
-        $iso = $this->context->language->iso_code;
-
-        return in_array($iso, ['tr', 'en', 'de', 'fr', 'it', 'ru', 'ar'], true) ? $iso : 'en';
     }
 
     private function pageUrl()

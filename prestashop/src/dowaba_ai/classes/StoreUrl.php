@@ -60,6 +60,18 @@ class DowabaStoreUrl
     }
 
     /**
+     * Reason why DoWaba cannot use the shop address: "local", "http" or empty.
+     */
+    public static function problem(): string
+    {
+        if (!self::isPublic(self::base())) {
+            return 'local';
+        }
+
+        return 0 === strpos(self::base(), 'https://') ? '' : 'http';
+    }
+
+    /**
      * DoWaba runs on the internet, so it cannot reach localhost or an office network.
      */
     public static function isPublic(string $url): bool

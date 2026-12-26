@@ -19,6 +19,8 @@ $errors = is_array($texts) ? [] : ['texts.json is not valid JSON'];
 $sources = [
     'dowaba_ai.php' => ["/->l\('([^']+)'\)/", 'dowaba_ai'],
     'views/templates/admin/configure_header.tpl' => ["/\{l s='([^']+)' mod='dowaba_ai'/", 'configure_header'],
+    'views/templates/admin/screen.tpl' => ["/\{l s='([^']+)' mod='dowaba_ai'/", 'screen'],
+    'classes/ScreenTexts.php' => ["/->l\('([^']+)', 'ScreenTexts'\)/", 'screentexts'],
 ];
 $keys = [];
 foreach ($sources as $file => list($pattern, $name)) {

@@ -1,6 +1,6 @@
 <?php
 /**
- * DoWaba AI for PrestaShop - Database tables
+ * DoWaba AI for PrestaShop - Database tables and settings
  *
  * Creates and updates the two tables of the module. Safe to run more than once, so the installer and
  * the upgrade script both call install().
@@ -15,6 +15,22 @@ if (!defined('_PS_VERSION_')) {
 
 class DowabaSchema
 {
+    /** Settings and their values after the installation. */
+    public const SETTINGS = [
+        'DOWABA_AI_STATUS' => 0,
+        'DOWABA_AI_SCOPE_READ' => 1,
+        'DOWABA_AI_SCOPE_WRITE' => 0,
+        'DOWABA_AI_AUDIT_RETENTION_DAYS' => 30,
+        'DOWABA_AI_IP_WHITELIST' => '',
+        'DOWABA_AI_MANIFEST_BASE_URL' => '',
+        'DOWABA_AI_API_KEY_HASH' => '',
+        'DOWABA_AI_API_KEY_PREFIX' => '',
+        'DOWABA_AI_API_KEY_LAST_USED' => '',
+        'DOWABA_AI_API_KEY_NEXT' => '',
+        'DOWABA_AI_CONNECTED_REVISION' => 0,
+        'DOWABA_AI_SCREEN' => '', // see DowabaRegistration
+    ];
+
     public static function install(): bool
     {
         $options = ' ENGINE=' . _MYSQL_ENGINE_ . ' DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';

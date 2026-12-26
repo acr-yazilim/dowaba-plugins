@@ -446,5 +446,1021 @@
     "it": "Clicchi su Collega a DoWaba per crearla.",
     "de": "Klicken Sie auf Mit DoWaba verbinden, um ihn zu erstellen.",
     "pl": "Kliknij Połącz z DoWaba, aby go utworzyć."
+  },
+  "Or set everything up on this page, without going to DoWaba.": {
+    "tr": "Ya da DoWaba’ya gitmeden her şeyi bu sayfada kurun.",
+    "fr": "Ou configurez tout sur cette page, sans aller sur DoWaba.",
+    "es": "O configúrelo todo en esta página, sin ir a DoWaba.",
+    "it": "Oppure configuri tutto in questa pagina, senza andare su DoWaba.",
+    "de": "Oder richten Sie alles auf dieser Seite ein, ohne zu DoWaba zu wechseln.",
+    "pl": "Możesz też ustawić wszystko na tej stronie, bez przechodzenia do DoWaba."
+  },
+  "Please switch on JavaScript in your browser to use this page.": {
+    "tr": "Bu sayfayı kullanmak için tarayıcınızda JavaScript’i açın.",
+    "fr": "Activez JavaScript dans votre navigateur pour utiliser cette page.",
+    "es": "Active JavaScript en su navegador para usar esta página.",
+    "it": "Attivi JavaScript nel browser per usare questa pagina.",
+    "de": "Bitte schalten Sie JavaScript in Ihrem Browser ein, um diese Seite zu nutzen.",
+    "pl": "Włącz JavaScript w przeglądarce, aby korzystać z tej strony."
+  },
+  "Advanced: connect by hand": {
+    "tr": "Gelişmiş: elle bağlama",
+    "fr": "Avancé : connexion manuelle",
+    "es": "Avanzado: conexión manual",
+    "it": "Avanzate: collegamento manuale",
+    "de": "Erweitert: von Hand verbinden",
+    "pl": "Zaawansowane: połączenie ręczne"
+  },
+  "Loading…": {
+    "tr": "Yükleniyor…",
+    "fr": "Chargement…",
+    "es": "Cargando…",
+    "it": "Caricamento…",
+    "de": "Wird geladen…",
+    "pl": "Wczytywanie…"
+  },
+  "Try again": {
+    "tr": "Yeniden dene",
+    "fr": "Réessayer",
+    "es": "Reintentar",
+    "it": "Riprova",
+    "de": "Erneut versuchen",
+    "pl": "Spróbuj ponownie"
+  },
+  "That did not work": {
+    "tr": "Olmadı",
+    "fr": "Cela n’a pas fonctionné",
+    "es": "No ha funcionado",
+    "it": "Non ha funzionato",
+    "de": "Das hat nicht geklappt",
+    "pl": "Nie udało się"
+  },
+  "opens in a new tab": {
+    "tr": "yeni sekmede açılır",
+    "fr": "s’ouvre dans un nouvel onglet",
+    "es": "se abre en una pestaña nueva",
+    "it": "si apre in una nuova scheda",
+    "de": "öffnet sich in einem neuen Tab",
+    "pl": "otwiera się w nowej karcie"
+  },
+  "Open the page": {
+    "tr": "Sayfayı aç",
+    "fr": "Ouvrir la page",
+    "es": "Abrir la página",
+    "it": "Apri la pagina",
+    "de": "Seite öffnen",
+    "pl": "Otwórz stronę"
+  },
+  "Do you need help? Write to DoWaba": {
+    "tr": "Yardım mı gerekiyor? DoWaba’ya yazın",
+    "fr": "Besoin d’aide ? Écrivez à DoWaba",
+    "es": "¿Necesita ayuda? Escriba a DoWaba",
+    "it": "Serve aiuto? Scriva a DoWaba",
+    "de": "Brauchen Sie Hilfe? Schreiben Sie DoWaba",
+    "pl": "Potrzebujesz pomocy? Napisz do DoWaba"
+  },
+  "Open the DoWaba panel": {
+    "tr": "DoWaba panelini aç",
+    "fr": "Ouvrir le panneau DoWaba",
+    "es": "Abrir el panel de DoWaba",
+    "it": "Apri il pannello DoWaba",
+    "de": "DoWaba-Panel öffnen",
+    "pl": "Otwórz panel DoWaba"
+  },
+  "Let an assistant answer your customers": {
+    "tr": "Müşterilerinize bir asistan cevap versin",
+    "fr": "Laissez un assistant répondre à vos clients",
+    "es": "Deje que un asistente responda a sus clientes",
+    "it": "Lasci che un assistente risponda ai suoi clienti",
+    "de": "Lassen Sie einen Assistenten Ihren Kunden antworten",
+    "pl": "Niech asystent odpowiada Twoim klientom"
+  },
+  "DoWaba answers your customers on WhatsApp and Instagram. It looks up products, stock and order status in your shop. You set everything up on this page.": {
+    "tr": "DoWaba, müşterilerinize WhatsApp ve Instagram’da cevap verir. Ürünlere, stoğa ve sipariş durumuna mağazanızdan bakar. Her şeyi bu sayfada kurarsınız.",
+    "fr": "DoWaba répond à vos clients sur WhatsApp et Instagram. Il consulte les produits, le stock et l’état des commandes dans votre boutique. Vous configurez tout sur cette page.",
+    "es": "DoWaba responde a sus clientes en WhatsApp e Instagram. Consulta los productos, el stock y el estado de los pedidos en su tienda. Todo se configura en esta página.",
+    "it": "DoWaba risponde ai suoi clienti su WhatsApp e Instagram. Controlla prodotti, disponibilità e stato degli ordini nel suo negozio. Si configura tutto in questa pagina.",
+    "de": "DoWaba antwortet Ihren Kunden auf WhatsApp und Instagram. Produkte, Lagerbestand und Bestellstatus liest es aus Ihrem Shop. Sie richten alles auf dieser Seite ein.",
+    "pl": "DoWaba odpowiada Twoim klientom na WhatsAppie i Instagramie. Sprawdza produkty, stany magazynowe i statusy zamówień w Twoim sklepie. Wszystko ustawisz na tej stronie."
+  },
+  "Start": {
+    "tr": "Başla",
+    "fr": "Commencer",
+    "es": "Empezar",
+    "it": "Inizia",
+    "de": "Loslegen",
+    "pl": "Rozpocznij"
+  },
+  "DoWaba is checking the address of your shop. This takes a few seconds.": {
+    "tr": "DoWaba mağazanızın adresini denetliyor. Birkaç saniye sürer.",
+    "fr": "DoWaba vérifie l’adresse de votre boutique. Cela prend quelques secondes.",
+    "es": "DoWaba está comprobando la dirección de su tienda. Tarda unos segundos.",
+    "it": "DoWaba sta controllando l’indirizzo del suo negozio. Ci vogliono pochi secondi.",
+    "de": "DoWaba prüft die Adresse Ihres Shops. Das dauert ein paar Sekunden.",
+    "pl": "DoWaba sprawdza adres Twojego sklepu. To potrwa kilka sekund."
+  },
+  "What DoWaba receives": {
+    "tr": "DoWaba’ya hangi bilgiler gider",
+    "fr": "Ce que DoWaba reçoit",
+    "es": "Qué datos recibe DoWaba",
+    "it": "Quali dati riceve DoWaba",
+    "de": "Was DoWaba erhält",
+    "pl": "Jakie dane otrzymuje DoWaba"
+  },
+  "When you click Start: name, address, country and currency of this shop, and the name of one product.": {
+    "tr": "Başla’ya bastığınızda: bu mağazanın adı, adresi, ülkesi, para birimi ve bir ürününün adı.",
+    "fr": "Quand vous cliquez sur Commencer : le nom, l’adresse, le pays et la devise de cette boutique, et le nom d’un produit.",
+    "es": "Al hacer clic en Empezar: el nombre, la dirección, el país y la moneda de esta tienda, y el nombre de un producto.",
+    "it": "Quando clicca su Inizia: nome, indirizzo, paese e valuta di questo negozio, e il nome di un prodotto.",
+    "de": "Wenn Sie auf Loslegen klicken: Name, Adresse, Land und Währung dieses Shops und der Name eines Produkts.",
+    "pl": "Po kliknięciu Rozpocznij: nazwa, adres, kraj i waluta tego sklepu oraz nazwa jednego produktu."
+  },
+  "In the next step: the email address you type in. Your account is opened with it.": {
+    "tr": "Sonraki adımda: yazacağınız e-posta adresi. Hesabınız bu adresle açılır.",
+    "fr": "À l’étape suivante : l’adresse e-mail que vous saisissez. Elle sert à ouvrir votre compte.",
+    "es": "En el siguiente paso: el correo electrónico que escriba. Con él se abre su cuenta.",
+    "it": "Nel passaggio successivo: l’indirizzo e-mail che inserisce. Serve ad aprire il suo account.",
+    "de": "Im nächsten Schritt: die E-Mail-Adresse, die Sie eingeben. Damit wird Ihr Konto eröffnet.",
+    "pl": "W następnym kroku: adres e-mail, który wpiszesz. Na ten adres założymy konto."
+  },
+  "Later, with every question in the chat: the products and orders the answer needs.": {
+    "tr": "Daha sonra, sohbette sorulan her soruda: cevap için gereken ürün ve sipariş bilgisi.",
+    "fr": "Ensuite, à chaque question posée dans la discussion : les produits et les commandes nécessaires à la réponse.",
+    "es": "Más adelante, con cada pregunta del chat: los productos y pedidos necesarios para la respuesta.",
+    "it": "In seguito, a ogni domanda in chat: i prodotti e gli ordini necessari per la risposta.",
+    "de": "Später bei jeder Frage im Chat: die Produkte und Bestellungen, die für die Antwort nötig sind.",
+    "pl": "Później, przy każdym pytaniu na czacie: produkty i zamówienia potrzebne do odpowiedzi."
+  },
+  "Nothing is sent before you click Start.": {
+    "tr": "Başla’ya basmadan hiçbir bilgi gitmez.",
+    "fr": "Rien n’est envoyé avant que vous cliquiez sur Commencer.",
+    "es": "No se envía nada antes de que haga clic en Empezar.",
+    "it": "Non viene inviato nulla prima che clicchi su Inizia.",
+    "de": "Bevor Sie auf Loslegen klicken, wird nichts gesendet.",
+    "pl": "Nic nie zostanie wysłane, zanim klikniesz Rozpocznij."
+  },
+  "What it costs": {
+    "tr": "Ücreti",
+    "fr": "Ce que cela coûte",
+    "es": "Cuánto cuesta",
+    "it": "Quanto costa",
+    "de": "Was es kostet",
+    "pl": "Ile to kosztuje"
+  },
+  "The module has no monthly fee. The AI answers cost money: they are paid from credit that you add on DoWaba. A new account normally gets a small starting credit, so that you can try the assistant.": {
+    "tr": "Modülün aylık ücreti yok. Yapay zekanın cevapları ücretlidir; DoWaba’da yüklediğiniz krediden düşer. Yeni hesaba, asistanı deneyebilmeniz için genellikle küçük bir başlangıç kredisi verilir.",
+    "fr": "Le module n’a pas d’abonnement mensuel. Les réponses de l’IA sont payantes : elles sont décomptées du crédit que vous ajoutez sur DoWaba. Un nouveau compte reçoit normalement un petit crédit de départ pour essayer l’assistant.",
+    "es": "El módulo no tiene cuota mensual. Las respuestas de la IA son de pago: se descuentan del saldo que recarga en DoWaba. Una cuenta nueva suele recibir un pequeño saldo inicial para que pueda probar el asistente.",
+    "it": "Il modulo non ha un canone mensile. Le risposte dell’IA sono a pagamento: si scalano dal credito che ricarica su DoWaba. Un nuovo account riceve di norma un piccolo credito iniziale per provare l’assistente.",
+    "de": "Das Modul hat keine Monatsgebühr. Die Antworten der KI kosten Geld: Sie werden von dem Guthaben bezahlt, das Sie bei DoWaba aufladen. Ein neues Konto bekommt normalerweise ein kleines Startguthaben, damit Sie den Assistenten testen können.",
+    "pl": "Moduł nie ma opłaty miesięcznej. Odpowiedzi AI są płatne: ich koszt jest pobierany ze środków, które doładowujesz w DoWaba. Nowe konto zwykle otrzymuje niewielkie środki na start, aby można było wypróbować asystenta."
+  },
+  "This shop was connected under another address: {address}. Click Start to connect the new address.": {
+    "tr": "Bu mağaza daha önce başka bir adresle bağlanmış: {address}. Yeni adresi bağlamak için Başla’ya basın.",
+    "fr": "Cette boutique était connectée sous une autre adresse : {address}. Cliquez sur Commencer pour connecter la nouvelle adresse.",
+    "es": "Esta tienda estaba conectada con otra dirección: {address}. Haga clic en Empezar para conectar la nueva dirección.",
+    "it": "Questo negozio era collegato con un altro indirizzo: {address}. Clicchi su Inizia per collegare il nuovo indirizzo.",
+    "de": "Dieser Shop war unter einer anderen Adresse verbunden: {address}. Klicken Sie auf Loslegen, um die neue Adresse zu verbinden.",
+    "pl": "Ten sklep był połączony pod innym adresem: {address}. Kliknij Rozpocznij, aby połączyć nowy adres."
+  },
+  "DoWaba cannot reach this shop, because its address works only on your own network. Use the module on the live shop.": {
+    "tr": "DoWaba bu mağazaya ulaşamaz, çünkü adresi yalnız sizin ağınızda çalışır. Modülü yayındaki mağazada kullanın.",
+    "fr": "DoWaba ne peut pas accéder à cette boutique, car son adresse ne fonctionne que sur votre réseau. Utilisez le module sur la boutique en ligne.",
+    "es": "DoWaba no puede acceder a esta tienda porque su dirección solo funciona en su propia red. Use el módulo en la tienda publicada.",
+    "it": "DoWaba non può raggiungere questo negozio, perché l’indirizzo funziona solo nella sua rete. Usi il modulo nel negozio online.",
+    "de": "DoWaba kann diesen Shop nicht erreichen, weil seine Adresse nur in Ihrem eigenen Netzwerk funktioniert. Nutzen Sie das Modul im Live-Shop.",
+    "pl": "DoWaba nie może połączyć się z tym sklepem, bo jego adres działa tylko w Twojej sieci. Użyj modułu w działającym sklepie."
+  },
+  "The shop address has no SSL (https). Switch on SSL in the general settings of the shop, then open this page again.": {
+    "tr": "Mağaza adresinde SSL (https) yok. Mağazanın genel ayarlarından SSL’i açın, sonra bu sayfayı yeniden açın.",
+    "fr": "L’adresse de la boutique n’a pas de SSL (https). Activez le SSL dans les paramètres généraux de la boutique, puis rouvrez cette page.",
+    "es": "La dirección de la tienda no tiene SSL (https). Active SSL en los ajustes generales de la tienda y vuelva a abrir esta página.",
+    "it": "L’indirizzo del negozio non ha SSL (https). Attivi SSL nelle impostazioni generali del negozio, poi riapra questa pagina.",
+    "de": "Die Shop-Adresse hat kein SSL (https). Schalten Sie SSL in den allgemeinen Einstellungen des Shops ein und öffnen Sie diese Seite dann erneut.",
+    "pl": "Adres sklepu nie ma SSL (https). Włącz SSL w ustawieniach ogólnych sklepu, a potem otwórz tę stronę ponownie."
+  },
+  "Only the main administrator of the shop can do this step. Please ask them to open this page.": {
+    "tr": "Bu adımı yalnız mağazanın ana yöneticisi yapabilir. Ondan bu sayfayı açmasını isteyin.",
+    "fr": "Seul l’administrateur principal de la boutique peut faire cette étape. Demandez-lui d’ouvrir cette page.",
+    "es": "Solo el administrador principal de la tienda puede hacer este paso. Pídale que abra esta página.",
+    "it": "Solo l’amministratore principale del negozio può fare questo passaggio. Gli chieda di aprire questa pagina.",
+    "de": "Diesen Schritt kann nur der Hauptadministrator des Shops machen. Bitten Sie ihn, diese Seite zu öffnen.",
+    "pl": "Ten krok może wykonać tylko główny administrator sklepu. Poproś go o otwarcie tej strony."
+  },
+  "Open your DoWaba account": {
+    "tr": "DoWaba hesabınızı açın",
+    "fr": "Ouvrez votre compte DoWaba",
+    "es": "Abra su cuenta de DoWaba",
+    "it": "Apra il suo account DoWaba",
+    "de": "Eröffnen Sie Ihr DoWaba-Konto",
+    "pl": "Załóż konto DoWaba"
+  },
+  "We send a 6-digit code to your email address. You do not need a password.": {
+    "tr": "E-posta adresinize 6 haneli bir kod göndeririz. Şifre gerekmez.",
+    "fr": "Nous envoyons un code à 6 chiffres à votre adresse e-mail. Aucun mot de passe n’est nécessaire.",
+    "es": "Le enviamos un código de 6 cifras a su correo electrónico. No necesita contraseña.",
+    "it": "Le inviamo un codice di 6 cifre via e-mail. Non serve una password.",
+    "de": "Wir senden einen 6-stelligen Code an Ihre E-Mail-Adresse. Ein Passwort brauchen Sie nicht.",
+    "pl": "Wyślemy 6-cyfrowy kod na Twój adres e-mail. Hasło nie jest potrzebne."
+  },
+  "This shop was connected to DoWaba before. Use the same email address as last time to get your assistant and its settings back.": {
+    "tr": "Bu mağaza daha önce DoWaba’ya bağlanmış. Asistanınızı ve ayarlarını geri almak için geçen seferki e-posta adresini yazın.",
+    "fr": "Cette boutique a déjà été connectée à DoWaba. Utilisez la même adresse e-mail que la dernière fois pour retrouver votre assistant et ses réglages.",
+    "es": "Esta tienda ya estuvo conectada a DoWaba. Use el mismo correo electrónico que la última vez para recuperar su asistente y sus ajustes.",
+    "it": "Questo negozio è già stato collegato a DoWaba. Usi lo stesso indirizzo e-mail dell’ultima volta per ritrovare l’assistente e le sue impostazioni.",
+    "de": "Dieser Shop war schon einmal mit DoWaba verbunden. Geben Sie dieselbe E-Mail-Adresse wie beim letzten Mal ein, um Ihren Assistenten und seine Einstellungen zurückzubekommen.",
+    "pl": "Ten sklep był już połączony z DoWaba. Podaj ten sam adres e-mail co ostatnio, aby odzyskać asystenta i jego ustawienia."
+  },
+  "Email address": {
+    "tr": "E-posta adresi",
+    "fr": "Adresse e-mail",
+    "es": "Correo electrónico",
+    "it": "Indirizzo e-mail",
+    "de": "E-Mail-Adresse",
+    "pl": "Adres e-mail"
+  },
+  "I accept the Terms of Use.": {
+    "tr": "Kullanım Koşulları’nı kabul ediyorum.",
+    "fr": "J’accepte les Conditions d’utilisation.",
+    "es": "Acepto las Condiciones de uso.",
+    "it": "Accetto i Termini di servizio.",
+    "de": "Ich akzeptiere die Nutzungsbedingungen.",
+    "pl": "Akceptuję Warunki korzystania."
+  },
+  "I consent to my data being transferred to Germany (Hetzner) for hosting and to the USA (Google Gemini, Anthropic Claude) for AI processing.": {
+    "tr": "Verilerimin barındırma için Almanya’ya (Hetzner), yapay zeka için ABD’ye (Google Gemini, Anthropic Claude) aktarılmasına açık rızam vardır.",
+    "fr": "Je consens au transfert de mes données en Allemagne (Hetzner) pour l’hébergement et aux États-Unis (Google Gemini, Anthropic Claude) pour le traitement par l’IA.",
+    "es": "Doy mi consentimiento para que mis datos se transfieran a Alemania (Hetzner) para el alojamiento y a EE. UU. (Google Gemini, Anthropic Claude) para el tratamiento con IA.",
+    "it": "Acconsento al trasferimento dei miei dati in Germania (Hetzner) per l’hosting e negli USA (Google Gemini, Anthropic Claude) per l’elaborazione con l’IA.",
+    "de": "Ich willige ein, dass meine Daten für das Hosting nach Deutschland (Hetzner) und für die KI-Verarbeitung in die USA (Google Gemini, Anthropic Claude) übermittelt werden.",
+    "pl": "Wyrażam zgodę na przekazywanie moich danych do Niemiec (Hetzner) w celu hostingu oraz do USA (Google Gemini, Anthropic Claude) w celu przetwarzania przez AI."
+  },
+  "Read the documents:": {
+    "tr": "Metinleri okuyun:",
+    "fr": "Lire les documents :",
+    "es": "Lea los documentos:",
+    "it": "Leggi i documenti:",
+    "de": "Dokumente lesen:",
+    "pl": "Przeczytaj dokumenty:"
+  },
+  "Terms of Use": {
+    "tr": "Kullanım Koşulları",
+    "fr": "Conditions d’utilisation",
+    "es": "Condiciones de uso",
+    "it": "Termini di servizio",
+    "de": "Nutzungsbedingungen",
+    "pl": "Warunki korzystania"
+  },
+  "Data transfer": {
+    "tr": "Yurt dışı aktarım",
+    "fr": "Transfert de données",
+    "es": "Transferencia de datos",
+    "it": "Trasferimento dei dati",
+    "de": "Datenübermittlung",
+    "pl": "Przekazywanie danych"
+  },
+  "Privacy notice": {
+    "tr": "Aydınlatma metni",
+    "fr": "Notice d’information",
+    "es": "Aviso de privacidad",
+    "it": "Informativa",
+    "de": "Datenschutzhinweis",
+    "pl": "Informacja o prywatności"
+  },
+  "The privacy notice explains how DoWaba processes your personal data.": {
+    "tr": "DoWaba’nın kişisel verilerinizi nasıl işlediğini aydınlatma metni anlatır.",
+    "fr": "La notice d’information explique comment DoWaba traite vos données personnelles.",
+    "es": "El aviso de privacidad explica cómo trata DoWaba sus datos personales.",
+    "it": "L’informativa spiega come DoWaba tratta i suoi dati personali.",
+    "de": "Der Datenschutzhinweis erklärt, wie DoWaba Ihre personenbezogenen Daten verarbeitet.",
+    "pl": "Informacja o prywatności wyjaśnia, jak DoWaba przetwarza Twoje dane osobowe."
+  },
+  "Sharing data with AI (optional)": {
+    "tr": "Yapay zeka ile veri paylaşımı (isteğe bağlı)",
+    "fr": "Partage de données avec l’IA (facultatif)",
+    "es": "Compartir datos con la IA (opcional)",
+    "it": "Condivisione dei dati con l’IA (facoltativa)",
+    "de": "Datenweitergabe an KI (optional)",
+    "pl": "Udostępnianie danych AI (opcjonalnie)"
+  },
+  "To let the assistant answer your customers and write summaries, messages, calls and notes are sent to Google (Gemini), OpenAI and Anthropic (Claude). If you choose the ElevenLabs voice assistant, phone calls are also sent to ElevenLabs.": {
+    "tr": "Asistanın müşterilerinize cevap vermesi ve özet çıkarması için mesajlar, görüşmeler ve notlar Google (Gemini), OpenAI ve Anthropic (Claude) hizmetlerine gönderilir. ElevenLabs sesli asistanını seçerseniz telefon görüşmeleri ElevenLabs’e de gönderilir.",
+    "fr": "Pour que l’assistant réponde à vos clients et prépare des résumés, les messages, appels et notes sont envoyés à Google (Gemini), OpenAI et Anthropic (Claude). Si vous choisissez l’assistant vocal ElevenLabs, les appels téléphoniques sont aussi envoyés à ElevenLabs.",
+    "es": "Para que el asistente responda a sus clientes y prepare resúmenes, los mensajes, llamadas y notas se envían a Google (Gemini), OpenAI y Anthropic (Claude). Si elige el asistente de voz de ElevenLabs, las llamadas telefónicas también se envían a ElevenLabs.",
+    "it": "Perché l’assistente risponda ai suoi clienti e prepari riepiloghi, messaggi, chiamate e note vengono inviati a Google (Gemini), OpenAI e Anthropic (Claude). Se sceglie l’assistente vocale ElevenLabs, le chiamate telefoniche vengono inviate anche a ElevenLabs.",
+    "de": "Damit der Assistent Ihren Kunden antwortet und Zusammenfassungen erstellt, werden Nachrichten, Anrufe und Notizen an Google (Gemini), OpenAI und Anthropic (Claude) gesendet. Wenn Sie den ElevenLabs-Sprachassistenten wählen, werden Telefonate auch an ElevenLabs gesendet.",
+    "pl": "Aby asystent odpowiadał klientom i tworzył podsumowania, wiadomości, rozmowy i notatki są wysyłane do Google (Gemini), OpenAI i Anthropic (Claude). Jeśli wybierzesz asystenta głosowego ElevenLabs, rozmowy telefoniczne są wysyłane także do ElevenLabs."
+  },
+  "I allow this sharing.": {
+    "tr": "Bu paylaşıma izin veriyorum.",
+    "fr": "J’autorise ce partage.",
+    "es": "Permito que se compartan estos datos.",
+    "it": "Consento questa condivisione.",
+    "de": "Ich erlaube diese Weitergabe.",
+    "pl": "Zgadzam się na to udostępnianie."
+  },
+  "Without this permission the assistant does not answer. You can also give it later on this page.": {
+    "tr": "İzin vermezseniz asistan cevap vermez. İzni sonra bu sayfadan da verebilirsiniz.",
+    "fr": "Sans cette autorisation, l’assistant ne répond pas. Vous pourrez aussi la donner plus tard sur cette page.",
+    "es": "Sin este permiso, el asistente no responde. También puede darlo más tarde en esta página.",
+    "it": "Senza questa autorizzazione l’assistente non risponde. Può darla anche più tardi da questa pagina.",
+    "de": "Ohne diese Erlaubnis antwortet der Assistent nicht. Sie können sie auch später auf dieser Seite erteilen.",
+    "pl": "Bez tej zgody asystent nie odpowiada. Możesz ją też wyrazić później na tej stronie."
+  },
+  "Send me the code": {
+    "tr": "Kodu gönder",
+    "fr": "Envoyez-moi le code",
+    "es": "Enviarme el código",
+    "it": "Inviatemi il codice",
+    "de": "Code zusenden",
+    "pl": "Wyślij mi kod"
+  },
+  "Type in the code from the email": {
+    "tr": "E-postadaki kodu yazın",
+    "fr": "Saisissez le code reçu par e-mail",
+    "es": "Escriba el código del correo",
+    "it": "Inserisca il codice ricevuto via e-mail",
+    "de": "Geben Sie den Code aus der E-Mail ein",
+    "pl": "Wpisz kod z wiadomości e-mail"
+  },
+  "We sent a 6-digit code to {email}. It is valid until {time}.": {
+    "tr": "{email} adresine 6 haneli bir kod gönderdik. Kod saat {time} olana kadar geçerli.",
+    "fr": "Nous avons envoyé un code à 6 chiffres à {email}. Il est valable jusqu’à {time}.",
+    "es": "Hemos enviado un código de 6 cifras a {email}. Es válido hasta las {time}.",
+    "it": "Abbiamo inviato un codice di 6 cifre a {email}. È valido fino alle {time}.",
+    "de": "Wir haben einen 6-stelligen Code an {email} gesendet. Er ist bis {time} Uhr gültig.",
+    "pl": "Wysłaliśmy 6-cyfrowy kod na adres {email}. Jest ważny do godziny {time}."
+  },
+  "6-digit code": {
+    "tr": "6 haneli kod",
+    "fr": "Code à 6 chiffres",
+    "es": "Código de 6 cifras",
+    "it": "Codice di 6 cifre",
+    "de": "6-stelliger Code",
+    "pl": "6-cyfrowy kod"
+  },
+  "Confirm": {
+    "tr": "Onayla",
+    "fr": "Confirmer",
+    "es": "Confirmar",
+    "it": "Conferma",
+    "de": "Bestätigen",
+    "pl": "Potwierdź"
+  },
+  "No email? Please look in the spam folder too.": {
+    "tr": "E-posta gelmedi mi? İstenmeyen posta klasörüne de bakın.",
+    "fr": "Pas d’e-mail ? Regardez aussi dans les courriers indésirables.",
+    "es": "¿No ha llegado el correo? Mire también en la carpeta de spam.",
+    "it": "L’e-mail non è arrivata? Guardi anche nella cartella spam.",
+    "de": "Keine E-Mail? Sehen Sie bitte auch im Spam-Ordner nach.",
+    "pl": "Nie ma wiadomości? Zajrzyj też do folderu ze spamem."
+  },
+  "Send a new code": {
+    "tr": "Yeni kod gönder",
+    "fr": "Envoyer un nouveau code",
+    "es": "Enviar un código nuevo",
+    "it": "Invia un nuovo codice",
+    "de": "Neuen Code senden",
+    "pl": "Wyślij nowy kod"
+  },
+  "You can ask for a new code in {seconds} seconds.": {
+    "tr": "{seconds} saniye sonra yeni kod isteyebilirsiniz.",
+    "fr": "Vous pourrez demander un nouveau code dans {seconds} secondes.",
+    "es": "Podrá pedir un código nuevo en {seconds} segundos.",
+    "it": "Potrà chiedere un nuovo codice tra {seconds} secondi.",
+    "de": "In {seconds} Sekunden können Sie einen neuen Code anfordern.",
+    "pl": "Nowy kod możesz zamówić za {seconds} s."
+  },
+  "Use another email address": {
+    "tr": "Başka bir e-posta adresi kullan",
+    "fr": "Utiliser une autre adresse e-mail",
+    "es": "Usar otro correo electrónico",
+    "it": "Usa un altro indirizzo e-mail",
+    "de": "Andere E-Mail-Adresse verwenden",
+    "pl": "Użyj innego adresu e-mail"
+  },
+  "You already have a DoWaba account": {
+    "tr": "Zaten bir DoWaba hesabınız var",
+    "fr": "Vous avez déjà un compte DoWaba",
+    "es": "Ya tiene una cuenta de DoWaba",
+    "it": "Ha già un account DoWaba",
+    "de": "Sie haben schon ein DoWaba-Konto",
+    "pl": "Masz już konto DoWaba"
+  },
+  "There is already an account with {email}. Open DoWaba, sign in, choose your business and confirm this shop.": {
+    "tr": "{email} adresiyle açılmış bir hesap var. DoWaba’yı açın, giriş yapın, işletmenizi seçin ve bu mağazayı onaylayın.",
+    "fr": "Un compte existe déjà avec {email}. Ouvrez DoWaba, identifiez-vous, choisissez votre entreprise et confirmez cette boutique.",
+    "es": "Ya existe una cuenta con {email}. Abra DoWaba, inicie sesión, elija su negocio y confirme esta tienda.",
+    "it": "Esiste già un account con {email}. Apra DoWaba, acceda, scelga la sua attività e confermi questo negozio.",
+    "de": "Mit {email} gibt es schon ein Konto. Öffnen Sie DoWaba, melden Sie sich an, wählen Sie Ihr Unternehmen und bestätigen Sie diesen Shop.",
+    "pl": "Istnieje już konto z adresem {email}. Otwórz DoWaba, zaloguj się, wybierz swoją firmę i potwierdź ten sklep."
+  },
+  "Open DoWaba": {
+    "tr": "DoWaba’yı aç",
+    "fr": "Ouvrir DoWaba",
+    "es": "Abrir DoWaba",
+    "it": "Apri DoWaba",
+    "de": "DoWaba öffnen",
+    "pl": "Otwórz DoWaba"
+  },
+  "Then come back here. This page goes on by itself.": {
+    "tr": "Sonra buraya dönün. Bu sayfa kendiliğinden ilerler.",
+    "fr": "Revenez ensuite ici. Cette page avance toute seule.",
+    "es": "Después vuelva aquí. Esta página avanza sola.",
+    "it": "Poi torni qui. Questa pagina va avanti da sola.",
+    "de": "Kommen Sie danach hierher zurück. Diese Seite geht von selbst weiter.",
+    "pl": "Potem wróć tutaj. Ta strona sama przejdzie dalej."
+  },
+  "Confirm this browser once": {
+    "tr": "Bu tarayıcıyı bir kez onaylayın",
+    "fr": "Confirmez ce navigateur une fois",
+    "es": "Confirme este navegador una vez",
+    "it": "Confermi questo browser una volta",
+    "de": "Bestätigen Sie diesen Browser einmal",
+    "pl": "Potwierdź tę przeglądarkę jeden raz"
+  },
+  "To connect channels, add credit or open the DoWaba panel, you need a code. We send it to the email address of the account: {email}": {
+    "tr": "Kanal bağlamak, kredi yüklemek ya da DoWaba panelini açmak için bir kod gerekir. Kodu hesabın e-posta adresine göndeririz: {email}",
+    "fr": "Pour connecter des canaux, ajouter du crédit ou ouvrir le panneau DoWaba, il faut un code. Nous l’envoyons à l’adresse e-mail du compte : {email}",
+    "es": "Para conectar canales, recargar saldo o abrir el panel de DoWaba necesita un código. Lo enviamos al correo electrónico de la cuenta: {email}",
+    "it": "Per collegare i canali, ricaricare il credito o aprire il pannello DoWaba serve un codice. Lo inviamo all’indirizzo e-mail dell’account: {email}",
+    "de": "Um Kanäle zu verbinden, Guthaben aufzuladen oder das DoWaba-Panel zu öffnen, brauchen Sie einen Code. Wir senden ihn an die E-Mail-Adresse des Kontos: {email}",
+    "pl": "Aby połączyć kanały, doładować środki lub otworzyć panel DoWaba, potrzebujesz kodu. Wyślemy go na adres e-mail konta: {email}"
+  },
+  "Assistant": {
+    "tr": "Asistan",
+    "fr": "Assistant",
+    "es": "Asistente",
+    "it": "Assistente",
+    "de": "Assistent",
+    "pl": "Asystent"
+  },
+  "On": {
+    "tr": "Açık",
+    "fr": "Activé",
+    "es": "Activado",
+    "it": "Attivo",
+    "de": "An",
+    "pl": "Włączony"
+  },
+  "Off": {
+    "tr": "Kapalı",
+    "fr": "Désactivé",
+    "es": "Desactivado",
+    "it": "Spento",
+    "de": "Aus",
+    "pl": "Wyłączony"
+  },
+  "Stopped": {
+    "tr": "Durdu",
+    "fr": "Arrêté",
+    "es": "Detenido",
+    "it": "Fermo",
+    "de": "Angehalten",
+    "pl": "Zatrzymany"
+  },
+  "The assistant answers messages on your connected channels.": {
+    "tr": "Asistan, bağladığınız kanallara gelen mesajlara cevap veriyor.",
+    "fr": "L’assistant répond aux messages reçus sur vos canaux connectés.",
+    "es": "El asistente responde a los mensajes de los canales conectados.",
+    "it": "L’assistente risponde ai messaggi sui canali collegati.",
+    "de": "Der Assistent beantwortet Nachrichten in Ihren verbundenen Kanälen.",
+    "pl": "Asystent odpowiada na wiadomości w połączonych kanałach."
+  },
+  "The assistant is ready. Connect a channel so that it can answer your customers.": {
+    "tr": "Asistan hazır. Müşterilerinize cevap verebilmesi için bir kanal bağlayın.",
+    "fr": "L’assistant est prêt. Connectez un canal pour qu’il puisse répondre à vos clients.",
+    "es": "El asistente está listo. Conecte un canal para que pueda responder a sus clientes.",
+    "it": "L’assistente è pronto. Colleghi un canale perché possa rispondere ai suoi clienti.",
+    "de": "Der Assistent ist bereit. Verbinden Sie einen Kanal, damit er Ihren Kunden antworten kann.",
+    "pl": "Asystent jest gotowy. Połącz kanał, aby mógł odpowiadać Twoim klientom."
+  },
+  "The assistant is off. Your customers get no automatic answers.": {
+    "tr": "Asistan kapalı. Müşterilerinize otomatik cevap gitmiyor.",
+    "fr": "L’assistant est désactivé. Vos clients ne reçoivent pas de réponse automatique.",
+    "es": "El asistente está desactivado. Sus clientes no reciben respuestas automáticas.",
+    "it": "L’assistente è spento. I suoi clienti non ricevono risposte automatiche.",
+    "de": "Der Assistent ist aus. Ihre Kunden bekommen keine automatischen Antworten.",
+    "pl": "Asystent jest wyłączony. Twoi klienci nie otrzymują automatycznych odpowiedzi."
+  },
+  "Turn on": {
+    "tr": "Aç",
+    "fr": "Activer",
+    "es": "Activar",
+    "it": "Attiva",
+    "de": "Einschalten",
+    "pl": "Włącz"
+  },
+  "Turn off": {
+    "tr": "Kapat",
+    "fr": "Désactiver",
+    "es": "Desactivar",
+    "it": "Spegni",
+    "de": "Ausschalten",
+    "pl": "Wyłącz"
+  },
+  "The assistant needs your permission": {
+    "tr": "Asistan için izniniz gerekiyor",
+    "fr": "L’assistant a besoin de votre autorisation",
+    "es": "El asistente necesita su permiso",
+    "it": "L’assistente ha bisogno della sua autorizzazione",
+    "de": "Der Assistent braucht Ihre Erlaubnis",
+    "pl": "Asystent potrzebuje Twojej zgody"
+  },
+  "Allow": {
+    "tr": "İzin ver",
+    "fr": "Autoriser",
+    "es": "Permitir",
+    "it": "Autorizza",
+    "de": "Erlauben",
+    "pl": "Zezwól"
+  },
+  "Try your assistant": {
+    "tr": "Asistanı deneyin",
+    "fr": "Essayez votre assistant",
+    "es": "Pruebe su asistente",
+    "it": "Provi il suo assistente",
+    "de": "Assistenten testen",
+    "pl": "Wypróbuj asystenta"
+  },
+  "Ask what a customer would ask. Only you see this chat. Test questions use your credit.": {
+    "tr": "Müşterinizin soracağı bir şey sorun. Bu sohbeti yalnız siz görürsünüz. Deneme soruları kredinizden düşer.",
+    "fr": "Posez une question comme le ferait un client. Vous êtes seul à voir cette discussion. Les questions de test utilisent votre crédit.",
+    "es": "Pregunte lo que preguntaría un cliente. Este chat solo lo ve usted. Las preguntas de prueba consumen saldo.",
+    "it": "Chieda quello che chiederebbe un cliente. Questa chat la vede solo lei. Le domande di prova consumano il credito.",
+    "de": "Fragen Sie, was ein Kunde fragen würde. Nur Sie sehen diesen Chat. Testfragen verbrauchen Ihr Guthaben.",
+    "pl": "Zapytaj o to, o co zapytałby klient. Tylko Ty widzisz ten czat. Pytania testowe zużywają Twoje środki."
+  },
+  "Can you tell me about {product}?": {
+    "tr": "{product} hakkında bilgi verir misiniz?",
+    "fr": "Pouvez-vous me parler de {product} ?",
+    "es": "¿Me puede dar información sobre {product}?",
+    "it": "Mi può parlare di {product}?",
+    "de": "Können Sie mir etwas über {product} sagen?",
+    "pl": "Czy możesz mi opowiedzieć o {product}?"
+  },
+  "Which products do you recommend?": {
+    "tr": "Hangi ürünleri önerirsiniz?",
+    "fr": "Quels produits me conseillez-vous ?",
+    "es": "¿Qué productos me recomienda?",
+    "it": "Quali prodotti mi consiglia?",
+    "de": "Welche Produkte empfehlen Sie?",
+    "pl": "Jakie produkty polecasz?"
+  },
+  "Where is my order?": {
+    "tr": "Siparişim nerede?",
+    "fr": "Où est ma commande ?",
+    "es": "¿Dónde está mi pedido?",
+    "it": "Dov’è il mio ordine?",
+    "de": "Wo ist meine Bestellung?",
+    "pl": "Gdzie jest moje zamówienie?"
+  },
+  "Your question": {
+    "tr": "Sorunuz",
+    "fr": "Votre question",
+    "es": "Su pregunta",
+    "it": "La sua domanda",
+    "de": "Ihre Frage",
+    "pl": "Twoje pytanie"
+  },
+  "Send": {
+    "tr": "Gönder",
+    "fr": "Envoyer",
+    "es": "Enviar",
+    "it": "Invia",
+    "de": "Senden",
+    "pl": "Wyślij"
+  },
+  "The assistant is writing…": {
+    "tr": "Asistan yazıyor…",
+    "fr": "L’assistant écrit…",
+    "es": "El asistente está escribiendo…",
+    "it": "L’assistente sta scrivendo…",
+    "de": "Der Assistent schreibt…",
+    "pl": "Asystent pisze…"
+  },
+  "You": {
+    "tr": "Siz",
+    "fr": "Vous",
+    "es": "Usted",
+    "it": "Lei",
+    "de": "Sie",
+    "pl": "Ty"
+  },
+  "Test questions left today: {count}": {
+    "tr": "Bugün kalan deneme sorusu: {count}",
+    "fr": "Questions de test restantes aujourd’hui : {count}",
+    "es": "Preguntas de prueba que quedan hoy: {count}",
+    "it": "Domande di prova rimaste oggi: {count}",
+    "de": "Heute noch mögliche Testfragen: {count}",
+    "pl": "Pozostałe na dziś pytania testowe: {count}"
+  },
+  "Credit": {
+    "tr": "Kredi",
+    "fr": "Crédit",
+    "es": "Saldo",
+    "it": "Credito",
+    "de": "Guthaben",
+    "pl": "Środki"
+  },
+  "Enough for about {count} answers": {
+    "tr": "Yaklaşık {count} cevaba yeter",
+    "fr": "De quoi obtenir environ {count} réponses",
+    "es": "Alcanza para unas {count} respuestas",
+    "it": "Basta per circa {count} risposte",
+    "de": "Reicht für etwa {count} Antworten",
+    "pl": "Wystarczy na około {count} odpowiedzi"
+  },
+  "Your credit is almost used up. Without credit the assistant stops.": {
+    "tr": "Krediniz bitmek üzere. Kredi bitince asistan durur.",
+    "fr": "Votre crédit est presque épuisé. Sans crédit, l’assistant s’arrête.",
+    "es": "Su saldo está a punto de agotarse. Sin saldo, el asistente se detiene.",
+    "it": "Il credito sta per finire. Senza credito l’assistente si ferma.",
+    "de": "Ihr Guthaben ist fast aufgebraucht. Ohne Guthaben hält der Assistent an.",
+    "pl": "Twoje środki są na wyczerpaniu. Bez nich asystent się zatrzyma."
+  },
+  "Your credit is used up, so the assistant does not answer. Add credit and it goes on.": {
+    "tr": "Krediniz bitti, bu yüzden asistan cevap vermiyor. Kredi yükleyin, kaldığı yerden devam eder.",
+    "fr": "Votre crédit est épuisé, l’assistant ne répond donc plus. Ajoutez du crédit et il reprendra.",
+    "es": "Su saldo se ha agotado y por eso el asistente no responde. Recargue saldo y seguirá respondiendo.",
+    "it": "Il credito è finito, quindi l’assistente non risponde. Lo ricarichi e l’assistente riprenderà.",
+    "de": "Ihr Guthaben ist aufgebraucht, deshalb antwortet der Assistent nicht. Laden Sie Guthaben auf, dann geht es weiter.",
+    "pl": "Środki się skończyły, dlatego asystent nie odpowiada. Doładuj środki, a asystent wróci do pracy."
+  },
+  "You use your own AI key. Your AI provider bills the answers.": {
+    "tr": "Kendi yapay zeka anahtarınızı kullanıyorsunuz. Cevapların ücretini yapay zeka sağlayıcınız alır.",
+    "fr": "Vous utilisez votre propre clé d’IA. Votre fournisseur d’IA facture les réponses.",
+    "es": "Usa su propia clave de IA. Su proveedor de IA factura las respuestas.",
+    "it": "Usa la sua chiave IA. Le risposte le fattura il suo fornitore di IA.",
+    "de": "Sie nutzen Ihren eigenen KI-Schlüssel. Ihr KI-Anbieter berechnet die Antworten.",
+    "pl": "Używasz własnego klucza AI. Za odpowiedzi rozlicza Cię Twój dostawca AI."
+  },
+  "Add credit": {
+    "tr": "Kredi yükle",
+    "fr": "Ajouter du crédit",
+    "es": "Recargar saldo",
+    "it": "Ricarica il credito",
+    "de": "Guthaben aufladen",
+    "pl": "Doładuj środki"
+  },
+  "You add credit in the DoWaba panel. It opens in a new tab.": {
+    "tr": "Krediyi DoWaba panelinde yüklersiniz. Yeni sekmede açılır.",
+    "fr": "Vous ajoutez du crédit dans le panneau DoWaba. Il s’ouvre dans un nouvel onglet.",
+    "es": "El saldo se recarga en el panel de DoWaba. Se abre en una pestaña nueva.",
+    "it": "Il credito si ricarica nel pannello DoWaba. Si apre in una nuova scheda.",
+    "de": "Guthaben laden Sie im DoWaba-Panel auf. Es öffnet sich in einem neuen Tab.",
+    "pl": "Środki doładujesz w panelu DoWaba. Otworzy się w nowej karcie."
+  },
+  "Account": {
+    "tr": "Hesap",
+    "fr": "Compte",
+    "es": "Cuenta",
+    "it": "Account",
+    "de": "Konto",
+    "pl": "Konto"
+  },
+  "Conversations, the instructions for the assistant and all other settings are in the DoWaba panel.": {
+    "tr": "Yazışmalar, asistanın yönergeleri ve öteki bütün ayarlar DoWaba panelindedir.",
+    "fr": "Les conversations, les consignes de l’assistant et tous les autres réglages se trouvent dans le panneau DoWaba.",
+    "es": "Las conversaciones, las instrucciones del asistente y todos los demás ajustes están en el panel de DoWaba.",
+    "it": "Conversazioni, istruzioni dell’assistente e tutte le altre impostazioni sono nel pannello DoWaba.",
+    "de": "Unterhaltungen, die Anweisungen für den Assistenten und alle anderen Einstellungen finden Sie im DoWaba-Panel.",
+    "pl": "Rozmowy, instrukcje dla asystenta i wszystkie inne ustawienia znajdziesz w panelu DoWaba."
+  },
+  "This shop belongs to {business} on DoWaba. You manage the assistant in the DoWaba panel.": {
+    "tr": "Bu mağaza DoWaba’da {business} işletmesine bağlı. Asistanı DoWaba panelinden yönetirsiniz.",
+    "fr": "Cette boutique est reliée à {business} sur DoWaba. Vous gérez l’assistant dans le panneau DoWaba.",
+    "es": "Esta tienda pertenece a {business} en DoWaba. El asistente se gestiona en el panel de DoWaba.",
+    "it": "Questo negozio è collegato a {business} su DoWaba. L’assistente si gestisce nel pannello DoWaba.",
+    "de": "Dieser Shop gehört bei DoWaba zu {business}. Den Assistenten verwalten Sie im DoWaba-Panel.",
+    "pl": "Ten sklep należy w DoWaba do firmy {business}. Asystentem zarządzasz w panelu DoWaba."
+  },
+  "Channels": {
+    "tr": "Kanallar",
+    "fr": "Canaux",
+    "es": "Canales",
+    "it": "Canali",
+    "de": "Kanäle",
+    "pl": "Kanały"
+  },
+  "Connect the channels your customers write to.": {
+    "tr": "Müşterilerinizin size yazdığı kanalları bağlayın.",
+    "fr": "Connectez les canaux où vos clients vous écrivent.",
+    "es": "Conecte los canales por los que le escriben sus clientes.",
+    "it": "Colleghi i canali su cui le scrivono i clienti.",
+    "de": "Verbinden Sie die Kanäle, über die Ihre Kunden schreiben.",
+    "pl": "Połącz kanały, przez które piszą do Ciebie klienci."
+  },
+  "Connected": {
+    "tr": "Bağlı",
+    "fr": "Connecté",
+    "es": "Conectado",
+    "it": "Collegato",
+    "de": "Verbunden",
+    "pl": "Połączono"
+  },
+  "Not connected": {
+    "tr": "Bağlı değil",
+    "fr": "Non connecté",
+    "es": "No conectado",
+    "it": "Non collegato",
+    "de": "Nicht verbunden",
+    "pl": "Nie połączono"
+  },
+  "Connect WhatsApp": {
+    "tr": "WhatsApp’ı bağla",
+    "fr": "Connecter WhatsApp",
+    "es": "Conectar WhatsApp",
+    "it": "Collega WhatsApp",
+    "de": "WhatsApp verbinden",
+    "pl": "Połącz WhatsApp"
+  },
+  "Connect Instagram": {
+    "tr": "Instagram’ı bağla",
+    "fr": "Connecter Instagram",
+    "es": "Conectar Instagram",
+    "it": "Collega Instagram",
+    "de": "Instagram verbinden",
+    "pl": "Połącz Instagram"
+  },
+  "Instagram needs a professional account. If yours is a personal one, first switch it for free in the settings of the Instagram app.": {
+    "tr": "Instagram için profesyonel hesap gerekir. Hesabınız kişiselse önce Instagram uygulamasının ayarlarından ücretsiz olarak profesyonel hesaba geçin.",
+    "fr": "Instagram exige un compte professionnel. Si le vôtre est personnel, passez-le d’abord gratuitement en compte professionnel dans les réglages de l’application Instagram.",
+    "es": "Instagram requiere una cuenta profesional. Si la suya es personal, cámbiela antes gratis en los ajustes de la aplicación de Instagram.",
+    "it": "Instagram richiede un account professionale. Se il suo è personale, lo cambi prima gratis nelle impostazioni dell’app Instagram.",
+    "de": "Für Instagram brauchen Sie ein professionelles Konto. Ist Ihres ein privates, stellen Sie es zuerst kostenlos in den Einstellungen der Instagram-App um.",
+    "pl": "Instagram wymaga konta profesjonalnego. Jeśli Twoje jest prywatne, najpierw zmień je bezpłatnie w ustawieniach aplikacji Instagram."
+  },
+  "Before you connect a channel, please read and accept:": {
+    "tr": "Kanal bağlamadan önce lütfen okuyup onaylayın:",
+    "fr": "Avant de connecter un canal, veuillez lire et accepter :",
+    "es": "Antes de conectar un canal, lea y acepte:",
+    "it": "Prima di collegare un canale, legga e accetti:",
+    "de": "Bitte lesen und akzeptieren Sie vor dem Verbinden eines Kanals:",
+    "pl": "Zanim połączysz kanał, przeczytaj i zaakceptuj:"
+  },
+  "I accept: {title}": {
+    "tr": "Kabul ediyorum: {title}",
+    "fr": "J’accepte : {title}",
+    "es": "Acepto: {title}",
+    "it": "Accetto: {title}",
+    "de": "Ich akzeptiere: {title}",
+    "pl": "Akceptuję: {title}"
+  },
+  "Read the document": {
+    "tr": "Belgeyi oku",
+    "fr": "Lire le document",
+    "es": "Leer el documento",
+    "it": "Leggi il documento",
+    "de": "Dokument lesen",
+    "pl": "Przeczytaj dokument"
+  },
+  "Finish the connection in the new tab. This page is updated when you come back.": {
+    "tr": "Bağlantıyı yeni sekmede tamamlayın. Geri döndüğünüzde bu sayfa yenilenir.",
+    "fr": "Terminez la connexion dans le nouvel onglet. Cette page se met à jour à votre retour.",
+    "es": "Termine la conexión en la pestaña nueva. Esta página se actualiza cuando vuelva.",
+    "it": "Completi il collegamento nella nuova scheda. Questa pagina si aggiorna quando torna.",
+    "de": "Schließen Sie die Verbindung im neuen Tab ab. Diese Seite aktualisiert sich, wenn Sie zurückkommen.",
+    "pl": "Dokończ łączenie w nowej karcie. Ta strona odświeży się po powrocie."
+  },
+  "We could not finish this right now. Please try again in a moment.": {
+    "tr": "Bunu şu anda tamamlayamadık. Lütfen birazdan yeniden deneyin.",
+    "fr": "Nous n’avons pas pu terminer pour le moment. Réessayez dans un instant.",
+    "es": "No hemos podido terminar ahora mismo. Inténtelo de nuevo en un momento.",
+    "it": "In questo momento non siamo riusciti a completare l’operazione. Riprovi tra poco.",
+    "de": "Das konnten wir gerade nicht abschließen. Bitte versuchen Sie es gleich noch einmal.",
+    "pl": "Nie udało się tego teraz dokończyć. Spróbuj ponownie za chwilę."
+  },
+  "You are no longer signed in to your shop. Please reload the page.": {
+    "tr": "Mağaza oturumunuz kapanmış. Lütfen sayfayı yenileyin.",
+    "fr": "Vous n’êtes plus connecté à votre boutique. Rechargez la page.",
+    "es": "Su sesión en la tienda se ha cerrado. Vuelva a cargar la página.",
+    "it": "La sessione nel negozio è scaduta. Ricarichi la pagina.",
+    "de": "Sie sind nicht mehr in Ihrem Shop angemeldet. Bitte laden Sie die Seite neu.",
+    "pl": "Sesja w sklepie wygasła. Odśwież stronę."
+  },
+  "Your shop account has no permission for this module.": {
+    "tr": "Mağaza hesabınızın bu modül için yetkisi yok.",
+    "fr": "Votre compte de boutique n’a pas les droits pour ce module.",
+    "es": "Su cuenta de la tienda no tiene permiso para este módulo.",
+    "it": "Il suo account del negozio non ha i permessi per questo modulo.",
+    "de": "Ihr Shop-Konto hat keine Berechtigung für dieses Modul.",
+    "pl": "Twoje konto w sklepie nie ma uprawnień do tego modułu."
+  },
+  "This screen is not open for your shop yet. You can connect the shop by hand: follow the steps below.": {
+    "tr": "Bu ekran mağazanız için henüz açık değil. Mağazayı elle bağlayabilirsiniz: aşağıdaki adımları izleyin.",
+    "fr": "Cet écran n’est pas encore ouvert pour votre boutique. Vous pouvez connecter la boutique manuellement : suivez les étapes ci-dessous.",
+    "es": "Esta pantalla aún no está disponible para su tienda. Puede conectarla manualmente: siga los pasos de abajo.",
+    "it": "Questa schermata non è ancora disponibile per il suo negozio. Può collegarlo manualmente: segua i passaggi qui sotto.",
+    "de": "Diese Ansicht ist für Ihren Shop noch nicht freigeschaltet. Sie können den Shop von Hand verbinden: Folgen Sie den Schritten unten.",
+    "pl": "Ten ekran nie jest jeszcze dostępny dla Twojego sklepu. Możesz połączyć sklep ręcznie: wykonaj kroki poniżej."
+  },
+  "This shop is no longer connected to DoWaba. Click Start to connect it again.": {
+    "tr": "Bu mağazanın DoWaba bağlantısı kalkmış. Yeniden bağlamak için Başla’ya basın.",
+    "fr": "Cette boutique n’est plus connectée à DoWaba. Cliquez sur Commencer pour la reconnecter.",
+    "es": "Esta tienda ya no está conectada a DoWaba. Haga clic en Empezar para volver a conectarla.",
+    "it": "Questo negozio non è più collegato a DoWaba. Clicchi su Inizia per ricollegarlo.",
+    "de": "Dieser Shop ist nicht mehr mit DoWaba verbunden. Klicken Sie auf Loslegen, um ihn wieder zu verbinden.",
+    "pl": "Ten sklep nie jest już połączony z DoWaba. Kliknij Rozpocznij, aby połączyć go ponownie."
+  },
+  "DoWaba could not reach your shop. Is the shop protected by a password or a firewall? Ask your hosting company, then try again.": {
+    "tr": "DoWaba mağazanıza ulaşamadı. Mağazanız parola ya da güvenlik duvarı arkasında mı? Barındırma firmanıza sorun, sonra yeniden deneyin.",
+    "fr": "DoWaba n’a pas pu accéder à votre boutique. Est-elle protégée par un mot de passe ou un pare-feu ? Demandez à votre hébergeur, puis réessayez.",
+    "es": "DoWaba no ha podido acceder a su tienda. ¿Está protegida con contraseña o cortafuegos? Consulte a su proveedor de hosting y vuelva a intentarlo.",
+    "it": "DoWaba non è riuscito a raggiungere il suo negozio. È protetto da una password o da un firewall? Chieda al suo provider di hosting, poi riprovi.",
+    "de": "DoWaba konnte Ihren Shop nicht erreichen. Ist er durch ein Passwort oder eine Firewall geschützt? Fragen Sie Ihren Hosting-Anbieter und versuchen Sie es dann erneut.",
+    "pl": "DoWaba nie może połączyć się z Twoim sklepem. Czy sklep jest chroniony hasłem lub zaporą? Zapytaj firmę hostingową, a potem spróbuj ponownie."
+  },
+  "DoWaba reached another shop at this address. Check the shop address in the settings below, then try again.": {
+    "tr": "DoWaba bu adreste başka bir mağazaya ulaştı. Aşağıdaki ayarlardan mağaza adresini denetleyin, sonra yeniden deneyin.",
+    "fr": "À cette adresse, DoWaba a trouvé une autre boutique. Vérifiez l’adresse de la boutique dans les paramètres ci-dessous, puis réessayez.",
+    "es": "En esta dirección, DoWaba ha encontrado otra tienda. Compruebe la dirección de la tienda en los ajustes de abajo y vuelva a intentarlo.",
+    "it": "A questo indirizzo DoWaba ha trovato un altro negozio. Controlli l’indirizzo del negozio nelle impostazioni qui sotto, poi riprovi.",
+    "de": "Unter dieser Adresse hat DoWaba einen anderen Shop erreicht. Prüfen Sie die Shop-Adresse in den Einstellungen unten und versuchen Sie es dann erneut.",
+    "pl": "Pod tym adresem DoWaba znalazł inny sklep. Sprawdź adres sklepu w ustawieniach poniżej, a potem spróbuj ponownie."
+  },
+  "The shop address in the settings does not match your shop. Check it below, then try again.": {
+    "tr": "Ayarlardaki mağaza adresi mağazanızla uyuşmuyor. Aşağıdan denetleyin, sonra yeniden deneyin.",
+    "fr": "L’adresse indiquée dans les paramètres ne correspond pas à votre boutique. Vérifiez-la ci-dessous, puis réessayez.",
+    "es": "La dirección indicada en los ajustes no coincide con su tienda. Compruébela abajo y vuelva a intentarlo.",
+    "it": "L’indirizzo nelle impostazioni non corrisponde al suo negozio. Lo controlli qui sotto, poi riprovi.",
+    "de": "Die Shop-Adresse in den Einstellungen passt nicht zu Ihrem Shop. Prüfen Sie sie unten und versuchen Sie es dann erneut.",
+    "pl": "Adres sklepu w ustawieniach nie zgadza się z Twoim sklepem. Sprawdź go poniżej, a potem spróbuj ponownie."
+  },
+  "Please confirm this browser with a code first.": {
+    "tr": "Lütfen önce bu tarayıcıyı bir kodla onaylayın.",
+    "fr": "Confirmez d’abord ce navigateur avec un code.",
+    "es": "Primero confirme este navegador con un código.",
+    "it": "Prima confermi questo browser con un codice.",
+    "de": "Bitte bestätigen Sie diesen Browser zuerst mit einem Code.",
+    "pl": "Najpierw potwierdź tę przeglądarkę kodem."
+  },
+  "Please tick the two required boxes.": {
+    "tr": "Lütfen iki zorunlu kutuyu da işaretleyin.",
+    "fr": "Cochez les deux cases obligatoires.",
+    "es": "Marque las dos casillas obligatorias.",
+    "it": "Selezioni le due caselle obbligatorie.",
+    "de": "Bitte kreuzen Sie die beiden Pflichtfelder an.",
+    "pl": "Zaznacz oba wymagane pola."
+  },
+  "Please check the email address.": {
+    "tr": "Lütfen e-posta adresini denetleyin.",
+    "fr": "Vérifiez l’adresse e-mail.",
+    "es": "Compruebe el correo electrónico.",
+    "it": "Controlli l’indirizzo e-mail.",
+    "de": "Bitte prüfen Sie die E-Mail-Adresse.",
+    "pl": "Sprawdź adres e-mail."
+  },
+  "We have just sent you a code. Please wait a minute before you ask for a new one.": {
+    "tr": "Size az önce bir kod gönderdik. Yeni kod istemeden önce lütfen bir dakika bekleyin.",
+    "fr": "Nous venons de vous envoyer un code. Attendez une minute avant d’en demander un nouveau.",
+    "es": "Acabamos de enviarle un código. Espere un minuto antes de pedir otro.",
+    "it": "Le abbiamo appena inviato un codice. Aspetti un minuto prima di chiederne un altro.",
+    "de": "Wir haben Ihnen gerade einen Code gesendet. Bitte warten Sie eine Minute, bevor Sie einen neuen anfordern.",
+    "pl": "Właśnie wysłaliśmy Ci kod. Odczekaj minutę, zanim poprosisz o nowy."
+  },
+  "This code is not right. Please check it and type it in again.": {
+    "tr": "Bu kod doğru değil. Lütfen denetleyip yeniden yazın.",
+    "fr": "Ce code n’est pas le bon. Vérifiez-le et saisissez-le à nouveau.",
+    "es": "Este código no es correcto. Compruébelo y escríbalo de nuevo.",
+    "it": "Questo codice non è corretto. Lo controlli e lo inserisca di nuovo.",
+    "de": "Dieser Code stimmt nicht. Bitte prüfen Sie ihn und geben Sie ihn noch einmal ein.",
+    "pl": "Ten kod jest nieprawidłowy. Sprawdź go i wpisz ponownie."
+  },
+  "This code is no longer valid. Please ask for a new one.": {
+    "tr": "Bu kodun süresi dolmuş. Lütfen yeni kod isteyin.",
+    "fr": "Ce code n’est plus valable. Demandez-en un nouveau.",
+    "es": "Este código ya no es válido. Pida uno nuevo.",
+    "it": "Questo codice non è più valido. Ne chieda uno nuovo.",
+    "de": "Dieser Code ist nicht mehr gültig. Bitte fordern Sie einen neuen an.",
+    "pl": "Ten kod stracił ważność. Poproś o nowy."
+  },
+  "The time for this step is over. Please type in your email address again.": {
+    "tr": "Bu adımın süresi doldu. Lütfen e-posta adresinizi yeniden yazın.",
+    "fr": "Le délai de cette étape est dépassé. Saisissez de nouveau votre adresse e-mail.",
+    "es": "Se ha agotado el tiempo de este paso. Escriba de nuevo su correo electrónico.",
+    "it": "Il tempo per questo passaggio è scaduto. Inserisca di nuovo il suo indirizzo e-mail.",
+    "de": "Die Zeit für diesen Schritt ist abgelaufen. Bitte geben Sie Ihre E-Mail-Adresse noch einmal ein.",
+    "pl": "Czas na ten krok minął. Wpisz ponownie swój adres e-mail."
+  },
+  "Too many tries. Please wait a while and try again.": {
+    "tr": "Çok fazla deneme yapıldı. Lütfen biraz bekleyip yeniden deneyin.",
+    "fr": "Trop de tentatives. Patientez un peu, puis réessayez.",
+    "es": "Demasiados intentos. Espere un rato y vuelva a intentarlo.",
+    "it": "Troppi tentativi. Aspetti un po’ e riprovi.",
+    "de": "Zu viele Versuche. Bitte warten Sie eine Weile und versuchen Sie es dann erneut.",
+    "pl": "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie."
+  },
+  "We could not send the email. Please check the address and try again.": {
+    "tr": "E-postayı gönderemedik. Lütfen adresi denetleyip yeniden deneyin.",
+    "fr": "Nous n’avons pas pu envoyer l’e-mail. Vérifiez l’adresse et réessayez.",
+    "es": "No hemos podido enviar el correo. Compruebe la dirección y vuelva a intentarlo.",
+    "it": "Non siamo riusciti a inviare l’e-mail. Controlli l’indirizzo e riprovi.",
+    "de": "Wir konnten die E-Mail nicht senden. Bitte prüfen Sie die Adresse und versuchen Sie es erneut.",
+    "pl": "Nie udało się wysłać wiadomości. Sprawdź adres i spróbuj ponownie."
+  },
+  "This DoWaba account is closed, so the shop cannot use it.": {
+    "tr": "Bu DoWaba hesabı kapalı, bu yüzden mağaza onu kullanamaz.",
+    "fr": "Ce compte DoWaba est fermé, la boutique ne peut donc pas l’utiliser.",
+    "es": "Esta cuenta de DoWaba está cerrada, por eso la tienda no puede usarla.",
+    "it": "Questo account DoWaba è chiuso, quindi il negozio non può usarlo.",
+    "de": "Dieses DoWaba-Konto ist geschlossen, deshalb kann der Shop es nicht nutzen.",
+    "pl": "To konto DoWaba jest zamknięte, więc sklep nie może z niego korzystać."
+  },
+  "This DoWaba account cannot be connected here. Please use another email address.": {
+    "tr": "Bu DoWaba hesabı buradan bağlanamaz. Lütfen başka bir e-posta adresi kullanın.",
+    "fr": "Ce compte DoWaba ne peut pas être relié ici. Utilisez une autre adresse e-mail.",
+    "es": "Esta cuenta de DoWaba no se puede conectar aquí. Use otro correo electrónico.",
+    "it": "Questo account DoWaba non può essere collegato qui. Usi un altro indirizzo e-mail.",
+    "de": "Dieses DoWaba-Konto kann hier nicht verbunden werden. Bitte verwenden Sie eine andere E-Mail-Adresse.",
+    "pl": "Tego konta DoWaba nie można tu połączyć. Użyj innego adresu e-mail."
+  },
+  "Your DoWaba account cannot have another business.": {
+    "tr": "DoWaba hesabınızda yeni bir işletme açılamıyor.",
+    "fr": "Votre compte DoWaba ne peut pas avoir d’entreprise supplémentaire.",
+    "es": "Su cuenta de DoWaba no admite otro negocio.",
+    "it": "Il suo account DoWaba non può avere un’altra attività.",
+    "de": "Ihr DoWaba-Konto kann kein weiteres Unternehmen haben.",
+    "pl": "Na Twoim koncie DoWaba nie można dodać kolejnej firmy."
+  },
+  "The shop is not connected yet. Please reload the page.": {
+    "tr": "Mağaza henüz bağlı değil. Lütfen sayfayı yenileyin.",
+    "fr": "La boutique n’est pas encore connectée. Rechargez la page.",
+    "es": "La tienda aún no está conectada. Vuelva a cargar la página.",
+    "it": "Il negozio non è ancora collegato. Ricarichi la pagina.",
+    "de": "Der Shop ist noch nicht verbunden. Bitte laden Sie die Seite neu.",
+    "pl": "Sklep nie jest jeszcze połączony. Odśwież stronę."
+  },
+  "This shop uses an existing DoWaba account. Please change this in the DoWaba panel.": {
+    "tr": "Bu mağaza var olan bir DoWaba hesabını kullanıyor. Bunu DoWaba panelinden değiştirin.",
+    "fr": "Cette boutique utilise un compte DoWaba existant. Modifiez cela dans le panneau DoWaba.",
+    "es": "Esta tienda usa una cuenta de DoWaba existente. Cambie esto en el panel de DoWaba.",
+    "it": "Questo negozio usa un account DoWaba esistente. Lo modifichi nel pannello DoWaba.",
+    "de": "Dieser Shop nutzt ein bestehendes DoWaba-Konto. Bitte ändern Sie das im DoWaba-Panel.",
+    "pl": "Ten sklep korzysta z istniejącego konta DoWaba. Zmień to w panelu DoWaba."
+  },
+  "Please allow the assistant to use AI first.": {
+    "tr": "Lütfen önce asistanın yapay zeka kullanmasına izin verin.",
+    "fr": "Autorisez d’abord l’assistant à utiliser l’IA.",
+    "es": "Primero permita que el asistente use la IA.",
+    "it": "Prima autorizzi l’assistente a usare l’IA.",
+    "de": "Bitte erlauben Sie dem Assistenten zuerst, KI zu nutzen.",
+    "pl": "Najpierw zezwól asystentowi na korzystanie z AI."
+  },
+  "Please write a question with up to 500 characters.": {
+    "tr": "Lütfen en fazla 500 harflik bir soru yazın.",
+    "fr": "Écrivez une question de 500 caractères au maximum.",
+    "es": "Escriba una pregunta de 500 caracteres como máximo.",
+    "it": "Scriva una domanda di massimo 500 caratteri.",
+    "de": "Bitte schreiben Sie eine Frage mit höchstens 500 Zeichen.",
+    "pl": "Napisz pytanie o długości do 500 znaków."
+  },
+  "You have used all test questions for today. You can go on tomorrow.": {
+    "tr": "Bugünkü deneme sorularınız bitti. Yarın devam edebilirsiniz.",
+    "fr": "Vous avez utilisé toutes les questions de test du jour. Vous pourrez continuer demain.",
+    "es": "Ha usado todas las preguntas de prueba de hoy. Puede seguir mañana.",
+    "it": "Ha usato tutte le domande di prova di oggi. Può continuare domani.",
+    "de": "Sie haben alle Testfragen für heute verbraucht. Morgen geht es weiter.",
+    "pl": "Wykorzystano wszystkie dzisiejsze pytania testowe. Jutro możesz kontynuować."
+  },
+  "That was very fast. Please wait a minute and try again.": {
+    "tr": "Çok hızlı oldu. Lütfen bir dakika bekleyip yeniden deneyin.",
+    "fr": "C’était un peu trop rapide. Attendez une minute et réessayez.",
+    "es": "Ha ido demasiado rápido. Espere un minuto y vuelva a intentarlo.",
+    "it": "Troppo veloce. Aspetti un minuto e riprovi.",
+    "de": "Das ging etwas zu schnell. Bitte warten Sie eine Minute und versuchen Sie es erneut.",
+    "pl": "To było zbyt szybko. Odczekaj minutę i spróbuj ponownie."
+  },
+  "The assistant could not answer this time. Please try again.": {
+    "tr": "Asistan bu kez cevap veremedi. Lütfen yeniden deneyin.",
+    "fr": "L’assistant n’a pas pu répondre cette fois. Réessayez.",
+    "es": "El asistente no ha podido responder esta vez. Inténtelo de nuevo.",
+    "it": "Questa volta l’assistente non è riuscito a rispondere. Riprovi.",
+    "de": "Der Assistent konnte diesmal nicht antworten. Bitte versuchen Sie es erneut.",
+    "pl": "Tym razem asystent nie mógł odpowiedzieć. Spróbuj ponownie."
+  },
+  "Please accept the documents first.": {
+    "tr": "Lütfen önce belgeleri kabul edin.",
+    "fr": "Acceptez d’abord les documents.",
+    "es": "Primero acepte los documentos.",
+    "it": "Prima accetti i documenti.",
+    "de": "Bitte akzeptieren Sie zuerst die Dokumente.",
+    "pl": "Najpierw zaakceptuj dokumenty."
+  },
+  "A document has changed. Please read the new version and accept it.": {
+    "tr": "Bir belge değişmiş. Lütfen yeni halini okuyup kabul edin.",
+    "fr": "Un document a changé. Lisez la nouvelle version et acceptez-la.",
+    "es": "Un documento ha cambiado. Lea la nueva versión y acéptela.",
+    "it": "Un documento è cambiato. Legga la nuova versione e la accetti.",
+    "de": "Ein Dokument hat sich geändert. Bitte lesen und akzeptieren Sie die neue Fassung.",
+    "pl": "Dokument się zmienił. Przeczytaj nową wersję i ją zaakceptuj."
+  },
+  "This is already running. Please try again in a few seconds.": {
+    "tr": "Bu işlem zaten sürüyor. Lütfen birkaç saniye sonra yeniden deneyin.",
+    "fr": "L’opération est déjà en cours. Réessayez dans quelques secondes.",
+    "es": "Esto ya está en marcha. Inténtelo de nuevo en unos segundos.",
+    "it": "L’operazione è già in corso. Riprovi tra qualche secondo.",
+    "de": "Das läuft bereits. Bitte versuchen Sie es in ein paar Sekunden erneut.",
+    "pl": "To już trwa. Spróbuj ponownie za kilka sekund."
   }
 }

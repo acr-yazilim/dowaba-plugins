@@ -31,8 +31,7 @@ class DowabaAuth
         }
 
         $key = preg_match('/^Bearer\s+(\S+)$/i', self::authHeader(), $match) ? $match[1] : '';
-        $hash = (string) Configuration::get('DOWABA_AI_API_KEY_HASH');
-        if ('' === $key || '' === $hash || !hash_equals($hash, hash('sha256', $key))) {
+        if (!self::isCurrentKey($key) && !self::isNextKey($key)) {
             throw new DowabaApiException(401, 'invalid_api_key', 'The API key is missing or was replaced. Connect the shop again from the module page.');
         }
 
@@ -45,15 +44,64 @@ class DowabaAuth
         self::rememberUse();
     }
 
+    private static function isCurrentKey(string $key): bool
+    {
+        $hash = (string) Configuration::get('DOWABA_AI_API_KEY_HASH');
+
+        return '' !== $key && '' !== $hash && hash_equals($hash, hash('sha256', $key));
+    }
+
+    /**
+     * The screen sends a new key to DoWaba (see DowabaScreen). When the answer of DoWaba gets lost, the shop
+     * does not know which key DoWaba has. So the old key works until DoWaba uses the new one.
+     */
+    private static function isNextKey(string $key): bool
+    {
+        $next = explode(' ', (string) Configuration::get('DOWABA_AI_API_KEY_NEXT'));
+        if ('' === $key || 2 !== count($next) || !hash_equals($next[1], hash('sha256', $key))) {
+            return false;
+        }
+        self::useNextKey();
+
+        return true;
+    }
+
     /** Creates a new key. The old key stops working at once. */
     public static function generateKey(): string
     {
-        $key = 'psm_' . bin2hex(random_bytes(32));
-        Configuration::updateValue('DOWABA_AI_API_KEY_HASH', hash('sha256', $key));
-        Configuration::updateValue('DOWABA_AI_API_KEY_PREFIX', substr($key, 0, 12));
-        Configuration::updateValue('DOWABA_AI_API_KEY_LAST_USED', '');
+        $key = self::prepareKey();
+        self::useNextKey();
 
         return $key;
+    }
+
+    /** Creates a new key next to the old one. */
+    public static function prepareKey(): string
+    {
+        $key = 'psm_' . bin2hex(random_bytes(32));
+        Configuration::updateValue('DOWABA_AI_API_KEY_NEXT', substr($key, 0, 12) . ' ' . hash('sha256', $key));
+
+        return $key;
+    }
+
+    /** From now on only the prepared key works. */
+    public static function useNextKey(): void
+    {
+        list($prefix, $hash) = explode(' ', (string) Configuration::get('DOWABA_AI_API_KEY_NEXT')) + ['', ''];
+        if ('' !== $hash) {
+            Configuration::updateValue('DOWABA_AI_API_KEY_HASH', $hash);
+            Configuration::updateValue('DOWABA_AI_API_KEY_PREFIX', $prefix);
+            Configuration::updateValue('DOWABA_AI_API_KEY_LAST_USED', '');
+            Configuration::updateValue('DOWABA_AI_API_KEY_NEXT', '');
+        }
+    }
+
+    /** No key works any more. */
+    public static function removeKeys(): void
+    {
+        foreach (['HASH', 'PREFIX', 'LAST_USED', 'NEXT'] as $name) {
+            Configuration::updateValue('DOWABA_AI_API_KEY_' . $name, '');
+        }
     }
 
     /** The module page shows this time as "last request". Written at most once a minute. */
