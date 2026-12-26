@@ -401,6 +401,7 @@ function run(string $action, array $args): array
             $result = [
                 'done' => $done,
                 'settings' => (int) one('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . "configuration` WHERE name LIKE 'DOWABA%'"),
+                'menu' => (int) one('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . "tab` WHERE class_name = 'AdminDowabaAi'"),
                 'tables' => count($db->executeS("SHOW TABLES LIKE '" . _DB_PREFIX_ . "dowaba%'")),
             ];
             break;

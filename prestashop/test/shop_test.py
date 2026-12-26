@@ -124,7 +124,7 @@ check('manifest status and type', status == 200 and 'json' in headers['Content-T
 check('manifest is not cached', 'no-store' in headers['Cache-Control'], headers['Cache-Control'])
 check('manifest has the 10 functions', [f['slug'] for f in manifest['functions']] == FUNCTIONS)
 check('manifest base url is the shop', manifest['connection']['base_url'] == shop['root'] + 'index.php', manifest['connection'])
-check('manifest version', manifest['plugin_version'] == '0.2.13', manifest['plugin_version'])
+check('manifest version', manifest['plugin_version'] == '0.3.0', manifest['plugin_version'])
 check('manifest name keeps its format', manifest['name'].startswith('PrestaShop — '))
 
 
@@ -543,9 +543,9 @@ check('API works after the update', call('categories')[0] == 200)
 
 # ---------------------------------------------------------------- uninstall leaves nothing behind
 data = inside('uninstall')
-check('uninstall removes settings and tables', data == {'done': True, 'settings': 0, 'tables': 0}, data)
+check('uninstall removes settings, menu entry and tables', data == {'done': True, 'settings': 0, 'menu': 0, 'tables': 0}, data)
 data = inside('install')
-check('module can be installed again', data == {'done': True, 'settings': 10, 'tables': 2}, data)
+check('module can be installed again', data == {'done': True, 'settings': 12, 'menu': 1, 'tables': 2}, data)
 
 helper.stdin.close()
 print(f'{SHOP}: {passed} passed, {len(failed)} failed')

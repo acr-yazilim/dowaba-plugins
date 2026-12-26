@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests the module page like a shop owner: signs in to the back office, clicks and reads the page.
+"""Tests the connection by hand like a shop owner: signs in to the back office, clicks and reads the page.
 
     ADMIN_PASSWORD=... python3 test/admin_test.py http://localhost:8091/admin-dowaba fr [screenshot folder] [ZIP]
 
@@ -50,6 +50,11 @@ with sync_playwright() as p:
         check('ZIP upload installs the module', answer.get('status') is True and answer.get('module_name') == 'dowaba_ai', answer)
     configure = configure_address(page, modules)
     page.goto(configure, wait_until='domcontentloaded')
+    page.wait_for_selector('#dowaba-screen [data-card=start]')
+    # Details of the screen: screen_test.py. DoWaba cannot reach a test shop, so the screen must say that.
+    check('screen explains the local address', text('DoWaba cannot reach this shop, because its address works only on your own network. Use the module on the live shop.') in page.inner_text('#dowaba-screen'))
+    check('screen cannot start with a local address', page.get_by_role('button', name=text('Start'), exact=True).is_disabled())
+    page.click('#dowaba-advanced > summary')
     page.wait_for_selector('#dowaba-connect')
     body = page.inner_text('#dowaba-connect')
     check('texts are in the language of the user', text('Create your DoWaba account') in body and text('Connect this shop') in body, body)

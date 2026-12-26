@@ -1,15 +1,15 @@
-"""Steps in the PrestaShop back office that admin_test.py and upgrade_test.py share. Needs: pip install playwright."""
+"""Steps in the PrestaShop back office that the browser tests share. Needs: pip install playwright."""
 import os
 import re
 import urllib.parse
 
 
-def sign_in(browser, admin, language):
+def sign_in(browser, admin, language, email='admin@example.com', **options):
     """Opens the back office. Returns the page and the address of the module list (None in PrestaShop 1.7.0)."""
-    page = browser.new_page(viewport={'width': 1280, 'height': 1000}, locale=language)
+    page = browser.new_page(**{'viewport': {'width': 1280, 'height': 1000}, 'locale': language, **options})
     page.set_default_timeout(240000)
     page.goto(admin + '/', wait_until='domcontentloaded')
-    page.fill('input[type=email], #email', 'admin@example.com')
+    page.fill('input[type=email], #email', email)
     page.fill('input[type=password]', os.environ['ADMIN_PASSWORD'])
     page.click('button[type=submit], #submit_login')
     page.wait_for_selector('#nav-sidebar, .nav-bar')

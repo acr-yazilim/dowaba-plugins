@@ -26,6 +26,7 @@ one_shop() { # container, port, admin folder, language
     python3 test/upgrade_test.py "http://localhost:$2/$3" "$4" "$1" "${1/dwb-ps-/ps_}" "$OLD_ZIP" "$ZIP" || return 1
   fi
   python3 test/admin_test.py "http://localhost:$2/$3" "$4" "$SHOTS" "$ZIP" \
+    && python3 test/screen_test.py "http://localhost:$2/$3" "$4" "$1" "$SHOTS" \
     && python3 test/shop_test.py "http://localhost:$2" "$1"
 }
 

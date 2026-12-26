@@ -89,6 +89,7 @@ with sync_playwright() as p:
     check('the table has the new columns', after['columns'].endswith('state,id_order'), after)
     check('old server addresses are replaced', after['ips'] == f'{my_ip}, 116.202.235.124, 2a01:4f8:2b02:2d5::2', after)
     check('the API key stays', after['key'] == before['key'] != '', (before, after))
+    check('the menu has the new entry', sql("SELECT COUNT(*) FROM ps_tab WHERE class_name = 'AdminDowabaAi'") == '1')
     check('the owner is asked to connect again', after['revision'] == '0', after)
     answer = api(page, 'categories', key)
     check('the old key reads the shop', answer.status == 200 and json.loads(answer.text())['count'] > 0, answer.text())
@@ -108,7 +109,7 @@ docker('exec', CONTAINER, 'php', '-r', f'$zip = new ZipArchive(); $zip->open("{o
 answer = json.loads(docker('exec', '-u', 'www-data', CONTAINER, 'php', '/tmp/upgrade_old_classes.php', old).split('#JSON#')[-1])
 check('update works while the old classes are in memory', answer == {
     'old_class': True, 'done': True, 'again': True, 'columns': ['preview_id', 'payload', 'expires_at', 'state', 'id_order'],
-    'ips': '203.0.113.9, 116.202.235.124, 2a01:4f8:2b02:2d5::2', 'revision': '0',
+    'ips': '203.0.113.9, 116.202.235.124, 2a01:4f8:2b02:2d5::2', 'revision': '0', 'screen': True, 'screen_setting': '', 'menu': 1,
 }, answer)
 
 docker('cp', str(HERE / 'shop.php'), f'{CONTAINER}:/tmp/shop.php')

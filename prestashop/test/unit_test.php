@@ -4,7 +4,7 @@
  */
 define('_PS_VERSION_', 'test');
 $classes = dirname(__DIR__) . '/src/dowaba_ai/classes';
-foreach (['ApiException', 'Phone', 'StoreUrl', 'Auth', 'AuditLogger', 'OrderReader'] as $class) {
+foreach (['ApiException', 'Phone', 'StoreUrl', 'Auth', 'AuditLogger', 'OrderReader', 'Registration', 'Client', 'Screen', 'ScreenTexts'] as $class) {
     require "$classes/$class.php";
 }
 
@@ -295,7 +295,7 @@ class PrestaShopLogger
     public static $lines = [];
     public static $broken = false;
 
-    public static function addLog($message, $severity, $code, $objectType, $objectId)
+    public static function addLog($message, $severity, $code = null, $objectType = null, $objectId = null)
     {
         if (self::$broken) {
             throw new RuntimeException('no database');
@@ -312,9 +312,152 @@ PrestaShopLogger::$broken = true;
 DowabaAuditLogger::shopError('manifest', $error);
 check('a broken log stops nothing', count(PrestaShopLogger::$lines), 2);
 
-// The upgrade script can run while the classes of version 0.2.9 are in memory (real test: upgrade_test.py).
-preg_match_all('/\b(Dowaba\w*)::/', file_get_contents(dirname($classes) . '/upgrade/upgrade-0.2.10.php'), $used);
-check('upgrade script uses no old class', array_values(array_unique($used[1])), ['DowabaSchema']);
+// The upgrade scripts can run while the classes of an older version are in memory (real test: upgrade_test.py).
+foreach (['0.2.10' => ['DowabaSchema'], '0.3.0' => ['DowabaMenuEntry']] as $version => $newClasses) {
+    preg_match_all('/\b(Dowaba\w*)::/', file_get_contents(dirname($classes) . "/upgrade/upgrade-$version.php"), $used);
+    check("upgrade script $version uses no old class", array_values(array_unique($used[1])), $newClasses);
+}
+
+// Old servers must be able to read the main file: it tells them which PHP version is needed.
+$main = file_get_contents(dirname($classes) . '/dowaba_ai.php');
+check('main file has nothing newer than PHP 5.6', preg_match('/(public|private|protected) const|\?\?|\): \??\w+\s*\{|declare\(/', preg_replace('#/\*.*?\*/#s', '', $main)), 0);
+
+// ---------------------------------------------------------------- screen of the module page
+
+// The real class of PrestaShop encrypts. This one only shows that the key of the shop is needed;
+// screen_test.py looks at the real value in the database.
+class PhpEncryption
+{
+    public static $changed = '';
+    private $key;
+
+    public function __construct($key)
+    {
+        $this->key = md5($key . self::$changed);
+    }
+
+    public function encrypt($text)
+    {
+        return $this->key . base64_encode($text);
+    }
+
+    public function decrypt($text)
+    {
+        return 0 === strpos($text, $this->key) ? base64_decode(substr($text, 32)) : false;
+    }
+}
+define('_NEW_COOKIE_KEY_', 'cookie key of the test');
+
+// The key of the assistant is replaced without a gap: the old one works until DoWaba uses the new one.
+$works = function (string $key): bool {
+    Configuration::updateValue('DOWABA_AI_IP_WHITELIST', '');
+    $_SERVER['HTTP_AUTHORIZATION'] = 'Bearer ' . $key;
+    try {
+        DowabaAuth::check();
+
+        return true;
+    } catch (DowabaApiException $e) {
+        return false;
+    }
+};
+$old = DowabaAuth::generateKey();
+$new = DowabaAuth::prepareKey();
+check('old key works while a new one is prepared', $works($old), true);
+check('prepared key works', $works($new), true);
+check('old key stops when the new one was used', $works($old), false);
+check('empty key never works', $works(''), false);
+DowabaAuth::prepareKey();
+DowabaAuth::useNextKey();
+check('key stops when DoWaba confirmed the next one', $works($new), false);
+$last = DowabaAuth::prepareKey();
+DowabaAuth::removeKeys();
+check('no key works after removing them', $works($last), false);
+
+// Address proof: only during the registration, only for a well-formed question.
+$nonce = str_repeat('0123456789abcdef', 4);
+Configuration::updateValue('DOWABA_AI_MANIFEST_BASE_URL', 'https://shop.example.com');
+check('no proof without a registration', DowabaRegistration::proof($nonce), null);
+$secret = DowabaRegistration::begin();
+check('secret has 64 hexadecimal characters', preg_match('/^[0-9a-f]{64}$/D', $secret), 1);
+check('proof', DowabaRegistration::proof($nonce), hash_hmac('sha256', 'dowaba-store-proof|' . $nonce, $secret));
+foreach (['', 'abc', strtoupper($nonce), $nonce . "\n", $nonce . '0', [$nonce], null, 5] as $wrong) {
+    check('no proof for ' . json_encode($wrong), DowabaRegistration::proof($wrong), null);
+}
+check('no request before the registration is finished', DowabaRegistration::current(), []);
+DowabaRegistration::finish('install-1', 'fingerprint');
+check('no proof after the registration', DowabaRegistration::proof($nonce), null);
+check('registration', DowabaRegistration::current(), ['secret' => $secret, 'address' => 'https://shop.example.com', 'install' => 'install-1', 'sent' => 'fingerprint']);
+DowabaRegistration::update(['proof_until' => time() - 1]);
+check('no proof when the time is over', DowabaRegistration::proof($nonce), null);
+Configuration::updateValue('DOWABA_AI_MANIFEST_BASE_URL', 'https://copy.example.com');
+check('a copy of the shop does not speak for the shop', DowabaRegistration::current(), []);
+check('a copy of the shop knows the other address', DowabaRegistration::otherAddress(), 'https://shop.example.com');
+Configuration::updateValue('DOWABA_AI_MANIFEST_BASE_URL', 'https://shop.example.com');
+PhpEncryption::$changed = 'x';
+check('a new cookie key ends the registration', [DowabaRegistration::current(), DowabaRegistration::otherAddress()], [[], '']);
+PhpEncryption::$changed = '';
+DowabaRegistration::restore();
+check('forgotten', [DowabaRegistration::exists(), DowabaRegistration::current()], [false, []]);
+
+foreach (['https://shop.example.com' => '', 'http://shop.example.com' => 'http', 'https://localhost' => 'local', 'http://192.168.1.5' => 'local'] as $address => $problem) {
+    Configuration::updateValue('DOWABA_AI_MANIFEST_BASE_URL', $address);
+    check("address $address", DowabaStoreUrl::problem(), $problem);
+}
+
+// Answers of the server.
+foreach ([
+    [200, '{"stage":"setup"}', ['stage' => 'setup']],
+    [422, '{"error":"code_wrong"}', ['error' => 'code_wrong']],
+    [429, '{"error":"too_many","retry_after":60}', ['error' => 'too_many', 'retry_after' => 60]],
+    [404, '{"error":"not_available"}', ['error' => 'not_available']],
+    [404, '<html>Not found</html>', ['error' => 'not_available']],
+    [200, '<html>Proxy</html>', ['error' => 'unavailable']],
+    [200, '', ['error' => 'unavailable']],
+    [200, '"text"', ['error' => 'unavailable']],
+    [302, '{"stage":"setup"}', ['error' => 'unavailable']],
+    [500, '{"message":"SQL error"}', ['error' => 'unavailable']],
+    [400, '{"error":"<b>Bad</b>"}', ['error' => 'unavailable']],
+] as list($status, $text, $expected)) {
+    check("answer $status $text", DowabaClient::read($status, $text), $expected);
+}
+
+// Only known requests and fields leave the browser.
+check('browser cannot sync or disconnect', array_intersect(['sync', 'disconnect'], array_keys(DowabaScreen::ACTIONS)), []);
+$input = ['email' => ' a@example.com ', 'terms' => true, 'yurtdisi' => 1, 'ai_data' => 'true', 'owner' => true, 'manager_token' => 'x', 'locale' => 'xx', 'secret' => 's'];
+check('fields of start', DowabaScreen::cleanInput('start', $input), ['email' => 'a@example.com', 'terms' => true, 'yurtdisi' => false, 'ai_data' => false, 'privacy_notice' => false]);
+check('state has no fields', DowabaScreen::cleanInput('state', $input), []);
+check('code with spaces', DowabaScreen::cleanInput('verify', ['code' => ' 123 456 ']), ['code' => '123456']);
+check('code as a list', DowabaScreen::cleanInput('verify', ['code' => ['123456']]), []);
+check('chat number', DowabaScreen::cleanInput('test', ['message' => str_repeat('a', 3000), 'conversation_id' => 'a1b2c3d4-5']), ['message' => str_repeat('a', 2000), 'conversation_id' => 'a1b2c3d4-5']);
+check('wrong chat number', DowabaScreen::cleanInput('test', ['message' => 'Hello', 'conversation_id' => '../x']), ['message' => 'Hello']);
+$hash = str_repeat('ab', 32);
+check('documents', DowabaScreen::cleanInput('channel-link', ['channel' => 'whatsapp', 'documents' => ['terms-v1' => $hash, 'bad' => 'x', '../a' => $hash, 'list' => [$hash]]]), ['channel' => 'whatsapp', 'documents' => ['terms-v1' => $hash]]);
+check('documents as text', DowabaScreen::cleanInput('channel-link', ['documents' => 'x']), ['documents' => []]);
+
+// Only the parts of the screen reach the browser.
+$allowed = ['stage' => true, 'code' => ['email' => true], 'documents' => ['*' => ['slug' => true]]];
+check('filter', DowabaScreen::pick(['stage' => 'code', 'manager_token' => 'x', 'code' => ['email' => 'a***', 'number' => 1], 'documents' => [['slug' => 'a', 'x' => 1], 'text']], $allowed), ['stage' => 'code', 'code' => ['email' => 'a***'], 'documents' => [['slug' => 'a'], null]]);
+check('filter: a list instead of a value', DowabaScreen::pick(['stage' => ['x' => 1], 'code' => 'x'], $allowed), ['stage' => null, 'code' => null]);
+
+check('cookie', DowabaScreen::cookie('dowaba_ai_1', 'a+b/c=', '/admin1/', true), 'dowaba_ai_1=a%2Bb%2Fc%3D; Max-Age=15552000; Path=/admin1/; HttpOnly; SameSite=Strict; Secure');
+
+// Every text of the script exists, every text is used, every error code of the server has a text.
+class Module
+{
+    public function l($text, $file)
+    {
+        return $text;
+    }
+}
+$texts = DowabaScreenTexts::all(new Module());
+$script = file_get_contents(dirname($classes) . '/views/js/screen.js');
+preg_match_all('/\bt\.([a-z_]+)/', $script, $used);
+$used = array_unique($used[1]);
+check('texts that are missing', array_values(array_diff($used, array_keys($texts))), []);
+check('texts that nobody uses', array_values(array_diff(array_keys($texts), $used)), []);
+$codes = ['not_available', 'unknown_install', 'https_required', 'shop_unreachable', 'proof_failed', 'invalid_manifest', 'owner_required', 'manager_required', 'consent_required', 'invalid_email', 'code_sent_recently', 'code_wrong', 'code_expired', 'too_many', 'mail_failed', 'account_disabled', 'account_not_allowed', 'site_limit', 'not_connected', 'manage_in_panel', 'ai_consent_required', 'invalid_message', 'test_daily_limit', 'test_too_fast', 'assistant_no_credit', 'assistant_no_answer', 'documents_required', 'documents_changed', 'busy', 'unavailable'];
+check('error codes without a text', array_values(array_diff($codes, array_keys($texts['errors']))), []);
+check('script writes no HTML and loads nothing from outside', preg_match('/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|dowaba\.com\/(?!w)/', $script), 0);
 
 echo "unit: $passed passed, $failed failed\n";
 exit($failed ? 1 : 0);
