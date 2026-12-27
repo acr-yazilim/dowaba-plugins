@@ -1,0 +1,22 @@
+{
+  "name": "@dowaba/app-ai-server",
+  "version": "0.1.0",
+  "description": "Zero-dependency Node.js server SDK for DoWaba App AI (HMAC-SHA256 v1, voice session tokens, BYO keys, credits, business tools).",
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "homepage": "https://dowaba.com/gelistirici-rehberi"
+}

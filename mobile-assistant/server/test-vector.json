@@ -1,0 +1,14 @@
+{
+  "_aciklama": "Ortak test vektörü — PHP, Node, Python kitaplıkları, Flutter paketi ve Dowaba sunucusu (RequestSignature, Tickets) aynı sonucu üretmeli. mobil-kit.md § 4.",
+  "signature": {
+    "widget_secret": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "timestamp": 1760000000,
+    "body": "{\"user_id\":\"42\",\"name\":\"Ayşe Yılmaz\",\"locale\":\"tr\",\"code_challenge\":\"E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM\"}",
+    "expected": "280ec3d250af193285764cce86b4da8ab7dd55c9d506cacc9c4559703c482c0c"
+  },
+  "pkce": {
+    "verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+    "challenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+    "_kaynak": "RFC 7636 Ek B"
+  }
+}

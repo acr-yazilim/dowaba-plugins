@@ -1,0 +1,21 @@
+name: dowaba_assistant_example
+description: Dowaba Mobil Entegrasyon Kiti — örnek uygulama.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  dowaba_assistant:
+    path: ../
+  http: ^1.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

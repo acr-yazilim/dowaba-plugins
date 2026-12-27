@@ -1,0 +1,17 @@
+name: dowaba_app_ai
+description: Zero-dependency Flutter/Dart client SDK for DoWaba App AI Gemini Live voice sessions, gateway close codes, and business tool routing.
+version: 0.1.0
+homepage: https://dowaba.com/gelistirici-rehberi
+publish_to: none
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

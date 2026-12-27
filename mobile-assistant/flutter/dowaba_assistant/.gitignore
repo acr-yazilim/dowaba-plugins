@@ -1,0 +1,11 @@
+.dart_tool/
+build/
+.flutter-plugins-dependencies
+pubspec.lock
+example/android/
+example/ios/
+example/macos/
+example/web/
+example/linux/
+example/windows/
+example/.metadata

@@ -1,0 +1,33 @@
+{
+  "description": "Shared canonical HMAC-SHA256 v1 test vectors matching DoWaba AppAiAuth middleware byte-for-byte.",
+  "vectors": [
+    {
+      "name": "post_users_sync",
+      "secret": "dwsk_ornek_anahtar",
+      "method": "POST",
+      "path": "api/v1/app-ai/users/sync",
+      "query": {},
+      "canonical_query": "",
+      "timestamp": "1700000000",
+      "nonce": "ornek_nonce_0001",
+      "body": "{\"external_user_id\":\"user_123\"}",
+      "expected_signature": "f890b47869a7c366bac1411c2a74fe69f0dde6489cbe9b36a81bc1294109e2f1"
+    },
+    {
+      "name": "get_voice_catalog_sorted_query",
+      "secret": "dwsk_ornek_anahtar",
+      "method": "GET",
+      "path": "api/v1/app-ai/voice/catalog",
+      "query": {
+        "z": "last",
+        "a": "hello world",
+        "b": "1"
+      },
+      "canonical_query": "a=hello%20world&b=1&z=last",
+      "timestamp": "1700000000",
+      "nonce": "ornek_nonce_0002",
+      "body": "",
+      "expected_signature": "73208ce3cd1d68a0db37df1f2bfc37d54fef447a27ff9151b6be23812ead7e74"
+    }
+  ]
+}

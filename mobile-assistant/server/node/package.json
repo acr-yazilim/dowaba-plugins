@@ -1,0 +1,13 @@
+{
+  "name": "@dowaba/assistant-server",
+  "version": "0.1.0",
+  "description": "Dowaba Mobil Entegrasyon Kiti — sunucu tarafı bilet kitaplığı (Node 18+, bağımlılık yok).",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "license": "MIT",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node --test test/"
+  }
+}

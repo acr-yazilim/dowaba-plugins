@@ -66,10 +66,29 @@ Müşteri: "Sipariş et" → AI özet → "Onaylıyor musun?" → "Evet"
 
 Detaylı kurulum: her plugin'in kendi README'sinde.
 
+## Mobil & Uygulama SDK'lari
+
+E-ticaret eklentilerinin yaninda kendi mobil ya da web uygulamaniza DoWaba eklemek icin iki resmi SDK klasoru bulunur:
+
+| Paket | Yol | Ne Icin? |
+|---|---|---|
+| **DoWaba App AI** (sesli asistan + kredi + isletme araclari) | [`app-ai/`](./app-ai/) | Kendi uygulamanizda Gemini Live / OpenAI / ElevenLabs ses oturumlari, HMAC v1 sunucu istemcileri (PHP/Node/Python), Flutter ses istemcisi, `AI_AGENT_GUIDE.md` |
+| **Hazir Asistan Ekrani** (WebView yazili sohbet kiti) | [`mobile-assistant/`](./mobile-assistant/) | `POST /api/assistant/tickets` sunucu kitaplari (PHP/Node/Python) + Flutter `dowaba_assistant` paketi |
+
+Panel yonetimi: [dowaba.com/admin/app-ai](https://dowaba.com/admin/app-ai) · Gelistirici rehberi: [dowaba.com/gelistirici-rehberi](https://dowaba.com/gelistirici-rehberi)
+
 ## 📁 Repo yapısı
 
 ```
 dowaba-plugins/
+├─ app-ai/                # Mobil & web sesli AI SDK (HMAC v1 + Gemini Live + isletme araclari)
+│  ├─ AI_AGENT_GUIDE.md   # Cursor / Claude / Codex icin tek sayfa kurulum standardi
+│  ├─ test-vector.json    # Ortak HMAC-SHA256 v1 test vektorleri
+│  ├─ server/{php,node,python}/
+│  └─ flutter/dowaba_app_ai/
+├─ mobile-assistant/      # Hazir WebView sohbet kiti (bilet API + Flutter dowaba_assistant)
+│  ├─ server/{php,node,python}/
+│  └─ flutter/dowaba_assistant/
 ├─ opencart/              # OpenCart 3.x + 4.x dual support
 │  ├─ src/{oc3,oc4}/      # Platform-spesifik kaynak
 │  ├─ docker/             # Lokal test

@@ -1,0 +1,17 @@
+{
+  "name": "dowaba/app-ai-server",
+  "description": "Zero-dependency PHP server SDK for DoWaba App AI (HMAC-SHA256 v1, voice session tokens, BYO keys, credits, business tools).",
+  "type": "library",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.1",
+    "ext-curl": "*",
+    "ext-json": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "Dowaba\\AppAi\\": "src/"
+    }
+  },
+  "homepage": "https://dowaba.com/gelistirici-rehberi"
+}
