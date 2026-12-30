@@ -1,6 +1,7 @@
 <?php
 namespace Opencart\Catalog\Controller\Extension\DowabaAi;
 
+use Opencart\System\Library\Extension\DowabaAi\StoreUrl;
 use Opencart\System\Library\Extension\DowabaAi\ManifestFunctions;
 
 /**
@@ -10,9 +11,6 @@ use Opencart\System\Library\Extension\DowabaAi\ManifestFunctions;
  * Herkese açıktır ve sır içermez; her fonksiyon çağrısı ayrıca anahtarla korunur (auth.php).
  */
 class Manifest extends \Opencart\System\Engine\Controller {
-
-    /** Eklenti sürümü. Elle değiştirme: build.sh src/oc4/install.json'daki sürümle eşitler. */
-    const PLUGIN_VERSION = '0.2.24';
 
     public function index(): void {
         $this->response->addHeader('Content-Type: application/json; charset=utf-8');
@@ -30,46 +28,6 @@ class Manifest extends \Opencart\System\Engine\Controller {
     }
 
     private function manifest(): array {
-        $base = $this->resolveBaseUrl();
-        $storeName = html_entity_decode((string)($this->config->get('config_name') ?: 'OpenCart'), ENT_QUOTES, 'UTF-8');
-
-        return [
-            'schema_version' => '1.0',
-            'name'           => 'OpenCart — ' . $storeName,
-            'plugin_version' => self::PLUGIN_VERSION,
-            'platform'       => 'opencart',
-            'connection'     => [
-                'type'          => 'http_api',
-                // DoWaba adresteki sorgu bölümünü kendi şablonuyla değiştirir; route bu yüzden query_template içindedir.
-                'base_url'      => $base . '/index.php',
-                'auth_type'     => 'bearer',
-                'allowed_hosts' => array_values(array_filter([parse_url($base, PHP_URL_HOST)])),
-            ],
-            'functions'      => ManifestFunctions::all(strpos((string)$this->config->get('config_language'), 'tr') === 0),
-        ];
-    }
-
-    /**
-     * Mağazanın adresi: yöneticinin yazdığı adres, yoksa OpenCart'ın kendi ayarı. İstekteki Host başlıkları OKUNMAZ;
-     * onları isteği gönderen yazar ve müşteri verisi yanlış bir sunucuya gidebilirdi.
-     */
-    private function resolveBaseUrl(): string {
-        $override = rtrim(trim((string)$this->config->get('module_dowaba_ai_manifest_base_url')), '/');
-        if (preg_match('#^https?://[^/?\#]+[^?\#]*$#i', $override)) {
-            return $override;
-        }
-
-        // OpenCart açılışta HTTP_SERVER'ı (çoklu mağazada o mağazanın kayıtlı adresini) bu ayara yazar.
-        $base = rtrim((string)$this->config->get('config_url'), '/');
-
-        // Yalnız http → https: Cloudflare gibi bir vekil https'i mağazaya http ile iletir ve ayarda http kalır. DoWaba
-        // yönlendirmeyi izlemediği için https adresi gerekir. Alan adı burada da istekten alınmaz.
-        $server = $this->request->server;
-        $https = (!empty($server['HTTPS']) && $server['HTTPS'] !== 'off') || strtolower((string)($server['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
-        if ($https && stripos($base, 'http://') === 0) {
-            $base = 'https://' . substr($base, 7);
-        }
-
-        return $base;
+        return ManifestFunctions::manifest(StoreUrl::base($this->registry, true), $this->config);
     }
 }

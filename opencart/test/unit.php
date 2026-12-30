@@ -22,6 +22,9 @@ function language(string $file): array {
     return $_;
 }
 
+define('DIR_SYSTEM', $root . '/src/oc3/upload/system/');
+require_once DIR_SYSTEM . 'library/dowaba_ai/screen.php';
+
 // ---- dil dosyaları
 $en = language($root . '/src/oc4/upload/admin/language/en-gb/module/dowaba.php');
 $tr = language($root . '/src/oc4/upload/admin/language/tr-tr/module/dowaba.php');
@@ -41,7 +44,12 @@ foreach (['oc4/upload/admin/view/template/module/dowaba.twig' => 'oc4/upload/adm
     $known = array_merge(array_keys($en), ['text_home', 'error_warning', 'warning_ip', 'column_left', 'error_message']);  // OpenCart'ın kendi metni ve denetleyicinin verdiği değerler
     $missing = array_diff(array_unique($used[0]), $known);
     check("$twig: eksik metin yok", !$missing, implode(', ', $missing));
-    $unused = array_filter(array_keys($en), function ($key) use ($twigSource, $code) {
+    $screenKeys = array_merge(
+        array_map(function ($key) { return 'text_' . $key; }, DowabaScreenTexts::LABELS),
+        array_map(function ($key) { return 'error_screen_' . $key; }, DowabaScreenTexts::ERRORS)
+    );
+    check("$twig: ekran metinleri eksiksiz", !array_diff($screenKeys, array_keys($en)));
+    $unused = array_filter(array_diff(array_keys($en), $screenKeys), function ($key) use ($twigSource, $code) {
         return strpos($twigSource, $key) === false && strpos($code, "'$key'") === false;
     });
     check("$twig: kullanılmayan metin yok", !$unused, implode(', ', $unused));
@@ -53,7 +61,7 @@ foreach (['oc4/upload/admin/view/template/module/dowaba.twig' => 'oc4/upload/adm
 foreach (['oc4/upload/admin/view/template/module/dowaba.twig', 'oc3/upload/admin/view/template/extension/module/dowaba.twig'] as $twig) {
     $markup = strstr(file_get_contents("$root/src/$twig"), '<script>', true);
     preg_match_all('/\w[\w-]*="[^"]*\{\{[^"]*"/', $markup, $attributes);
-    $raw = array_filter($attributes[0], function ($attribute) { return strpos($attribute, '|escape }}') === false; });
+    $raw = array_filter($attributes[0], function ($attribute) { return !preg_match("/\|escape(?:\('html_attr'\))? }}$/", rtrim($attribute, '"')); });
     check("$twig: nitelik çıktıları kaçışlı", count($attributes[0]) >= 12 && !$raw, implode(', ', $raw));
     preg_match_all('/<a [^>]*target="_blank"[^>]*>/', $markup, $links);
     check("$twig: dış bağlantılar noreferrer", count($links[0]) === 3 && !array_filter($links[0], function ($link) { return strpos($link, 'rel="noopener noreferrer"') === false; }));
@@ -74,7 +82,7 @@ $wrong = array_filter(array_keys($cases), function ($host) use ($cases) {
 check('isPublicHost', !$wrong, implode(', ', $wrong));
 
 // ---- fonksiyon tanımları
-require $root . '/src/oc3/upload/system/library/dowaba_ai/manifest_functions.php';
+require_once $root . '/src/oc3/upload/system/library/dowaba_ai/manifest_functions.php';
 $english = DowabaManifestFunctions::all(false);
 $turkish = DowabaManifestFunctions::all(true);
 check('10 fonksiyon, benzersiz ad', count(array_unique(array_column($english, 'slug'))) === 10);
@@ -343,4 +351,66 @@ foreach (['MARKETPLACE_LISTING_EN.md', 'MARKETPLACE_LISTING.md'] as $file) {
     check("$file: Markdown işareti yok", !preg_match('/^\s*#|\*\*|^---|^\|/mu', $text));
 }
 
+// ---- mağaza ekranı
+$store = new class([]) extends FakeStore {
+    public function get($name) {
+        if (in_array($name, ['config', 'request', 'db'], true)) return $this;
+        return $this->settings[$name] ?? null;
+    }
+    public function set($key, $value) { $this->settings[$key] = $value; }
+};
+$store->set('config_url', 'http://shop.example/store/');
+$store->server += ['HTTP_HOST' => 'other.example', 'HTTP_X_FORWARDED_HOST' => 'other.example', 'HTTP_X_FORWARDED_PROTO' => 'https'];
+check('mağaza adresi yalnız ayardan gelir', DowabaStoreUrl::base($store) === 'https://shop.example/store');
+$standard = DowabaManifestFunctions::manifest(DowabaStoreUrl::base($store), $store);
+$screen = DowabaScreen::manifestForScreen($store);
+check('elle bağlantıda bearer, ekranda X-Dowaba-Key', $standard['connection']['auth_type'] === 'bearer'
+    && $standard['functions'] === $screen['functions'] && $screen['connection']['auth_type'] === 'api_key'
+    && $screen['connection']['auth_header'] === 'X-Dowaba-Key' && $screen['connection']['base_url'] === 'https://shop.example/store/index.php');
+DowabaRegistration::init($store);
+$secret = DowabaRegistration::begin();
+$nonce = bin2hex(random_bytes(32));
+$raw = DowabaRegistration::setting();
+check('kayıt şifreli', DowabaRegistration::exists() && strpos(base64_decode($raw), $secret) === false && DowabaRegistration::current() === []);
+check('kayıt kanıtı', DowabaRegistration::proof($nonce) === hash_hmac('sha256', 'dowaba-store-proof|' . $nonce, $secret));
+check('geçersiz soru reddedilir', !array_filter([null, [], 1, str_repeat('x', 64), $nonce . "\n", substr($nonce, 1)], ['DowabaRegistration', 'proof']));
+$changed = base64_decode($raw);
+$changed[34] = $changed[34] ^ chr(1);
+DowabaRegistration::restore(base64_encode($changed));
+check('değiştirilmiş kayıt açılmaz', DowabaRegistration::proof($nonce) === null);
+DowabaRegistration::restore($raw);
+DowabaRegistration::update(['proof_until' => time() - 1]);
+check('süresi dolan kayıt kanıtı kapanır', DowabaRegistration::proof($nonce) === null);
+DowabaRegistration::restore($raw);
+DowabaRegistration::finish('install', 'sent');
+check('kayıt bittiğinde kanıt kapanır', DowabaRegistration::proof($nonce) === null && DowabaRegistration::current()['secret'] === $secret);
+$store->set('config_ssl', 'https://new.example/');
+check('kopya mağaza eski kaydı kullanamaz', DowabaRegistration::otherAddress() === 'https://shop.example/store' && !DowabaRegistration::current());
+DowabaRegistration::restore();
+check('kayıt temizlenir', !DowabaRegistration::exists());
+$private = ['manager_token' => $secret, 'secret' => $secret, 'api_key' => $secret, 'iframe_token' => $secret];
+$filtered = DowabaScreen::pick($private + [
+    'reply' => $private, 'images' => $private, 'state' => ['account' => $private, 'credit' => $private + ['balance' => 4]],
+    'estimators' => ['TRY' => ['models' => [$private + ['replies_per_unit' => 7]]]],
+], DowabaScreen::PUBLIC_PARTS);
+check('tarayıcıya iç içe bile olsa sır çıkmaz', strpos(json_encode($filtered), $secret) === false
+    && $filtered['state']['credit']['balance'] === 4 && $filtered['estimators']['TRY']['models'][0]['replies_per_unit'] === 7);
+check('404 ve geçersiz sunucu yanıtı', DowabaClient::read(404, 'Not Found') === ['error' => 'not_available']
+    && DowabaClient::read(401, '{"error":"unknown_install","secret":"x"}') === ['error' => 'unknown_install']
+    && DowabaClient::read(500, '{"stage":"ready"}') === ['error' => 'unavailable']
+    && DowabaClient::read(200, '<html>') === ['error' => 'unavailable']
+    && DowabaClient::read(200, '{"stage":"ready"}') === ['stage' => 'ready']);
+$pay = ['provider' => 'paytr', 'amount_try' => 100];
+check('yalnız sağlayıcıya ait tam tutar', DowabaScreen::cleanInput('credit-checkout', $pay + ['amount_usd' => 10, 'owner' => true, 'buyer_ip' => '1.2.3.4']) === $pay
+    && DowabaScreen::cleanInput('credit-checkout', ['provider' => 'stripe', 'amount_usd' => 1.5]) === ['provider' => 'stripe']
+    && DowabaScreen::cleanInput('credit-status', ['provider' => 'other', 'order_id' => '../x']) === []);
+check('yalnız genel IP adresi', DowabaScreen::publicIp('8.8.8.8') && DowabaScreen::publicIp('2606:4700:4700::1111')
+    && !array_filter(['', '127.0.0.1', '10.0.0.1', '100.64.1.1', '192.168.0.2', '203.0.113.5', '::1', '::ffff:127.0.0.1', 'fc00::1', '2001:db8::1'], ['DowabaScreen', 'publicIp']));
+foreach ([$en, $tr] as $dictionary) {
+    $lang = new FakeConfig($dictionary);
+    $texts = DowabaScreenTexts::all($lang);
+    check('ekran dili ve ödeme metinleri', $texts['buy_credit'] === $dictionary['text_buy_credit']
+        && $texts['errors']['invalid_amount'] === $dictionary['error_screen_invalid_amount']
+        && !array_diff(['credit_paid', 'credit_failed', 'credit_amount', 'credit_custom', 'credit_est_replies', 'credit_pay_paytr', 'credit_pay_stripe'], array_keys($texts)));
+}
 exit($failed ? 1 : 0);

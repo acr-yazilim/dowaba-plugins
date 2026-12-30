@@ -1,7 +1,7 @@
 # Privacy Policy — Dowaba AI Integration for OpenCart
 
 **Effective Date**: 2026-05-23
-**Last Updated**: 2026-12-23
+**Last Updated**: 2026-12-30
 
 This document describes how the Dowaba AI Integration plugin processes data from your OpenCart store and customers. Plugin is open source ([MIT License](../LICENSE)); the connected SaaS service is **Dowaba** (https://dowaba.com), operated by ACR Yapay Zeka Eğitim ve Bilişim Teknolojileri Ltd. Şti. (Burdur Teknokent, Turkey).
 
@@ -25,7 +25,9 @@ This document describes how the Dowaba AI Integration plugin processes data from
 | New orders | AI conversation → OpenCart `oc_order` INSERT | Stays in OpenCart | Customer-confirmed order creation (preview → "Yes" → confirm) |
 | API request logs | Each function call | OpenCart `dowaba_audit` table | 30-day retention for debugging/security audit |
 
-**No data leaves your store without explicit AI function calls triggered by customer conversations.**
+When you click **Start**, the store sends DoWaba its address, name, country, currency, one product name if available, the function list, version information and connection credentials. DoWaba checks the store address. The next steps send the email address, verification code and consent choices. Once connected, the extension requests account status, updates the store details and sends test questions and channel approvals as you use these features.
+
+When buying credit, the store sends the provider, amount and, when available, the public IP address of the connection to DoWaba. It checks the payment using the order ID. Card details are entered on PayTR’s payment page inside the store or on Stripe’s page in a new tab.
 
 ## 3. Plugin's role
 
@@ -37,7 +39,7 @@ The plugin is a **REST API gateway** between Dowaba's AI and your OpenCart store
 4. Returns JSON response
 5. Logs request in `dowaba_audit` table
 
-**The plugin itself does NOT send data to any external service.** Dowaba pulls data via these endpoints; the plugin is passive.
+The management screen communicates with DoWaba through the store server. The public proof endpoint answers only during registration, for up to five minutes.
 
 ## 4. Data retention
 
@@ -45,7 +47,9 @@ The plugin is a **REST API gateway** between Dowaba's AI and your OpenCart store
 |---|---|---|
 | Audit log entries | 30 days (configurable) | OpenCart `dowaba_audit` (local DB) |
 | Order preview (contact details, address, items) | Valid for 5 minutes, deleted with the next preview. When the order is created, the personal data is removed at once; the order number and total stay for 1 day | OpenCart `dowaba_preview` (local DB) |
-| API key (hashed) | Until manual regeneration | OpenCart `oc_setting` |
+| API key hash | Until replacement or removal of the associated screen registration | OpenCart `oc_setting` |
+| Encrypted screen registration | Until replacement, disconnection or module removal | OpenCart `oc_setting` |
+| Browser verification | Up to 180 days | HttpOnly cookie scoped to the admin directory |
 | Customer conversations | Per Dowaba retention policy | Dowaba servers (Hetzner DC, Germany — GDPR compliant) |
 
 ## 5. Customer rights (GDPR / KVKK)
@@ -99,7 +103,8 @@ Dowaba uses these subprocessors:
 
 When you uninstall the plugin:
 - The API stops answering at once, also for a valid key
-- Settings (`oc_setting` rows under code `module_dowaba_ai`, including the key hash) and the `dowaba_audit` and `dowaba_preview` tables are kept, so an upgrade does not break the connection
+- The extension attempts to notify DoWaba, clears the screen registration and its key hash, and expires the current browser verification cookie
+- Manual settings and the `dowaba_audit` and `dowaba_preview` tables remain
 - To delete them: `DELETE FROM oc_setting WHERE code = 'module_dowaba_ai'` and `DROP TABLE oc_dowaba_audit, oc_dowaba_preview`
 
 Dowaba account deletion (separate): https://dowaba.com/account/delete
@@ -123,7 +128,9 @@ Plugin Dowaba ile OpenCart arasında bir REST API köprüsü. Müşteri WhatsApp
 - Sipariş sorgu: order_id + email match (KVKK)
 - Müşteri sorgu: yalnız WhatsApp'ta, yazan kişinin kanıtlanmış numarasıyla. Ad ve son 5 sipariş döner; telefon ve e-posta dönmez
 
-Müşteri verisi mağaza dışına otomatik gönderilmez — Dowaba çağrı yaptığında, çağrı bazında işlenir.
+**Başla** düğmesine bastığında eklenti mağazanın adresini, adını, ülkesini, para birimini, varsa bir ürün adını, fonksiyon listesini, sürüm ve bağlantı bilgilerini DoWaba’ya gönderir. DoWaba mağaza adresini doğrular. Sonraki adımlarda e-posta adresin, doğrulama kodun ve izin seçimlerin iletilir. Bağlantı kurulduktan sonra eklenti hesap durumunu sorgular ve mağaza bilgilerini günceller. Asistanı denediğinde soruların, kanal bağladığında belge onayların iletilir.
+
+Kredi satın alırken ödeme sağlayıcısı, tutar ve varsa bağlantının genel IP adresi DoWaba’ya iletilir. Eklenti sipariş numarasıyla ödeme durumunu sorgular. Kart bilgilerini PayTR’nin mağaza içinde veya Stripe’ın yeni sekmede açılan ödeme sayfasına girersin.
 
 ### 3. Veri saklama süreleri
 
@@ -131,7 +138,9 @@ Müşteri verisi mağaza dışına otomatik gönderilmez — Dowaba çağrı yap
 |---|---|---|
 | Audit log | 30 gün (ayarlanabilir) | OpenCart DB (lokal) |
 | Sipariş özeti (iletişim bilgisi, adres, ürünler) | 5 dakika geçerlidir, bir sonraki özette silinir. Sipariş oluşunca kişisel bilgi hemen silinir; sipariş numarası ve tutar 1 gün kalır | OpenCart `dowaba_preview` (lokal DB) |
-| API key hash | Manuel sıfırlamaya kadar | OpenCart `oc_setting` |
+| API anahtarının özeti | Anahtar değişene veya ilgili ekran kaydı kaldırılana kadar | OpenCart `oc_setting` |
+| Şifreli ekran kaydı | Kayıt yenilenene, bağlantı kesilene veya modül kaldırılana kadar | OpenCart `oc_setting` |
+| Tarayıcı doğrulaması | En çok 180 gün | Yönetim klasörüne özel HttpOnly çerez |
 | Müşteri mesajları | Dowaba retention politikası | Dowaba sunucuları (Hetzner, Almanya) |
 
 ### 4. Müşteri Hakları (KVKK Madde 11)
@@ -164,7 +173,8 @@ Talep adresi: https://dowaba.com/destek (24 saat yanıt).
 
 Plugin uninstall edildiğinde:
 - API o anda kapanır; geçerli anahtar da çalışmaz
-- Ayarlar (`oc_setting`, kod `module_dowaba_ai`; anahtarın özeti dahil), `dowaba_audit` ve `dowaba_preview` tabloları kalır, böylece yükseltme bağlantıyı koparmaz
+- Eklenti DoWaba’ya bildirim yapmayı dener. Ekran kaydını, ona ait anahtar özetini ve bu tarayıcıdaki doğrulama çerezini kaldırır.
+- Elle yapılan ayarlar ile `dowaba_audit` ve `dowaba_preview` tabloları kalır.
 - Silmek için: `DELETE FROM oc_setting WHERE code = 'module_dowaba_ai'` ve `DROP TABLE oc_dowaba_audit, oc_dowaba_preview`
 
 Dowaba hesabı silme: https://dowaba.com/account/delete

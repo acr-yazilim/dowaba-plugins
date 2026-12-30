@@ -2,7 +2,7 @@
 # Eklentiyi yüklenebilir zip dosyalarına paketler ve içeriğini denetler.
 #
 #   bash build.sh            sürümü src/oc4/install.json'dan okur
-#   bash build.sh 0.2.24     sürümü değiştirir ve bütün dosyalara yazar
+#   bash build.sh 0.3.0     sürümü değiştirir ve bütün dosyalara yazar
 #
 # Çıktı (dist/):
 #   dowaba_ai.ocmod.zip                       OpenCart 3 VE 4. Marketplace'e bu dosya yüklenir.
@@ -19,7 +19,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-MANIFESTS=(src/oc3/upload/catalog/controller/extension/dowaba_ai/manifest.php src/oc4/upload/catalog/controller/manifest.php)
+MANIFESTS=(src/oc3/upload/system/library/dowaba_ai/manifest_functions.php src/oc4/upload/system/library/manifest_functions.php)
 JSON=src/oc4/install.json
 XML=src/oc3/install.xml
 
@@ -62,8 +62,18 @@ need() {  # need <zip> <yol>...
   done
 }
 OC3_FILES=(install.xml upload/admin/controller/extension/module/dowaba.php upload/catalog/controller/extension/dowaba_ai/api.php upload/catalog/controller/extension/dowaba_ai/manifest.php)
-OC4_FILES=(install.json admin/controller/module/dowaba.php admin/view/template/module/dowaba.twig catalog/controller/api.php catalog/controller/manifest.php)
-for class in auth audit_logger manifest_functions order_preview phone scope_guard; do
+OC4_FILES=(install.json admin/controller/module/dowaba.php catalog/controller/api.php catalog/controller/manifest.php)
+OC3_FILES+=(upload/catalog/controller/extension/dowaba_ai/proof.php)
+OC4_FILES+=(catalog/controller/proof.php)
+for file in dowaba.twig screen.css screen.js; do
+  OC3_FILES+=("upload/admin/view/template/extension/module/$file")
+  OC4_FILES+=("admin/view/template/module/$file")
+done
+for lang in en-gb tr-tr; do
+  OC3_FILES+=("upload/admin/language/$lang/extension/module/dowaba.php")
+  OC4_FILES+=("admin/language/$lang/module/dowaba.php")
+done
+for class in auth audit_logger manifest_functions order_preview phone scope_guard client registration store_url screen screen_texts; do
   OC3_FILES+=("upload/system/library/dowaba_ai/$class.php")
   OC4_FILES+=("system/library/$class.php")
 done

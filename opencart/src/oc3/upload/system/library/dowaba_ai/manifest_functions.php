@@ -1,4 +1,5 @@
 <?php
+
 /**
  * DoWaba'nın mağazada çağırabileceği 10 fonksiyonun tanımı.
  *
@@ -8,6 +9,27 @@
  * NOT: OC3 ve OC4 kopyaları sınıf adı dışında birebir aynıdır (test/run.sh denetler).
  */
 final class DowabaManifestFunctions {
+
+    const PLUGIN_VERSION = '0.3.0';
+
+    public static function manifest(string $base, $config, string $platform = 'opencart'): array {
+        $storeName = html_entity_decode((string)($config->get('config_name') ?: 'OpenCart'), ENT_QUOTES, 'UTF-8');
+
+        return [
+            'schema_version' => '1.0',
+            'name'           => ($platform === 'opencart3' ? 'OpenCart 3 — ' : 'OpenCart — ') . $storeName,
+            'plugin_version' => self::PLUGIN_VERSION,
+            'platform'       => $platform,
+            'connection'     => [
+                'type'          => 'http_api',
+                // DoWaba adresteki sorgu bölümünü kendi şablonuyla değiştirir; route bu yüzden query_template içindedir.
+                'base_url'      => $base . '/index.php',
+                'auth_type'     => 'bearer',
+                'allowed_hosts' => array_values(array_filter([parse_url($base, PHP_URL_HOST)])),
+            ],
+            'functions'      => self::all(strpos((string)$config->get('config_language'), 'tr') === 0),
+        ];
+    }
 
     public static function all(bool $turkish) {
         $t = function (string $english, string $tr) use ($turkish) {

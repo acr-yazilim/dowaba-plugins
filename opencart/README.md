@@ -10,16 +10,18 @@ asistanıdır. Bu eklenti onu OpenCart mağazasına bağlar: asistan mağazanın
 
 ## Kurulum
 
-1. [Ücretsiz hesap aç](https://dowaba.com/admin/login?signup=1&src=opencart) ve işletmeni ekle.
-2. `dowaba_ai.ocmod.zip` dosyasını [Marketplace](https://www.opencart.com/index.php?route=marketplace/extension/info&extension_id=48534)
+1. `dowaba_ai.ocmod.zip` dosyasını [Marketplace](https://www.opencart.com/index.php?route=marketplace/extension/info&extension_id=48534)
    ya da [Releases](https://github.com/acr-yazilim/dowaba-plugins/releases) sayfasından indir. Aynı dosya OpenCart 3 ve 4'te
    çalışır. **Adını değiştirme**: OpenCart 4 eklenti kodunu dosya adından okur.
-3. OpenCart yönetimi → **Extensions → Installer** → dosyayı yükle. OpenCart 4'te aynı sayfadaki listede yeşil artı
+2. OpenCart yönetimi → **Extensions → Installer** → dosyayı yükle. OpenCart 4'te aynı sayfadaki listede yeşil artı
    düğmesine (**Install**) bas.
-4. **Extensions → Extensions → Modules → DoWaba AI** → yeşil artı (**Install**), sonra kalem (**Edit**).
-5. **DoWaba'ya bağlan** düğmesine bas. DoWaba formu doldurulmuş olarak açılır; işletmeni seç, **Bağla ve İçe Aktar**'a bas.
+3. **Extensions → Extensions → Modules → DoWaba AI** → yeşil artı (**Install**), sonra kalem (**Edit**).
+4. **Başla** düğmesine bas. E-posta adresini yaz, belgeleri oku ve onayla. E-postana gelen kodu gir. Mevcut hesabın varsa DoWaba’da mağazayı onaylayıp bu sayfaya dön.
+5. Asistanı mağazandaki bir ürünle dene. Kanal belgelerini onaylayıp WhatsApp veya Instagram’ı bağla.
 
-Bağlandıktan sonra bir kanal bağla (ör. WhatsApp) ve kendine deneme mesajı gönder.
+Mağazadan açtığın hesapta **Kredi satın al** düğmesiyle tutarı ve tahmini cevap sayısını görebilirsin. TL için PayTR aynı sayfada, dolar için Stripe yeni sekmede açılır. Ödeme onaylanınca bakiyen yenilenir. Faturalar ve paketler için DoWaba paneli bağlantısını kullan.
+
+Yeni ekran için mağaza adresinin herkese açık olması ve HTTPS kullanması gerekir. Ekran kullanılamıyorsa **Elle bağlantı, ayarlar ve istek kaydı** bölümündeki **DoWaba'ya bağlan** düğmesini kullanabilirsin. Bu bölümde eski bağlantını da yönetebilirsin.
 
 ### Sorun olursa
 
@@ -34,8 +36,8 @@ Bağlandıktan sonra bir kanal bağla (ör. WhatsApp) ve kendine deneme mesajı 
 
 - **OpenCart 3:** yeni zip'i yükle. Ayarlar ve anahtar kalır.
 - **OpenCart 4:** kurucu var olan dosyanın üzerine yazmaz. Önce **Extensions → Modules → DoWaba AI → Uninstall**, sonra
-  **Installer** sayfasında **Uninstall** ve **Delete**. Ardından yeni zip'i kur ve modülü yeniden **Install** et. Ayarlar ve
-  anahtar veritabanında kaldığı için DoWaba'da bir şey yapman gerekmez.
+  **Installer** sayfasında **Uninstall** ve **Delete**. Ardından yeni zip'i kur ve modülü yeniden **Install** et.
+  Mağaza içinden açtığın hesabı yeniden bağlamak için **Başla** düğmesine bas ve aynı e-posta adresini kullan.
 
 ## Fonksiyonlar
 
@@ -68,6 +70,20 @@ OpenCart 4.1.0.4, 4.0.2.3, 3.0.5.1 (PHP 8.3) ve 3.0.3.9 (PHP 7.4), MariaDB 11.
 
 ## Geliştirme
 
+Ekran testinde PHP CLI (cURL, OpenSSL, mbstring, PDO SQLite), Python 3.9+, Playwright, Chromium, WebKit ve Twig gerekir.
+Test, OpenCart 4 kaynaklarındaki Twig’i kullanabilir (`docker/data/src` veya `DWB_OC_SRC`). Kaynaklar yoksa Twig’i ayrı kurabilirsin.
+
+```bash
+mkdir -p test/output
+composer --working-dir=test/output require twig/twig:^3
+python3 -m pip install playwright
+python3 -m playwright install chromium webkit
+bash build.sh
+python3 test/screen_test.py
+```
+
+Tarayıcı testi iki paketi geçici dizinde açar. Mağaza verileri, hesaplar ve ödeme sayfaları deneme amaçlıdır. Gerçek ödeme alınmaz.
+
 ```bash
 bash test/run.sh            # mağaza gerektirmeyen hızlı denetimler
 bash test/e2e.sh            # dört sürümü sırayla açar, zip'i kurar, bütün akışı dener ve kapatır
@@ -93,14 +109,18 @@ chat. This extension connects it to OpenCart, so it answers with the real produc
 
 ### Setup
 
-1. [Create a free account](https://dowaba.com/admin/login?signup=1&src=opencart) and add your business.
-2. Download `dowaba_ai.ocmod.zip` from the [Marketplace](https://www.opencart.com/index.php?route=marketplace/extension/info&extension_id=48534)
+1. Download `dowaba_ai.ocmod.zip` from the [Marketplace](https://www.opencart.com/index.php?route=marketplace/extension/info&extension_id=48534)
    or [Releases](https://github.com/acr-yazilim/dowaba-plugins/releases). The same file works on OpenCart 3 and 4. **Do not rename it**:
    OpenCart 4 takes the extension code from the file name.
-3. OpenCart admin → **Extensions → Installer** → upload the file. On OpenCart 4 press the green plus button
+2. OpenCart admin → **Extensions → Installer** → upload the file. On OpenCart 4 press the green plus button
    (**Install**) in the list on the same page.
-4. **Extensions → Extensions → Modules → DoWaba AI** → green plus (**Install**), then the pencil (**Edit**).
-5. Press **Connect to DoWaba**. DoWaba opens with the form filled in; choose your business and press **Connect & Import**.
+3. **Extensions → Extensions → Modules → DoWaba AI** → green plus (**Install**), then the pencil (**Edit**).
+4. Press **Start**, enter your email address, review the terms and enter the code sent to you. If you already have an account, approve the store in DoWaba and return here.
+5. Try the assistant with a product from your store, review the channel documents and connect WhatsApp or Instagram.
+
+For a store-created account, **Buy credit** shows amounts and estimated replies. PayTR opens in the store for TRY. Stripe opens in a new tab for USD. Your balance updates after payment confirmation.
+
+The new screen needs a public HTTPS store address. If unavailable, use **Connect to DoWaba** under **Manual connection, settings and request log**.
 
 ### If something does not work
 
@@ -109,6 +129,6 @@ chat. This extension connects it to OpenCart, so it answers with the real produc
 | The connection fails | Press **Check connection** on the extension screen. It tells you what blocks the connection. |
 | DoWaba says the store is already connected | Tick **Replace existing connection**. |
 | Every request returns 403 "IP not whitelisted" | Empty **Settings → Allowed IP addresses**. DoWaba changed its addresses on 6 October 2026. |
-| OpenCart 4 says the extension is already installed | Uninstall the module, then uninstall and delete it on the Installer page, then install the new file. Your settings and key are kept. |
+| OpenCart 4 says the extension is already installed | Uninstall the module, then uninstall and delete it on the Installer page, then install the new file. For store-created accounts, press Start and use the same email address to reconnect. |
 
 Tested with OpenCart 4.1.0.4, 4.0.2.3, 3.0.5.1 (PHP 8.3) and 3.0.3.9 (PHP 7.4).

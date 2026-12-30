@@ -11,6 +11,27 @@ namespace Opencart\System\Library\Extension\DowabaAi;
  */
 final class ManifestFunctions {
 
+    const PLUGIN_VERSION = '0.3.0';
+
+    public static function manifest(string $base, $config, string $platform = 'opencart'): array {
+        $storeName = html_entity_decode((string)($config->get('config_name') ?: 'OpenCart'), ENT_QUOTES, 'UTF-8');
+
+        return [
+            'schema_version' => '1.0',
+            'name'           => ($platform === 'opencart3' ? 'OpenCart 3 — ' : 'OpenCart — ') . $storeName,
+            'plugin_version' => self::PLUGIN_VERSION,
+            'platform'       => $platform,
+            'connection'     => [
+                'type'          => 'http_api',
+                // DoWaba adresteki sorgu bölümünü kendi şablonuyla değiştirir; route bu yüzden query_template içindedir.
+                'base_url'      => $base . '/index.php',
+                'auth_type'     => 'bearer',
+                'allowed_hosts' => array_values(array_filter([parse_url($base, PHP_URL_HOST)])),
+            ],
+            'functions'      => self::all(strpos((string)$config->get('config_language'), 'tr') === 0),
+        ];
+    }
+
     public static function all(bool $turkish) {
         $t = function (string $english, string $tr) use ($turkish) {
             return $turkish ? $tr : $english;

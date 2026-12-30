@@ -2,6 +2,17 @@
 
 Tüm önemli değişiklikler bu dosyada listelenir. [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) formatı, [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kuralları.
 
+## [0.3.0] - 2026-12-30
+
+### Eklendi
+- OpenCart 3 ve 4 yönetim ekranından e-posta koduyla DoWaba hesabınızı açabilir veya mevcut hesabınızı bağlayabilirsiniz.
+- Asistanı mağazanızdaki bir ürünle deneyebilir, açıp kapatabilir ve WhatsApp ile Instagram hesaplarınızı bağlayabilirsiniz.
+- Mağazada açılan hesabın doğrulanmış tarayıcısından bakiyenizi görebilir, tahmini cevap sayısını karşılaştırabilir ve kredi satın alabilirsiniz. PayTR ile TL ödemesi aynı ekranda, Stripe ile dolar ödemesi yeni sekmede açılır. Ödeme onaylanınca bakiye yenilenir.
+
+### Uyumluluk ve güvenlik
+- Eski bağlantı düğmesi, elle bağlantı, izinler ve istek kaydı gelişmiş ayarlarda durur. Yeni ekran kullanılamıyorsa bu bölüm açılır.
+- Mağaza adresi kayıt sırasında doğrulanır. Kayıt sırrı şifreli saklanır. Tarayıcı doğrulama çerezini JavaScript okuyamaz.
+
 ## [0.2.24] - 2026-12-23 — Müşteri numarası kesin eşleşir
 
 ### Güvenlik

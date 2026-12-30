@@ -25,7 +25,11 @@
     {% if error_warning %}<div class="alert alert-danger" id="dwb-error">{{ error_warning|escape }}</div>{% endif %}
     {% if success %}<div class="alert alert-success" id="dwb-success">{{ success|escape }}</div>{% endif %}
 
-    {# Ana kart: ekrandaki tek ana düğme. Sayfayı ilk açan mağaza sahibi yalnız bunu yapar. #}
+    <link rel="stylesheet" href="{{ screen_css_url|escape }}">
+    <script defer src="{{ screen_js_url|escape }}"></script>
+    <div id="dowaba-screen" data-config="{{ screen_config|escape('html_attr') }}"></div>
+    <details class="dwb-box" id="dowaba-advanced"{% if error_warning or success %} open{% endif %}>
+      <summary>{{ text_advanced }}</summary>
     <div class="dwb-box" style="padding: 24px;">
       <h2 style="margin-top: 0;">{{ text_connect_title }}</h2>
       <p class="dwb-lead">{{ text_connect_desc }}</p>
@@ -165,6 +169,7 @@
         </table>
       </div>
     </details>
+    </details>
   </div>
 </div>
 
@@ -187,6 +192,13 @@
   var hasKey = {{ module_dowaba_ai_api_key_prefix ? 'true' : 'false' }};
 
   function byId(id) { return document.getElementById(id); }
+
+  byId('dowaba-screen').addEventListener('dowaba-registered', function () {
+    hasKey = true;
+    byId('input-status').value = '1';
+    byId('dwb-state').style.display = 'none';
+    byId('dwb-key-prefix').value = text.keyHidden;
+  });
 
   // Ağ hatasını, oturum bitişini (HTML döner) ve sunucunun hata iletisini tek biçime çevirir.
   function call(url, method) {

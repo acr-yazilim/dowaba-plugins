@@ -13,6 +13,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 browser_python="${BROWSER_PYTHON:-python3}"
 "$browser_python" -c 'import playwright' || { echo "HATA: playwright yok (test/browser.py başındaki kurulum notuna bak)" >&2; exit 2; }
 bash build.sh
+"$browser_python" test/screen_test.py
 
 [[ $# -gt 0 ]] || set -- 8080 8081 8082 8083
 trap 'bash docker/setup.sh down' EXIT

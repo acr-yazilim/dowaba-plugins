@@ -1,13 +1,12 @@
 <?php
 namespace Opencart\Admin\Controller\Extension\DowabaAi\Module;
 
+use Opencart\System\Library\Extension\DowabaAi\Screen;
+use Opencart\System\Library\Extension\DowabaAi\StoreUrl;
+use Opencart\System\Library\Extension\DowabaAi\ManifestFunctions;
+
 /**
- * DoWaba AI — yönetim ekranı (OpenCart 4.x)
- *
- * Ekranın tek ana düğmesi "Connect to DoWaba": connect() anahtarı üretir, modülü açar ve DoWaba'nın
- * bağlama sayfasının adresini döner. Kalan her şey (elle bağlama, izinler, istek kaydı) ekranda kapalı
- * "Settings" bölümündedir.
- *
+ * DoWaba AI
  * Route ve izin adı: extension/dowaba_ai/module/dowaba
  */
 class Dowaba extends \Opencart\System\Engine\Controller {
@@ -79,8 +78,67 @@ class Dowaba extends \Opencart\System\Engine\Controller {
     public function uninstall(): void {
         if (!$this->canInstall()) return;
 
+        $this->storeScreen()->disconnect();
         $this->load->model(self::ROUTE);
         $this->model_extension_dowaba_ai_module_dowaba->uninstall();
+    }
+
+    private function storeScreen() {
+        return new Screen($this->registry, $this->canModify(), function ($key, $enable) {
+            if ($enable) {
+                $this->storeKey($key, true);
+                return;
+            }
+            $settings = $this->settings();
+            if (hash_equals((string)$settings[$this->settingPrefix . 'api_key_hash'], hash('sha256', $key))) {
+                foreach (['api_key_hash', 'api_key_prefix', 'api_key_last_used'] as $field) {
+                    $settings[$this->settingPrefix . $field] = '';
+                }
+                $this->model_setting_setting->editSetting('module_dowaba_ai', $settings);
+            }
+        });
+    }
+
+    private function screenAccess(): bool {
+        $token = $this->session->data['user_token'] ?? '';
+        $received = $this->request->get['user_token'] ?? '';
+        return $token !== '' && is_string($received) && hash_equals($token, $received)
+            && $this->user->hasPermission('access', self::ROUTE);
+    }
+
+    public function screen() {
+        $server = $this->request->server;
+        if (!$this->screenAccess() || ($server['REQUEST_METHOD'] ?? '') !== 'POST'
+            || !preg_match('~^application/json(?:\s*;|$)~i', $server['CONTENT_TYPE'] ?? '')) {
+            $this->json(['error' => 'forbidden']);
+            return;
+        }
+        $raw = (string)file_get_contents('php://input', false, null, 0, 16385);
+        $body = strlen($raw) <= 16384 ? json_decode($raw, true) : null;
+        if (!is_string($body['action'] ?? null) || !is_array($body['fields'] ?? [])) {
+            $this->json(['error' => 'unavailable']);
+            return;
+        }
+        try {
+            $this->json($this->storeScreen()->handle($body['action'], $body['fields'] ?? []));
+        } catch (\Throwable $e) {
+            $this->json(['error' => 'unavailable']);
+        }
+    }
+
+    public function asset() {
+        $file = $this->text($this->request->get, 'file');
+        $types = ['screen.css' => 'text/css', 'screen.js' => 'application/javascript'];
+        if (!$this->screenAccess() || !isset($types[$file])) {
+            http_response_code(404);
+            $this->response->addHeader('HTTP/1.1 404 Not Found');
+            $this->json(['error' => 'forbidden']);
+            return;
+        }
+        $this->response->addHeader('X-Content-Type-Options: nosniff');
+        $this->response->addHeader('Content-Type: ' . $types[$file] . '; charset=utf-8');
+        $this->response->addHeader('Cache-Control: private, max-age=3600');
+        $this->response->setOutput(file_get_contents(DIR_EXTENSION . 'dowaba_ai/admin/view/template/module/' . $file));
     }
 
     /** Olay (admin/view/common/column_left/before): sol menüye "DoWaba AI" bağlantısı ekler. */
@@ -293,6 +351,11 @@ class Dowaba extends \Opencart\System\Engine\Controller {
      */
     private function createKey(bool $enable): string {
         $key = 'opc_' . bin2hex(random_bytes(32));
+        $this->storeKey($key, $enable);
+        return $key;
+    }
+
+    private function storeKey(string $key, bool $enable) {
         $settings = $this->settings();
 
         $settings[$this->settingPrefix . 'api_key_hash'] = hash('sha256', $key);
@@ -304,8 +367,6 @@ class Dowaba extends \Opencart\System\Engine\Controller {
         }
 
         $this->model_setting_setting->editSetting('module_dowaba_ai', $settings);
-
-        return $key;
     }
 
     /** Formda bulunan alanları günceller; anahtar alanları formda yoktur ve korunur. */
@@ -361,6 +422,14 @@ class Dowaba extends \Opencart\System\Engine\Controller {
             $data[$name . '_url'] = $this->plain($this->url->link(self::ROUTE . '.' . $method, $token, true));
         }
 
+        $route = self::ROUTE . '.';
+        $host = (string)parse_url(StoreUrl::base($this->registry), PHP_URL_HOST);
+        $screen = $this->storeScreen()->pageData('index.php?route=' . $route . 'screen', self::isPublicHost($host));
+        $data['screen_config'] = json_encode($screen, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        $assets = 'index.php?route=' . $route . 'asset&' . $token . '&v=' . ManifestFunctions::PLUGIN_VERSION;
+        $data['screen_css_url'] = $assets . '&file=screen.css';
+        $data['screen_js_url'] = $assets . '&file=screen.js';
+
         $data['manifest_url'] = $this->manifestUrl();
         $data['connect_page_url'] = $this->connectPageUrl();
         $data['connected'] = $data['module_dowaba_ai_status'] && $data['module_dowaba_ai_api_key_hash'] !== '';
@@ -394,19 +463,7 @@ class Dowaba extends \Opencart\System\Engine\Controller {
 
     /** Mağazanın bağlantı bilgisini veren herkese açık adres. */
     private function manifestUrl(): string {
-        $base = (string)$this->config->get('config_url');
-        if ($base === '') {
-            $base = defined('HTTP_CATALOG') ? HTTP_CATALOG : '';
-        }
-
-        // Yönetim paneli https ile açıldıysa mağaza da https'tir. Ayarda http kalmışsa DoWaba yönlendirmeye takılmasın.
-        $server = $this->request->server;
-        $https = (!empty($server['HTTPS']) && $server['HTTPS'] !== 'off') || ($server['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
-        if ($https && stripos($base, 'http://') === 0) {
-            $base = 'https://' . substr($base, 7);
-        }
-
-        return rtrim($base, '/') . '/index.php?route=extension/dowaba_ai/manifest';
+        return StoreUrl::base($this->registry) . '/index.php?route=extension/dowaba_ai/manifest';
     }
 
     /** @return array{0:int,1:string,2:string} [HTTP kodu, gövde, bağlantı hatası] */
