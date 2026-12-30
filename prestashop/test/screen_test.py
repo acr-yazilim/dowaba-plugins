@@ -192,10 +192,10 @@ def story(visit, dowaba):
     visit.shot('1-start')
 
     waiting = []
-    dowaba.fail_once('register', lambda: waiting.append(setting('DOWABA_AI_API_KEY_NEXT') + setting('DOWABA_AI_API_KEY_HASH')) or 'shop_unreachable')
+    dowaba.fail_once('register', lambda: waiting.append(sql("SELECT COUNT(*) FROM ps_configuration WHERE name LIKE 'DOWABA_AI_API_KEY%' AND value <> ''")) or 'shop_unreachable')
     visit.button('start', text('Start')).click()
     check(f'{name}: error in words', text('DoWaba could not reach your shop. Is the shop protected by a password or a firewall? Ask your hosting company, then try again.') in visit.notice(), visit.notice())
-    check(f'{name}: the new key opens nothing before the answer', waiting == [''], waiting)
+    check(f'{name}: the new key opens nothing before the answer', waiting == ['0'], waiting)
     check(f'{name}: a failed start leaves nothing', setting('DOWABA_AI_SCREEN') == '' and setting('DOWABA_AI_API_KEY_HASH') == '' and setting('DOWABA_AI_API_KEY_NEXT') == '')
 
     visit.button('start', text('Start')).click()

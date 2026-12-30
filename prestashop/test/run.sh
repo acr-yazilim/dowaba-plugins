@@ -26,6 +26,14 @@ one_shop() { # container, port, admin folder, language
   if [ "$1" != dwb-ps-92 ] && ! docker exec "$1" test -d modules/dowaba_ai; then
     python3 test/upgrade_test.py "http://localhost:$2/$3" "$4" "$1" "${1/dwb-ps-/ps_}" "$OLD_ZIP" "$ZIP" || return 1
   fi
+  # A run that was stopped in the middle leaves its connection, its server and its second shop behind.
+  docker exec "$1" rm -f config/defines_custom.inc.php
+  docker exec dwb-ps-db mariadb -uroot -ptest "${1/dwb-ps-/ps_}" -e "
+    UPDATE ps_configuration SET value = '' WHERE name IN ('DOWABA_AI_SCREEN', 'DOWABA_AI_API_KEY_HASH', 'DOWABA_AI_API_KEY_NEXT', 'DOWABA_AI_API_KEY_PREFIX', 'DOWABA_AI_API_KEY_LAST_USED');
+    UPDATE ps_configuration SET value = '1' WHERE name = 'PS_SHOP_ENABLE';
+    DELETE FROM ps_configuration WHERE name = 'PS_MULTISHOP_FEATURE_ACTIVE';
+    DELETE FROM ps_shop_url WHERE id_shop > 1; DELETE FROM ps_shop WHERE id_shop > 1;
+    UPDATE ps_product_shop SET active = active - 10 WHERE active >= 10;" || return 1
   python3 test/admin_test.py "http://localhost:$2/$3" "$4" "$SHOTS" "$ZIP" \
     && python3 test/screen_test.py "http://localhost:$2/$3" "$4" "$1" "$SHOTS" \
     && python3 test/shop_test.py "http://localhost:$2" "$1"
