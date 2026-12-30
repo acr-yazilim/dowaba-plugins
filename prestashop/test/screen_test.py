@@ -162,9 +162,9 @@ class Visit:
 
     def new_tab(self, action):
         """Address of the tab that a click opens."""
-        with self.context.expect_page() as tab:
+        with self.context.expect_page(timeout=WAIT) as tab:
             action()
-        tab.value.wait_for_url(re.compile(re.escape(PAGES)))
+        tab.value.wait_for_url(re.compile(re.escape(PAGES)), timeout=WAIT)
         url = tab.value.url
         tab.value.close()
         return url
