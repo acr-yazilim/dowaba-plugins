@@ -6,6 +6,7 @@
 #
 # In a shop without the module, the update from the released version 0.2.9 (git tag) is tested first. Not in 9.2.
 # SHOTS=<folder> keeps the screenshots of the module page.
+# WAIT_SECONDS=300 is for a busy computer: how long the screen test waits for a page (normally 90).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 

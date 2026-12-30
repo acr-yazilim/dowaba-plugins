@@ -48,7 +48,7 @@ class FakeDowaba:
         self.shops = {}  # number of the registration => dict
         self.requests = []  # (action, body, headers) of every request
         self.numbers = []  # numbers of the test chats
-        self.errors = {}  # action => error code for the next request
+        self.errors = {}  # action => error code for the next request, or a function that returns it
         self.available = True
         self.resend_seconds = 60
         fake = self
@@ -107,7 +107,8 @@ class FakeDowaba:
             return 404, {'error': 'not_available'}
         try:
             if action in self.errors:
-                raise Refused(self.errors.pop(action))
+                code = self.errors.pop(action)
+                raise Refused(code() if callable(code) else code)
             if action == 'register':
                 return 200, self.register(body)
             shop = self.shops.get(headers.get('X-Dowaba-Install', ''))

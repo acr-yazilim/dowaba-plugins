@@ -47,6 +47,7 @@ class DowabaScreenTexts
             'start_moved' => $module->l('This shop was connected under another address: {address}. Click Start to connect the new address.', 'ScreenTexts'),
             'problem_local' => $module->l('DoWaba cannot reach this shop, because its address works only on your own network. Use the module on the live shop.', 'ScreenTexts'),
             'problem_http' => $module->l('The shop address has no SSL (https). Switch on SSL in the general settings of the shop, then open this page again.', 'ScreenTexts'),
+            'problem_multistore' => $module->l('You have several shops. First choose the shop you want to connect in the bar at the top of this page.', 'ScreenTexts'),
             'owner_only' => $module->l('Only the main administrator of the shop can do this step. Please ask them to open this page.', 'ScreenTexts'),
         ];
     }

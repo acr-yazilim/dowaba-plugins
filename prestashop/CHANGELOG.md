@@ -2,7 +2,7 @@
 
 Tüm önemli değişiklikler bu dosyada listelenir. [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) formatı, [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kuralları.
 
-## [0.3.0] - 2026-12-26 — Kurulum mağazanın içinde
+## [0.3.0] - 2026-12-30 — Kurulum mağazanın içinde
 
 ### Added
 - **Modülün kendi sayfasında çalışan ekran.** Mağaza sahibi DoWaba hesabını e-postasına gelen 6 haneli kodla açar, asistanı
@@ -23,7 +23,12 @@ Tüm önemli değişiklikler bu dosyada listelenir. [Keep a Changelog](https://k
 - Tarayıcı yalnız mağazayla konuşur; DoWaba'ya isteği mağazanın sunucusu atar. Mağazanın DoWaba sırrı veritabanında şifreli
   durur, çözen anahtar veritabanının dışındadır. Mağaza anahtarının yine yalnız özeti saklanır.
 - Kanal bağlama ve DoWaba paneline geçiş, kodu yazan tarayıcıya bağlıdır. Tarayıcının anahtarı JavaScript'in okuyamadığı bir
-  çerezde durur.
+  çerezde durur. Çerez çalışana özeldir: aynı bilgisayarı kullanan başka çalışan onu kullanamaz.
+- Elle bağlama ve ayarlar artık yalnız mağazanın ana yöneticisine açıktır; başka çalışan anahtar üretemez, ayarı değiştiremez.
+- Mağazanın kopyası (deneme sitesi), "herkese açık adres" ayarı dolu olsa bile gerçek mağazanın adına konuşamaz.
+- Birden çok mağazada önce mağaza seçilir (elle bağlamada da); bir mağazanın anahtarı öbür mağazayı açmaz.
+- Yeni anahtar, ancak bütün erişim denetimlerinden geçen ilk istekle eskisinin yerini alır. Yarım kalan ya da geç gelen bir
+  DoWaba cevabı, bu sırada kurulmuş yeni bağlantıyı silmez.
 
 ## [0.2.13] - 2026-12-25 — PrestaShop denetleyicisi yeşil
 

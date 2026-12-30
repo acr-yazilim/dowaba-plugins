@@ -639,6 +639,14 @@
     "de": "Die Shop-Adresse hat kein SSL (https). Schalten Sie SSL in den allgemeinen Einstellungen des Shops ein und öffnen Sie diese Seite dann erneut.",
     "pl": "Adres sklepu nie ma SSL (https). Włącz SSL w ustawieniach ogólnych sklepu, a potem otwórz tę stronę ponownie."
   },
+  "You have several shops. First choose the shop you want to connect in the bar at the top of this page.": {
+    "tr": "Birden çok mağazanız var. Önce sayfanın üstündeki çubuktan bağlamak istediğiniz mağazayı seçin.",
+    "fr": "Vous avez plusieurs boutiques. Choisissez d’abord la boutique à connecter dans la barre en haut de cette page.",
+    "es": "Tiene varias tiendas. Elija primero la tienda que quiere conectar en la barra superior de esta página.",
+    "it": "Ha più negozi. Scelga prima il negozio da collegare nella barra in alto in questa pagina.",
+    "de": "Sie haben mehrere Shops. Wählen Sie zuerst in der Leiste oben auf dieser Seite den Shop aus, den Sie verbinden möchten.",
+    "pl": "Masz kilka sklepów. Najpierw wybierz na pasku u góry strony sklep, który chcesz połączyć."
+  },
   "Only the main administrator of the shop can do this step. Please ask them to open this page.": {
     "tr": "Bu adımı yalnız mağazanın ana yöneticisi yapabilir. Ondan bu sayfayı açmasını isteyin.",
     "fr": "Seul l’administrateur principal de la boutique peut faire cette étape. Demandez-lui d’ouvrir cette page.",

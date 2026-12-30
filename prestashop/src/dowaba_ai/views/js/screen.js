@@ -40,9 +40,6 @@
   /** fill('Hello {name}', {name: 'Ada'}) */
   const fill = (text, values) => text.replace(/\{(\w+)\}/g, (all, name) => (name in values ? values[name] : all));
 
-  /** Links of the server are used only when they are https. (http://localhost is for development.) */
-  const safeUrl = (url) => (/^(https:\/\/|http:\/\/localhost[:/])/.test(String(url)) ? String(url) : '');
-
   // Answers of the assistant come in the style of WhatsApp. Only *bold* and https addresses are changed,
   // everything else stays plain text.
   const LINK = /(https:\/\/[^\s<>"]*[^\s<>".,;:!?)\]}*'_])/;
@@ -53,6 +50,8 @@
   function begin(root) {
     const config = JSON.parse(root.getAttribute('data-config'));
     const t = config.texts;
+    // Links of the server are used only when they are https. The local test shops have no https.
+    const safeUrl = (url) => ((config.test_shop ? /^(https:\/\/|http:\/\/localhost[:/])/ : /^https:\/\//).test(String(url)) ? String(url) : '');
     let locale; // for dates and amounts; without a valid one the browser uses its own
     try { [locale] = Intl.getCanonicalLocales(config.locale); } catch (error) { /* stays empty */ }
 
@@ -148,6 +147,9 @@
         state = null;
         sent = null;
         newAccount = false;
+        conversation = null;
+      } else if (answer.error === 'manager_required' && state) {
+        state = { ...state, manager: false }; // the 180 days are over
       } else if (answer.error === 'consent_required' && state && state.returning) {
         newAccount = true;
         state = { ...state, stage: 'setup' };
@@ -245,7 +247,7 @@
     const muted = (text) => el('p', { class: 'dowaba-muted' }, text);
     const button = (text, onclick, kind) => el('button', { type: 'button', class: 'dowaba-button' + (kind ? ' dowaba-' + kind : ''), onclick: (event) => onclick(event.currentTarget) }, text);
     const newTab = () => el('span', { class: 'dowaba-hidden' }, ' (' + t.new_tab + ')');
-    const link = (text, url, kind) => safeUrl(url) && el('a', { href: safeUrl(url), target: '_blank', rel: 'noopener', class: kind ? 'dowaba-button dowaba-' + kind : null }, text, newTab());
+    const link = (text, url, kind) => safeUrl(url) && el('a', { href: safeUrl(url), target: '_blank', rel: 'noopener noreferrer', class: kind ? 'dowaba-button dowaba-' + kind : null }, text, newTab());
     const row = (...children) => el('div', { class: 'dowaba-row' }, ...children);
 
     function checkbox(name, text, required) {
@@ -282,7 +284,7 @@
     // ---------------------------------------------------------------- stage "start"
 
     function startCard(name) {
-      const problem = { local: t.problem_local, http: t.problem_http }[config.problem] || (config.owner ? '' : t.owner_only);
+      const problem = { local: t.problem_local, http: t.problem_http, multistore: t.problem_multistore }[config.problem] || (config.owner ? '' : t.owner_only);
       const [shopName, ...details] = config.shop.filter(Boolean);
       const wait = el('p', { class: 'dowaba-muted', role: 'status' });
       const start = button(t.start_button, async (pressed) => {
@@ -509,7 +511,8 @@
     }
 
     function channelsCard(channels) {
-      const documents = (state.manager && channels.documents) || [];
+      const missing = ['whatsapp', 'instagram'].some((one) => !(channels[one] && channels[one].connected));
+      const documents = (missing && state.manager && channels.documents) || [];
       const boxes = documents.map((document) => checkbox('document-' + document.slug, fill(t.channels_accept, { title: document.title })));
       const info = el('p', { class: 'dowaba-muted', role: 'status' }, opened ? t.channels_opened : '');
 

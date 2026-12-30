@@ -9,6 +9,7 @@
  * copy of the database alone therefore does not reveal the secret. Fields:
  *   secret       64 hexadecimal characters, known only to this shop and DoWaba
  *   address      shop address that was registered
+ *   own          domain and folder in the settings of PrestaShop at that time
  *   proof_until  time until which the shop proves its address; only while the registration runs
  *   install      number of the registration, given by DoWaba
  *   sent         fingerprint of the shop data that DoWaba has, see DowabaScreen
@@ -27,19 +28,19 @@ class DowabaRegistration
     public const SETTING = 'DOWABA_AI_SCREEN';
 
     /** The registration takes a few seconds. After this time nobody gets a proof any more. */
-    public const PROOF_SECONDS = 300;
+    public const PROOF_SECONDS = 60;
 
     /**
      * Registration of this shop address, or an empty array.
      *
-     * The address must be the same. A copy of the shop (a test shop, another shop of a multistore) can have
-     * the setting of the real shop, and it may not speak for the real shop.
+     * Both "address" and "own" must be the same. A copy of the shop (a test shop, another shop of a multistore) can have
+     * the settings of the real shop, and it may not speak for the real shop.
      */
     public static function current(): array
     {
         $data = self::read();
 
-        return isset($data['install']) && DowabaStoreUrl::base() === $data['address'] ? $data : [];
+        return isset($data['install']) && DowabaStoreUrl::base() === $data['address'] && DowabaStoreUrl::own() === $data['own'] ? $data : [];
     }
 
     /** Address of a registration that belongs to another shop address, or empty. */
@@ -64,7 +65,7 @@ class DowabaRegistration
     public static function begin(): string
     {
         $secret = bin2hex(random_bytes(32));
-        self::write(['secret' => $secret, 'address' => DowabaStoreUrl::base(), 'proof_until' => time() + self::PROOF_SECONDS]);
+        self::write(['secret' => $secret, 'address' => DowabaStoreUrl::base(), 'own' => DowabaStoreUrl::own(), 'proof_until' => time() + self::PROOF_SECONDS]);
 
         return $secret;
     }
@@ -72,7 +73,8 @@ class DowabaRegistration
     public static function finish(string $install, string $sent): void
     {
         $data = self::read();
-        self::write(['secret' => $data['secret'], 'address' => $data['address'], 'install' => $install, 'sent' => $sent]);
+        unset($data['proof_until']);
+        self::write(['install' => $install, 'sent' => $sent] + $data);
     }
 
     public static function update(array $fields): void
@@ -80,10 +82,9 @@ class DowabaRegistration
         self::write(array_merge(self::read(), $fields));
     }
 
-    /** @param string $setting Older value of the setting, or empty to forget the registration */
-    public static function restore(string $setting = ''): void
+    public static function forget(): void
     {
-        Configuration::updateValue(self::SETTING, $setting);
+        Configuration::updateValue(self::SETTING, '');
     }
 
     /**

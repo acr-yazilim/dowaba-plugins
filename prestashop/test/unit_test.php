@@ -348,6 +348,33 @@ class PhpEncryption
 }
 define('_NEW_COOKIE_KEY_', 'cookie key of the test');
 
+class Shop
+{
+    public $domain = 'shop.example.com';
+    public $domain_ssl = 'shop.example.com';
+
+    public function getBaseURI()
+    {
+        return '/';
+    }
+}
+class Context
+{
+    public $shop;
+
+    public static function getContext()
+    {
+        static $context;
+        if (!$context) {
+            $context = new self();
+            $context->shop = new Shop();
+        }
+
+        return $context;
+    }
+}
+Configuration::updateValue('PS_SSL_ENABLED', 1);
+
 // The key of the assistant is replaced without a gap: the old one works until DoWaba uses the new one.
 $works = function (string $key): bool {
     Configuration::updateValue('DOWABA_AI_IP_WHITELIST', '');
@@ -361,15 +388,24 @@ $works = function (string $key): bool {
     }
 };
 $old = DowabaAuth::generateKey();
-$new = DowabaAuth::prepareKey();
+$new = DowabaAuth::prepareKey(DowabaAuth::newKey());
 check('old key works while a new one is prepared', $works($old), true);
 check('prepared key works', $works($new), true);
 check('old key stops when the new one was used', $works($old), false);
 check('empty key never works', $works(''), false);
-DowabaAuth::prepareKey();
+DowabaAuth::prepareKey(DowabaAuth::newKey());
 DowabaAuth::useNextKey();
 check('key stops when DoWaba confirmed the next one', $works($new), false);
-$last = DowabaAuth::prepareKey();
+$last = DowabaAuth::prepareKey(DowabaAuth::newKey());
+$current = Configuration::get('DOWABA_AI_API_KEY_HASH');
+Configuration::updateValue('DOWABA_AI_IP_WHITELIST', '203.0.113.9');
+$_SERVER['HTTP_AUTHORIZATION'] = 'Bearer ' . $last;
+try {
+    DowabaAuth::check();
+    check('a prepared key from a wrong address is refused', true, false);
+} catch (DowabaApiException $e) {
+    check('a refused request does not replace the key', Configuration::get('DOWABA_AI_API_KEY_HASH'), $current);
+}
 DowabaAuth::removeKeys();
 check('no key works after removing them', $works($last), false);
 
@@ -386,17 +422,21 @@ foreach (['', 'abc', strtoupper($nonce), $nonce . "\n", $nonce . '0', [$nonce], 
 check('no request before the registration is finished', DowabaRegistration::current(), []);
 DowabaRegistration::finish('install-1', 'fingerprint');
 check('no proof after the registration', DowabaRegistration::proof($nonce), null);
-check('registration', DowabaRegistration::current(), ['secret' => $secret, 'address' => 'https://shop.example.com', 'install' => 'install-1', 'sent' => 'fingerprint']);
+check('registration', DowabaRegistration::current(), ['install' => 'install-1', 'sent' => 'fingerprint', 'secret' => $secret, 'address' => 'https://shop.example.com', 'own' => 'shop.example.com']);
 DowabaRegistration::update(['proof_until' => time() - 1]);
 check('no proof when the time is over', DowabaRegistration::proof($nonce), null);
 Configuration::updateValue('DOWABA_AI_MANIFEST_BASE_URL', 'https://copy.example.com');
 check('a copy of the shop does not speak for the shop', DowabaRegistration::current(), []);
 check('a copy of the shop knows the other address', DowabaRegistration::otherAddress(), 'https://shop.example.com');
 Configuration::updateValue('DOWABA_AI_MANIFEST_BASE_URL', 'https://shop.example.com');
+Context::getContext()->shop->domain_ssl = 'copy.example.com';
+check('a copy with the public address of the real shop does not speak for it either', DowabaRegistration::current(), []);
+Context::getContext()->shop->domain_ssl = 'shop.example.com';
+check('the real shop still does', DowabaRegistration::current()['install'] ?? '', 'install-1');
 PhpEncryption::$changed = 'x';
 check('a new cookie key ends the registration', [DowabaRegistration::current(), DowabaRegistration::otherAddress()], [[], '']);
 PhpEncryption::$changed = '';
-DowabaRegistration::restore();
+DowabaRegistration::forget();
 check('forgotten', [DowabaRegistration::exists(), DowabaRegistration::current()], [false, []]);
 
 foreach (['https://shop.example.com' => '', 'http://shop.example.com' => 'http', 'https://localhost' => 'local', 'http://192.168.1.5' => 'local'] as $address => $problem) {
@@ -422,6 +462,7 @@ foreach ([
 }
 
 // Only known requests and fields leave the browser.
+check('steps of the account are only for the main administrator', DowabaScreen::OWNER_ONLY, ['register', 'start', 'verify', 'cancel']);
 check('browser cannot sync or disconnect', array_intersect(['sync', 'disconnect'], array_keys(DowabaScreen::ACTIONS)), []);
 $input = ['email' => ' a@example.com ', 'terms' => true, 'yurtdisi' => 1, 'ai_data' => 'true', 'owner' => true, 'manager_token' => 'x', 'locale' => 'xx', 'secret' => 's'];
 check('fields of start', DowabaScreen::cleanInput('start', $input), ['email' => 'a@example.com', 'terms' => true, 'yurtdisi' => false, 'ai_data' => false, 'privacy_notice' => false]);
@@ -439,6 +480,7 @@ $allowed = ['stage' => true, 'code' => ['email' => true], 'documents' => ['*' =>
 check('filter', DowabaScreen::pick(['stage' => 'code', 'manager_token' => 'x', 'code' => ['email' => 'a***', 'number' => 1], 'documents' => [['slug' => 'a', 'x' => 1], 'text']], $allowed), ['stage' => 'code', 'code' => ['email' => 'a***'], 'documents' => [['slug' => 'a'], null]]);
 check('filter: a list instead of a value', DowabaScreen::pick(['stage' => ['x' => 1], 'code' => 'x'], $allowed), ['stage' => null, 'code' => null]);
 
+check('cookie name: one for each registration and employee', count(array_unique([DowabaScreen::cookieName('a', 1), DowabaScreen::cookieName('a', 2), DowabaScreen::cookieName('b', 1), DowabaScreen::cookieName('a', 11)])), 4);
 check('cookie', DowabaScreen::cookie('dowaba_ai_1', 'a+b/c=', '/admin1/', true), 'dowaba_ai_1=a%2Bb%2Fc%3D; Max-Age=15552000; Path=/admin1/; HttpOnly; SameSite=Strict; Secure');
 
 // Every text of the script exists, every text is used, every error code of the server has a text.

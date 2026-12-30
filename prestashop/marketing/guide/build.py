@@ -3,8 +3,8 @@
 
     python3 marketing/guide/build.py
 
-Input:  texts_<language>.json (texts) and panel-<language>-*.png (pictures of the real module page,
-        made by test/admin_test.py). Output: marketing/INTEGRATION_GUIDE_<LANGUAGE>.html and
+Input:  texts_<language>.json (texts) and panel-<language>-*.png (pictures of the module page,
+        made by pictures.py). Output: marketing/INTEGRATION_GUIDE_<LANGUAGE>.html and
         src/dowaba_ai/docs/readme_<language>.pdf. The Marketplace requires the names readme_en.pdf, readme_fr.pdf...
 
 Never write a user name or password into the manual: it is public.
@@ -32,7 +32,7 @@ header { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid
 header img { width: 52px; } h1 { font-size: 23px; margin: 0; } header p { margin: 2px 0 0; color: #525873; }
 h2 { font-size: 16px; margin: 20px 0 6px; color: #4c2fb0; break-after: avoid; }
 p, li { margin: 5px 0; } ol, ul { margin: 5px 0; padding-left: 20px; }
-figure { margin: 10px 0; break-inside: avoid; } figure img { width: 100%; border: 1px solid #d8dae0; border-radius: 6px; }
+figure { margin: 10px 0; break-inside: avoid; } figure img { width: 62%; border: 1px solid #d8dae0; border-radius: 6px; }
 figcaption { font-size: 10px; color: #6b7280; }
 table { width: 100%; border-collapse: collapse; font-size: 11px; } th, td { border: 1px solid #e6e4dc; padding: 5px 8px; text-align: left; vertical-align: top; }
 th { background: #f2f0fb; color: #4c2fb0; } tr { break-inside: avoid; }

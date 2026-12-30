@@ -33,6 +33,14 @@ class DowabaStoreUrl
         return ($https ? 'https://' : 'http://') . $domain . rtrim($shop->getBaseURI(), '/');
     }
 
+    /** Domain and folder in the settings of PrestaShop, also when the module has another address (proxy). */
+    public static function own(): string
+    {
+        $shop = Context::getContext()->shop;
+
+        return ($shop->domain_ssl ?: $shop->domain) . rtrim($shop->getBaseURI(), '/');
+    }
+
     public static function manifest(): string
     {
         return self::base() . '/index.php?fc=module&module=dowaba_ai&controller=manifest';

@@ -95,6 +95,7 @@ $_MODULE['<{dowaba_ai}prestashop>screentexts_ace71d7cb6ac61dd79463f03165174c6'] 
 $_MODULE['<{dowaba_ai}prestashop>screentexts_da88d601ea841a5720b57426505892c0'] = 'Dieser Shop war unter einer anderen Adresse verbunden: {address}. Klicken Sie auf Loslegen, um die neue Adresse zu verbinden.';
 $_MODULE['<{dowaba_ai}prestashop>screentexts_1b2b4675d463ff20ccd4d6b9360057df'] = 'DoWaba kann diesen Shop nicht erreichen, weil seine Adresse nur in Ihrem eigenen Netzwerk funktioniert. Nutzen Sie das Modul im Live-Shop.';
 $_MODULE['<{dowaba_ai}prestashop>screentexts_af6c8afc259961dadc10ae4a1986a741'] = 'Die Shop-Adresse hat kein SSL (https). Schalten Sie SSL in den allgemeinen Einstellungen des Shops ein und öffnen Sie diese Seite dann erneut.';
+$_MODULE['<{dowaba_ai}prestashop>screentexts_58af481b05e7ed4048a72917a249df8c'] = 'Sie haben mehrere Shops. Wählen Sie zuerst in der Leiste oben auf dieser Seite den Shop aus, den Sie verbinden möchten.';
 $_MODULE['<{dowaba_ai}prestashop>screentexts_da92e31e3fcbe43a6386d69e5639358b'] = 'Diesen Schritt kann nur der Hauptadministrator des Shops machen. Bitten Sie ihn, diese Seite zu öffnen.';
 $_MODULE['<{dowaba_ai}prestashop>screentexts_7f1e69c5628dcafe07975e35c176b872'] = 'Eröffnen Sie Ihr DoWaba-Konto';
 $_MODULE['<{dowaba_ai}prestashop>screentexts_c614d0787a2ceb4b8d56e9067d4cb63b'] = 'Wir senden einen 6-stelligen Code an Ihre E-Mail-Adresse. Ein Passwort brauchen Sie nicht.';

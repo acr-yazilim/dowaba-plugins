@@ -95,6 +95,7 @@ $_MODULE['<{dowaba_ai}prestashop>screentexts_ace71d7cb6ac61dd79463f03165174c6'] 
 $_MODULE['<{dowaba_ai}prestashop>screentexts_da88d601ea841a5720b57426505892c0'] = 'Bu mağaza daha önce başka bir adresle bağlanmış: {address}. Yeni adresi bağlamak için Başla’ya basın.';
 $_MODULE['<{dowaba_ai}prestashop>screentexts_1b2b4675d463ff20ccd4d6b9360057df'] = 'DoWaba bu mağazaya ulaşamaz, çünkü adresi yalnız sizin ağınızda çalışır. Modülü yayındaki mağazada kullanın.';
 $_MODULE['<{dowaba_ai}prestashop>screentexts_af6c8afc259961dadc10ae4a1986a741'] = 'Mağaza adresinde SSL (https) yok. Mağazanın genel ayarlarından SSL’i açın, sonra bu sayfayı yeniden açın.';
+$_MODULE['<{dowaba_ai}prestashop>screentexts_58af481b05e7ed4048a72917a249df8c'] = 'Birden çok mağazanız var. Önce sayfanın üstündeki çubuktan bağlamak istediğiniz mağazayı seçin.';
 $_MODULE['<{dowaba_ai}prestashop>screentexts_da92e31e3fcbe43a6386d69e5639358b'] = 'Bu adımı yalnız mağazanın ana yöneticisi yapabilir. Ondan bu sayfayı açmasını isteyin.';
 $_MODULE['<{dowaba_ai}prestashop>screentexts_7f1e69c5628dcafe07975e35c176b872'] = 'DoWaba hesabınızı açın';
 $_MODULE['<{dowaba_ai}prestashop>screentexts_c614d0787a2ceb4b8d56e9067d4cb63b'] = 'E-posta adresinize 6 haneli bir kod göndeririz. Şifre gerekmez.';

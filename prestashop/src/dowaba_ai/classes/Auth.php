@@ -31,7 +31,8 @@ class DowabaAuth
         }
 
         $key = preg_match('/^Bearer\s+(\S+)$/i', self::authHeader(), $match) ? $match[1] : '';
-        if (!self::isCurrentKey($key) && !self::isNextKey($key)) {
+        $isNext = self::isNextKey($key);
+        if (!$isNext && !self::isCurrentKey($key)) {
             throw new DowabaApiException(401, 'invalid_api_key', 'The API key is missing or was replaced. Connect the shop again from the module page.');
         }
 
@@ -41,6 +42,9 @@ class DowabaAuth
             throw new DowabaApiException(403, 'ip_not_allowed', 'The IP restriction of the module blocks DoWaba.');
         }
 
+        if ($isNext) {
+            self::useNextKey();
+        }
         self::rememberUse();
     }
 
@@ -58,27 +62,28 @@ class DowabaAuth
     private static function isNextKey(string $key): bool
     {
         $next = explode(' ', (string) Configuration::get('DOWABA_AI_API_KEY_NEXT'));
-        if ('' === $key || 2 !== count($next) || !hash_equals($next[1], hash('sha256', $key))) {
-            return false;
-        }
-        self::useNextKey();
 
-        return true;
+        return '' !== $key && 2 === count($next) && hash_equals($next[1], hash('sha256', $key));
+    }
+
+    /** A key that does not open anything yet. */
+    public static function newKey(): string
+    {
+        return 'psm_' . bin2hex(random_bytes(32));
     }
 
     /** Creates a new key. The old key stops working at once. */
     public static function generateKey(): string
     {
-        $key = self::prepareKey();
+        $key = self::prepareKey(self::newKey());
         self::useNextKey();
 
         return $key;
     }
 
-    /** Creates a new key next to the old one. */
-    public static function prepareKey(): string
+    /** From now on this key works too, next to the old one. */
+    public static function prepareKey(string $key): string
     {
-        $key = 'psm_' . bin2hex(random_bytes(32));
         Configuration::updateValue('DOWABA_AI_API_KEY_NEXT', substr($key, 0, 12) . ' ' . hash('sha256', $key));
 
         return $key;

@@ -32,58 +32,71 @@
     {
      "image": [
       "1-start",
-      "La pagina del modulo dopo l’installazione"
+      "La pagina del modulo dopo l’installazione. Non viene inviato nulla prima che clicchi su Inizia"
      ]
     }
    ]
   ],
   [
-   "2. Creare l’account DoWaba",
+   "2. Aprire l’account DoWaba",
    [
     {
      "ol": [
-      "Clicchi su **Crea un account gratuito**. DoWaba si apre in una nuova scheda. Non serve una carta.",
-      "Dopo la registrazione crei un **sito** con il nome del negozio. Un sito è il posto di un negozio in DoWaba."
-     ]
-    }
-   ]
-  ],
-  [
-   "3. Collegare il negozio",
-   [
-    {
-     "ol": [
-      "Torni in PrestaShop e clicchi su **Collega a DoWaba**. Il modulo crea una chiave API.",
-      "Clicchi sul pulsante verde **Completa su DoWaba**. Indirizzo e chiave sono già compilati.",
-      "Scelga il suo sito e clicchi su **Collega e importa**. DoWaba mostra 10 funzioni."
+      "Clicchi su **Inizia**. DoWaba controlla l’indirizzo del negozio. Ci vogliono pochi secondi.",
+      "Inserisca il suo indirizzo e-mail, legga i documenti e selezioni le caselle. Clicchi su **Inviatemi il codice**.",
+      "Inserisca il codice di 6 cifre ricevuto via e-mail e clicchi su **Conferma**. Non servono né password né carta."
      ]
     },
     {
      "image": [
-      "2-finish",
-      "Manca un clic: Completa su DoWaba"
+      "2-setup",
+      "Per aprire l’account basta il suo indirizzo e-mail"
      ]
     },
-    "Se collega di nuovo lo stesso negozio, spunti **Sostituisci la connessione esistente**."
+    "Ha già un account DoWaba con questo indirizzo? Clicchi su **Apri DoWaba**, acceda, scelga la sua attività e confermi questo negozio. La pagina del modulo va avanti da sola."
    ]
   ],
   [
-   "4. Avviare l’assistente",
+   "3. Provare l’assistente",
    [
     {
      "ol": [
-      "Carichi credito in DoWaba o inserisca la sua chiave Gemini o OpenAI. Senza una delle due cose l’assistente non risponde. I nuovi account ricevono un piccolo credito di prova.",
-      "Apra il suo sito in DoWaba e colleghi WhatsApp o Instagram.",
-      "Invii un messaggio: «Avete una maglietta taglia M?» L’assistente risponde con un prodotto del negozio."
+      "Faccia una domanda in **Provi il suo assistente**, per esempio su uno dei suoi prodotti. Questa chat la vede solo lei.",
+      "L’assistente risponde con i prodotti reali del negozio. Le domande di prova usano il credito; un nuovo account riceve di norma un piccolo credito iniziale."
      ]
     },
-    "La pagina del modulo mostra ora **Collegato** e l’ora dell’ultima richiesta."
+    {
+     "image": [
+      "3-try",
+      "Chat di prova nella pagina del modulo: la vede solo lei"
+     ]
+    }
+   ]
+  ],
+  [
+   "4. Collegare WhatsApp o Instagram",
+   [
+    {
+     "ol": [
+      "Legga e accetti i documenti in **Canali**.",
+      "Clicchi su **Collega WhatsApp** o **Collega Instagram** e segua i passaggi di Meta nella nuova scheda. Instagram richiede un account professionale.",
+      "Invii un messaggio al negozio da un altro telefono. L’assistente risponde."
+     ]
+    },
+    "Può spegnere e riattivare l’assistente in qualsiasi momento nella pagina del modulo."
+   ]
+  ],
+  [
+   "5. Ricaricare il credito",
+   [
+    "In **Credito** vede il credito e per quante risposte basta all’incirca. Clicchi su **Ricarica il credito**: il pannello DoWaba si apre in una nuova scheda e lei ha già effettuato l’accesso. Quando il credito finisce, l’assistente si ferma; non viene addebitato nulla in automatico.",
+    "Le conversazioni, le istruzioni per l’assistente e tutte le altre impostazioni sono nel pannello DoWaba: clicchi su **Apri il pannello DoWaba**."
    ]
   ],
   [
    "Ordini in chat",
    [
-    "Questa funzione è disattivata dopo l’installazione. Attivi **Raccogliere ordini in chat** nella pagina del modulo.",
+    "Questa funzione è disattivata dopo l’installazione. Apra **Impostazioni** in fondo alla pagina del modulo e attivi **Raccogliere ordini in chat**.",
     {
      "ul": [
       "L’assistente chiede nome, indirizzo e gli altri dati richiesti dal paese, per esempio la provincia.",
@@ -134,7 +147,8 @@
     {
      "ul": [
       "DoWaba non copia il catalogo. Interroga il negozio quando un cliente fa una domanda.",
-      "Il negozio conserva solo un hash della chiave API. Se qualcuno vede la chiave, clicchi su **Collega di nuovo**: la vecchia chiave smette di funzionare.",
+      "Il negozio conserva solo un hash della chiave API. Se qualcuno vede la chiave, apra **Avanzate: collegamento manuale** e clicchi su **Collega di nuovo**: una nuova chiave sostituisce la vecchia.",
+      "Solo l’amministratore principale del negozio può aprire l’account e modificare le impostazioni. Ogni browser che collega canali o ricarica il credito viene confermato una volta con un codice.",
       "Il registro delle richieste non contiene dati dei clienti e viene cancellato dopo 30 giorni. Può cambiare il numero di giorni.",
       "Nome, indirizzo e telefono che un cliente dà per un ordine sono trattati da DoWaba. Lo indichi nella sua informativa sulla privacy.",
       "La disinstallazione cancella impostazioni e tabelle del modulo. Gli ordini restano."
@@ -152,16 +166,24 @@
        "Che cosa fare"
       ],
       [
-       "Il manifest non può essere letto",
-       "Apra l’URL del manifest (pagina del modulo) in un browser. Deve vedere un testo che inizia con una parentesi graffa. Altrimenti controlli https, manutenzione e firewall."
+       "DoWaba non può raggiungere il negozio",
+       "Controlli https, manutenzione e firewall. Un negozio installato sul suo computer non può essere collegato."
       ],
       [
-       "Chiave API non valida (401)",
-       "Clicchi su **Collega di nuovo** e completi il collegamento su DoWaba."
+       "Il codice non arriva",
+       "Guardi nella cartella spam. Dopo un minuto può cliccare su **Invia un nuovo codice**."
+      ],
+      [
+       "La pagina chiede di nuovo un codice",
+       "Usa un altro browser o ha cancellato i cookie. Il codice arriva all’indirizzo e-mail dell’account."
+      ],
+      [
+       "L’indirizzo del negozio è cambiato",
+       "Apra la pagina del modulo e clicchi di nuovo su **Inizia**. Usi lo stesso indirizzo e-mail dell’ultima volta."
       ],
       [
        "Errore 403",
-       "Svuoti il campo **Indirizzi IP consentiti** o aggiunga i due indirizzi indicati sotto."
+       "Apra **Impostazioni** e svuoti il campo **Indirizzi IP consentiti**, o aggiunga i due indirizzi indicati sotto."
       ],
       [
        "L’assistente non trova prodotti",
@@ -169,11 +191,11 @@
       ],
       [
        "L’assistente non raccoglie ordini",
-       "Attivi **Raccogliere ordini in chat** e contrassegno, bonifico o assegno per il paese del cliente."
+       "Attivi **Raccogliere ordini in chat** nelle impostazioni e contrassegno, bonifico o assegno per il paese del cliente."
       ],
       [
        "L’assistente non risponde",
-       "Controlli in DoWaba il credito o la sua chiave IA, e il canale."
+       "Guardi la pagina del modulo: l’assistente deve essere **Attivo**, un canale deve essere collegato e deve esserci credito."
       ]
      ]
     }
@@ -184,7 +206,9 @@
    [
     "**Serve un abbonamento?** No. Carica credito e paga a risposta. Esistono abbonamenti, ma non sono necessari.",
     "**In quali lingue risponde?** Nella lingua del cliente.",
-    "**Funziona con più negozi?** Sì. Lo installi e lo colleghi in ogni negozio.",
+    "**Funziona con più negozi?** Sì. Scelga un negozio nella barra in alto e lo colleghi, poi passi al successivo.",
+    "**Posso collegare il negozio a mano?** Sì, se usa già DoWaba. Apra **Avanzate: collegamento manuale** in fondo alla pagina del modulo.",
+    "**Che cosa succede se aggiorno da una versione precedente?** Un negozio già collegato resta collegato. Non deve fare nulla.",
     "**Dove trovo aiuto?** Usi i messaggi del suo ordine su PrestaShop Marketplace."
    ]
   ]

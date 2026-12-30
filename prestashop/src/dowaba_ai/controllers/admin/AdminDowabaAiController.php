@@ -4,7 +4,8 @@
  *
  * A click on the menu opens the module page. The same address answers the requests of the screen
  * (views/js/screen.js) with JSON: &ajax=1&action=screen. PrestaShop checks the token of the address, this
- * file checks the rights of the employee, DowabaScreen does the work.
+ * file checks the rights of the employee, DowabaScreen does the work. Only JSON is accepted: a browser does
+ * not let a foreign website send that.
  *
  * @author    Aydın Acar <support@dowaba.com>
  * @copyright 2024-2026 Aydın Acar (DoWaba)
@@ -34,7 +35,8 @@ class AdminDowabaAiController extends ModuleAdminController
     {
         ob_start(); // a PHP notice of another module must not break the JSON
 
-        if (!$this->access('edit') || !$this->module->getPermission('configure')) {
+        $isJson = 0 === stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json');
+        if (!$isJson || !$this->access('edit') || !$this->module->getPermission('configure')) {
             DowabaJson::send(200, ['error' => 'forbidden']);
         }
         $body = json_decode((string) file_get_contents('php://input', false, null, 0, 20000), true);

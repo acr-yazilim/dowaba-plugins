@@ -32,58 +32,71 @@
     {
      "image": [
       "1-start",
-      "The module page after the installation"
+      "This is the module page after the installation. Nothing is sent before you click Start"
      ]
     }
    ]
   ],
   [
-   "2. Create your DoWaba account",
+   "2. Open your DoWaba account",
    [
     {
      "ol": [
-      "Click **Create a free account**. DoWaba opens in a new tab. No card is needed.",
-      "After the sign-up, create a **site** with the name of your shop. A site is the place of one shop in DoWaba."
-     ]
-    }
-   ]
-  ],
-  [
-   "3. Connect the shop",
-   [
-    {
-     "ol": [
-      "Go back to PrestaShop and click **Connect to DoWaba**. The module creates an API key.",
-      "Click the green button **Finish on DoWaba**. Address and key are already filled in.",
-      "Choose your site and click **Connect & Import**. DoWaba shows 10 functions."
+      "Click **Start**. DoWaba checks the address of your shop. This takes a few seconds.",
+      "Type in your email address, read the documents and tick the boxes. Click **Send me the code**.",
+      "Type in the 6-digit code from the email and click **Confirm**. You do not need a password or a card."
      ]
     },
     {
      "image": [
-      "2-finish",
-      "One click is left: Finish on DoWaba"
+      "2-setup",
+      "Your email address is enough to open the account"
      ]
     },
-    "When you connect the same shop again, tick **Replace existing connection**."
+    "Do you already have a DoWaba account with this email address? Then click **Open DoWaba**, sign in, choose your business and confirm this shop. The module page goes on by itself."
    ]
   ],
   [
-   "4. Start the assistant",
+   "3. Try your assistant",
    [
     {
      "ol": [
-      "Load credit in DoWaba, or enter your own Gemini or OpenAI key. The assistant does not answer without one of them. New accounts get a small trial credit.",
-      "Open your site in DoWaba and connect WhatsApp or Instagram.",
-      "Send a message: \"Do you have a T-shirt in size M?\" The assistant answers with a product of your shop."
+      "Ask a question under **Try your assistant**, for example about one of your products. Only you see this chat.",
+      "The assistant answers with the real products of your shop. Test questions use your credit; a new account normally gets a small starting credit."
      ]
     },
-    "The module page now shows **Connected** and the time of the last request."
+    {
+     "image": [
+      "3-try",
+      "Test chat in the module page: only you see it"
+     ]
+    }
+   ]
+  ],
+  [
+   "4. Connect WhatsApp or Instagram",
+   [
+    {
+     "ol": [
+      "Read and accept the documents under **Channels**.",
+      "Click **Connect WhatsApp** or **Connect Instagram** and follow the steps of Meta in the new tab. Instagram needs a professional account.",
+      "Send a message to your shop from another phone. The assistant answers."
+     ]
+    },
+    "You can switch the assistant off and on at any time on the module page."
+   ]
+  ],
+  [
+   "5. Add credit",
+   [
+    "Under **Credit** you see your credit and for about how many answers it is enough. Click **Add credit**: the DoWaba panel opens in a new tab and you are already signed in. When the credit is used up, the assistant stops; nothing is charged automatically.",
+    "Conversations, the instructions for the assistant and all other settings are in the DoWaba panel: click **Open the DoWaba panel**."
    ]
   ],
   [
    "Orders in the chat",
    [
-    "This is off after the installation. Switch on **Take orders in the chat** on the module page.",
+    "This is off after the installation. Open **Settings** at the bottom of the module page and switch on **Take orders in the chat**.",
     {
      "ul": [
       "The assistant asks for name, address and the other fields your country needs.",
@@ -134,7 +147,8 @@
     {
      "ul": [
       "DoWaba does not copy your catalogue. It asks your shop when a customer asks.",
-      "The shop stores only a hash of the API key. If somebody sees the key, click **Connect again**: the old key stops at once.",
+      "The shop stores only a hash of the API key. If somebody sees the key, open **Advanced: connect by hand** and click **Connect again**: a new key replaces the old one.",
+      "Only the main administrator of the shop can open the account and change the settings. Every browser that connects channels or adds credit is confirmed once with a code.",
       "The request log contains no customer data and is deleted after 30 days. You can change the number of days.",
       "Name, address and phone number that a customer gives for an order are processed by DoWaba. Mention this in your privacy policy.",
       "Uninstalling the module deletes its settings and tables. Your orders stay."
@@ -152,16 +166,24 @@
        "Do this"
       ],
       [
-       "Manifest could not be fetched",
-       "Open the manifest URL of the module page in a browser. You must see text that starts with a curly bracket. If not, check https, maintenance mode and your firewall."
+       "DoWaba cannot reach the shop",
+       "Check https, the maintenance mode and your firewall. A shop on your own computer cannot be connected."
       ],
       [
-       "Invalid API key (401)",
-       "Click **Connect again** and finish the connection on DoWaba."
+       "The code does not arrive",
+       "Look in the spam folder. After one minute you can click **Send a new code**."
+      ],
+      [
+       "The page asks for a code again",
+       "You use another browser or cleared the cookies. The code goes to the email address of the account."
+      ],
+      [
+       "The address of the shop has changed",
+       "Open the module page and click **Start** again. Use the same email address as last time."
       ],
       [
        "Error 403",
-       "Empty the field **Allowed IP addresses**, or add the two addresses shown below it."
+       "Open **Settings** and empty the field **Allowed IP addresses**, or add the two addresses shown below it."
       ],
       [
        "The assistant finds no products",
@@ -169,11 +191,11 @@
       ],
       [
        "The assistant takes no order",
-       "Switch on **Take orders in the chat** and activate cash on delivery, bank transfer or check for the country of the customer."
+       "Switch on **Take orders in the chat** in the settings and activate cash on delivery, bank transfer or check for the country of the customer."
       ],
       [
        "The assistant does not answer at all",
-       "Check the credit or your own AI key, and the channel, in DoWaba."
+       "Look at the module page: the assistant must be **On**, a channel must be connected and there must be credit."
       ]
      ]
     }
@@ -184,7 +206,9 @@
    [
     "**Do I need a subscription?** No. You load credit and pay per answer. Subscription plans exist, but are not necessary.",
     "**In which languages does it answer?** In the language of the customer.",
-    "**Does it work with several shops?** Yes. Install and connect it in each shop.",
+    "**Does it work with several shops?** Yes. Choose one shop in the bar at the top of the page and connect it, then the next one.",
+    "**Can I connect the shop by hand?** Yes, if you already use DoWaba. Open **Advanced: connect by hand** at the bottom of the module page.",
+    "**What happens when I update from an older version?** A shop that is already connected stays connected. You do not have to do anything.",
     "**Where do I get help?** Use the message function of your PrestaShop Marketplace order."
    ]
   ]

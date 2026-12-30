@@ -32,58 +32,71 @@
     {
      "image": [
       "1-start",
-      "La página del módulo después de la instalación"
+      "La página del módulo después de la instalación. No se envía nada antes de que haga clic en Empezar"
      ]
     }
    ]
   ],
   [
-   "2. Crear su cuenta de DoWaba",
+   "2. Abrir su cuenta de DoWaba",
    [
     {
      "ol": [
-      "Haga clic en **Crear una cuenta gratis**. DoWaba se abre en una pestaña nueva. No se necesita tarjeta. El panel todavía no está en español: elija inglés u otro idioma arriba en la página.",
-      "Después de registrarse, cree un **sitio** con el nombre de su tienda. Un sitio es el lugar de una tienda en DoWaba."
-     ]
-    }
-   ]
-  ],
-  [
-   "3. Conectar la tienda",
-   [
-    {
-     "ol": [
-      "Vuelva a PrestaShop y haga clic en **Conectar con DoWaba**. El módulo crea una clave API.",
-      "Haga clic en el botón verde **Terminar en DoWaba**. La dirección y la clave ya están rellenadas.",
-      "Elija su sitio y haga clic en **Connect & Import**. DoWaba muestra 10 funciones."
+      "Haga clic en **Empezar**. DoWaba comprueba la dirección de su tienda. Tarda unos segundos.",
+      "Escriba su correo electrónico, lea los documentos y marque las casillas. Haga clic en **Enviarme el código**.",
+      "Escriba el código de 6 cifras del correo y haga clic en **Confirmar**. No necesita contraseña ni tarjeta."
      ]
     },
     {
      "image": [
-      "2-finish",
-      "Falta un clic: Terminar en DoWaba"
+      "2-setup",
+      "Su correo electrónico basta para abrir la cuenta"
      ]
     },
-    "Si conecta de nuevo la misma tienda, marque **Replace existing connection**."
+    "¿Ya tiene una cuenta de DoWaba con este correo? Haga clic en **Abrir DoWaba**, inicie sesión, elija su negocio y confirme esta tienda. La página del módulo avanza sola."
    ]
   ],
   [
-   "4. Poner en marcha el asistente",
+   "3. Probar su asistente",
    [
     {
      "ol": [
-      "Cargue saldo en DoWaba o introduzca su propia clave de Gemini u OpenAI. Sin una de las dos cosas, el asistente no responde. Las cuentas nuevas reciben un pequeño saldo de prueba.",
-      "Abra su sitio en DoWaba y conecte WhatsApp o Instagram.",
-      "Envíe un mensaje: «¿Tienen una camiseta en talla M?» El asistente responde con un producto de su tienda."
+      "Haga una pregunta en **Pruebe su asistente**, por ejemplo sobre uno de sus productos. Este chat solo lo ve usted.",
+      "El asistente responde con los productos reales de su tienda. Las preguntas de prueba consumen saldo; una cuenta nueva suele recibir un pequeño saldo inicial."
      ]
     },
-    "La página del módulo muestra ahora **Conectado** y la hora de la última solicitud."
+    {
+     "image": [
+      "3-try",
+      "Chat de prueba en la página del módulo: solo lo ve usted"
+     ]
+    }
+   ]
+  ],
+  [
+   "4. Conectar WhatsApp o Instagram",
+   [
+    {
+     "ol": [
+      "Lea y acepte los documentos en **Canales**.",
+      "Haga clic en **Conectar WhatsApp** o **Conectar Instagram** y siga los pasos de Meta en la pestaña nueva. Instagram requiere una cuenta profesional.",
+      "Envíe un mensaje a su tienda desde otro teléfono. El asistente responde."
+     ]
+    },
+    "Puede desactivar y activar el asistente en cualquier momento en la página del módulo."
+   ]
+  ],
+  [
+   "5. Recargar saldo",
+   [
+    "En **Saldo** ve su saldo y para cuántas respuestas alcanza aproximadamente. Haga clic en **Recargar saldo**: el panel de DoWaba se abre en una pestaña nueva con la sesión ya iniciada. Cuando se acaba el saldo, el asistente se detiene; no se cobra nada automáticamente.",
+    "Las conversaciones, las instrucciones del asistente y todos los demás ajustes están en el panel de DoWaba: haga clic en **Abrir el panel de DoWaba**. El panel todavía no está en español: puede elegir inglés u otro idioma."
    ]
   ],
   [
    "Pedidos en el chat",
    [
-    "Esta función está desactivada después de la instalación. Active **Tomar pedidos en el chat** en la página del módulo.",
+    "Esta función está desactivada después de la instalación. Abra **Ajustes** al final de la página del módulo y active **Tomar pedidos en el chat**.",
     {
      "ul": [
       "El asistente pide el nombre, la dirección y los demás datos que exige su país, por ejemplo provincia y DNI.",
@@ -134,7 +147,8 @@
     {
      "ul": [
       "DoWaba no copia su catálogo. Pregunta a su tienda cuando un cliente pregunta.",
-      "La tienda guarda solo un hash de la clave API. Si alguien ve la clave, haga clic en **Conectar de nuevo**: la clave anterior deja de funcionar.",
+      "La tienda guarda solo un hash de la clave API. Si alguien ve la clave, abra **Avanzado: conexión manual** y haga clic en **Conectar de nuevo**: una clave nueva sustituye a la anterior.",
+      "Solo el administrador principal de la tienda puede abrir la cuenta y cambiar los ajustes. Cada navegador que conecta canales o recarga saldo se confirma una vez con un código.",
       "El registro de solicitudes no contiene datos de clientes y se borra a los 30 días. Puede cambiar el número de días.",
       "El nombre, la dirección y el teléfono que un cliente da para un pedido son tratados por DoWaba. Indíquelo en su política de privacidad.",
       "Al desinstalar el módulo se borran sus ajustes y tablas. Los pedidos se conservan."
@@ -152,16 +166,24 @@
        "Qué hacer"
       ],
       [
-       "No se puede leer el manifiesto",
-       "Abra la URL del manifiesto (página del módulo) en un navegador. Debe ver un texto que empieza con una llave. Si no, revise https, el modo mantenimiento y el cortafuegos."
+       "DoWaba no puede acceder a la tienda",
+       "Revise https, el modo mantenimiento y el cortafuegos. No se puede conectar una tienda instalada en su propio ordenador."
       ],
       [
-       "Clave API no válida (401)",
-       "Haga clic en **Conectar de nuevo** y termine la conexión en DoWaba."
+       "El código no llega",
+       "Mire en la carpeta de spam. Después de un minuto puede hacer clic en **Enviar un código nuevo**."
+      ],
+      [
+       "La página vuelve a pedir un código",
+       "Usa otro navegador o ha borrado las cookies. El código se envía al correo electrónico de la cuenta."
+      ],
+      [
+       "La dirección de la tienda ha cambiado",
+       "Abra la página del módulo y haga clic otra vez en **Empezar**. Use el mismo correo electrónico que la última vez."
       ],
       [
        "Error 403",
-       "Vacíe el campo **Direcciones IP permitidas** o añada las dos direcciones que aparecen debajo."
+       "Abra **Ajustes** y vacíe el campo **Direcciones IP permitidas**, o añada las dos direcciones que aparecen debajo."
       ],
       [
        "El asistente no encuentra productos",
@@ -169,11 +191,11 @@
       ],
       [
        "El asistente no toma pedidos",
-       "Active **Tomar pedidos en el chat** y el pago contra reembolso, por transferencia o por cheque para el país del cliente."
+       "Active **Tomar pedidos en el chat** en los ajustes y el pago contra reembolso, por transferencia o por cheque para el país del cliente."
       ],
       [
        "El asistente no responde",
-       "Revise en DoWaba el saldo o su propia clave de IA, y el canal."
+       "Mire la página del módulo: el asistente debe estar **Activado**, un canal debe estar conectado y debe quedar saldo."
       ]
      ]
     }
@@ -184,7 +206,9 @@
    [
     "**¿Necesito una suscripción?** No. Carga saldo y paga por respuesta. Existen planes de suscripción, pero no son necesarios.",
     "**¿En qué idiomas responde?** En el idioma del cliente.",
-    "**¿Funciona con varias tiendas?** Sí. Instálelo y conéctelo en cada tienda.",
+    "**¿Funciona con varias tiendas?** Sí. Elija una tienda en la barra de la parte superior de la página y conéctela; después, la siguiente.",
+    "**¿Puedo conectar la tienda a mano?** Sí, si ya usa DoWaba. Abra **Avanzado: conexión manual** al final de la página del módulo.",
+    "**¿Qué pasa si actualizo desde una versión anterior?** Una tienda que ya está conectada sigue conectada. No tiene que hacer nada.",
     "**¿Dónde consigo ayuda?** Use los mensajes de su pedido en PrestaShop Marketplace."
    ]
   ]

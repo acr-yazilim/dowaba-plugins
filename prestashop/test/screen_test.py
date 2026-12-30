@@ -28,6 +28,7 @@ SHOP = ADMIN.rsplit('/', 1)[0]
 DATABASE = CONTAINER.replace('dwb-ps-', 'ps_')
 PORT = int(SHOP.rsplit(':', 1)[1]) + 1000  # the test shops run at the same time, each one with its own server
 TEXTS = json.loads((Path(__file__).parent.parent / 'i18n' / 'texts.json').read_text())
+WAIT = int(os.environ.get('WAIT_SECONDS', 90)) * 1000  # give more on a busy computer
 EVIL = '<img src=x onerror="window.hacked=1"><b>Shop</b>'
 passed, failed = 0, []
 
@@ -99,7 +100,7 @@ class Visit:
         self.errors, self.outside = [], []
         self.page, self.modules = sign_in(browser, ADMIN, LANGUAGE, **options)
         self.context = self.page.context
-        self.page.set_default_timeout(90000)
+        self.page.set_default_timeout(WAIT)
         self.configure = configure_address(self.page, self.modules)
         # Pages of DoWaba open in a new tab. They do not exist here, so the test answers them.
         self.context.route(re.compile(r'^https?://(?!localhost)'), lambda route: route.fulfill(status=200, content_type='text/html', body='<h1>DoWaba</h1>'))
@@ -190,10 +191,12 @@ def story(visit, dowaba):
     visit.fits('start')
     visit.shot('1-start')
 
-    dowaba.fail_once('register', 'shop_unreachable')
+    waiting = []
+    dowaba.fail_once('register', lambda: waiting.append(setting('DOWABA_AI_API_KEY_NEXT') + setting('DOWABA_AI_API_KEY_HASH')) or 'shop_unreachable')
     visit.button('start', text('Start')).click()
     check(f'{name}: error in words', text('DoWaba could not reach your shop. Is the shop protected by a password or a firewall? Ask your hosting company, then try again.') in visit.notice(), visit.notice())
-    check(f'{name}: a failed start leaves nothing', setting('DOWABA_AI_SCREEN') == '' and setting('DOWABA_AI_API_KEY_HASH') == '')
+    check(f'{name}: the new key opens nothing before the answer', waiting == [''], waiting)
+    check(f'{name}: a failed start leaves nothing', setting('DOWABA_AI_SCREEN') == '' and setting('DOWABA_AI_API_KEY_HASH') == '' and setting('DOWABA_AI_API_KEY_NEXT') == '')
 
     visit.button('start', text('Start')).click()
     visit.card('setup').wait_for()
@@ -365,8 +368,9 @@ def story(visit, dowaba):
     check(f'{name}: the new browser is trusted', visit.card('manager').count() == 0)
 
     # ---------- requests that the browser may not send
-    ask = '''async (body) => { const c = JSON.parse(document.getElementById('dowaba-screen').dataset.config); const r = await fetch(c.endpoint, {method: 'POST', body: JSON.stringify(body)}); return r.json(); }'''
+    ask = '''async (body) => { const c = JSON.parse(document.getElementById('dowaba-screen').dataset.config); const r = await fetch(c.endpoint, {method: 'POST', headers: {'Content-Type': body.type || 'application/json'}, body: JSON.stringify(body)}); return r.json(); }'''
     before = len(dowaba.requests)
+    check(f'{name}: a form of another website is refused', page.evaluate(ask, {'action': 'state', 'type': 'text/plain'}) == {'error': 'forbidden'} and len(dowaba.requests) == before)
     check(f'{name}: unknown requests stay in the shop', all(page.evaluate(ask, {'action': one}) == {'error': 'unavailable'} for one in ('sync', 'disconnect', '../state', '')) and len(dowaba.requests) == before)
     answer = page.evaluate(ask, {'action': 'state', 'fields': {'owner': False, 'locale': 'xx', 'manager_token': 'mine'}})
     sent = dowaba.last('state')[1]
@@ -374,8 +378,15 @@ def story(visit, dowaba):
 
     # ---------- the module was updated: DoWaba gets the new list by itself
     old_key = dowaba.shop()['api_key']
-    docker('exec', '-u', 'www-data', CONTAINER, 'php', '-r',
-           "require 'config/config.inc.php'; require_once 'modules/dowaba_ai/dowaba_ai.php'; DowabaRegistration::update(['sent' => 'older version']);")
+    older = lambda: docker('exec', '-u', 'www-data', CONTAINER, 'php', '-r', "require 'config/config.inc.php'; require_once 'modules/dowaba_ai/dowaba_ai.php'; "
+                           "DowabaRegistration::update(['sent' => 'older version', 'sync_after' => 0]);")
+    older()
+    dowaba.fail_once('sync', 'invalid_manifest')
+    visit.open()
+    visit.card('assistant').wait_for()
+    check(f'{name}: a refused list changes no key', dowaba.count('sync') == 1 and setting('DOWABA_AI_API_KEY_NEXT') == '' and dowaba.shop()['api_key'] == old_key)
+    dowaba.requests.clear()
+    older()
     visit.open()
     visit.card('assistant').wait_for()
     api = SHOP + '/index.php?fc=module&module=dowaba_ai&controller=api&action=categories'
@@ -409,6 +420,14 @@ def story(visit, dowaba):
     send('admin@example.com')
     visit.card('try').wait_for()
     check(f'{name}: the old account is back', dowaba.last('start')[1]['terms'] is False and visit.card('account').count() == 1)
+
+    # ---------- a slow answer about the old registration must not remove the new one
+    new = setting('DOWABA_AI_SCREEN')
+    put = lambda value: sql(f"UPDATE ps_configuration SET value = '{value}' WHERE name = 'DOWABA_AI_SCREEN'")
+    put(stored)
+    dowaba.fail_once('state', lambda: put(new) or 'unknown_install')
+    answer = page.evaluate(ask, {'action': 'state'})
+    check(f'{name}: a late answer does not end the new registration', answer == {'error': 'unknown_install'} and setting('DOWABA_AI_SCREEN') == new and setting('DOWABA_AI_API_KEY_HASH') != '', answer)
     dowaba.remove()
     visit.open()
     visit.button('start', text('Start')).click()
@@ -423,7 +442,7 @@ def story(visit, dowaba):
     send('linked@example.com')
     visit.card('link').wait_for()
     dowaba.expire()
-    visit.card('setup').wait_for(timeout=60000)
+    visit.card('setup').wait_for()
     check(f'{name}: the time for the link is over', text('The time for this step is over. Please type in your email address again.') in visit.notice() and page.locator('#dowaba-email').input_value() == 'linked@example.com')
     for box in ('terms', 'transfer', 'ai'):
         page.locator(f'#dowaba-{box}').check()
@@ -433,7 +452,7 @@ def story(visit, dowaba):
     visit.fits('link')
     visit.shot('8-link')
     dowaba.approve()
-    visit.card('assistant').wait_for(timeout=60000)
+    visit.card('assistant').wait_for()
     check(f'{name}: the page goes on by itself', text('This shop belongs to {business} on DoWaba. You manage the assistant in the DoWaba panel.', business=dowaba.shop()['business']) in visit.card('account').inner_text())
     check(f'{name}: assistant is managed in the panel', visit.button('assistant', text('Turn off')).count() == 0 and visit.card('credit').get_by_role('link', name=text('Add credit')).get_attribute('href') == f'{PAGES}/credit')
 
@@ -499,7 +518,60 @@ try:
         answer = page.request.post(re.sub(r'token=[^&]+', f'token={token}', endpoint), data={'action': 'state'})
         # PrestaShop 9 refuses the request itself (403), before the module is asked.
         check('an employee without rights gets nothing', (answer.status == 403 or answer.text() == '{"error":"forbidden"}') and len(dowaba.requests) == before, (answer.status, answer.text()[:300]))
-        sql("DELETE FROM ps_employee WHERE email = 'packer@example.com'")
+
+        # An employee with rights for the module, but not the main administrator, can neither connect the shop nor make a key.
+        profile = sql('INSERT INTO ps_profile (id_profile) VALUES (NULL); SELECT LAST_INSERT_ID()')
+        sql(f"INSERT INTO ps_profile_lang (id_lang, id_profile, name) SELECT id_lang, {profile}, 'Dowatest' FROM ps_lang")
+        sql(f"UPDATE ps_employee SET id_profile = {profile} WHERE email = 'packer@example.com'")
+        roles = f'SELECT {profile}, id_authorization_role FROM ps_authorization_role WHERE slug LIKE'
+        sql(f"INSERT IGNORE INTO ps_access (id_profile, id_authorization_role) {roles} 'ROLE_MOD_TAB_%'")
+        sql(f"INSERT IGNORE INTO ps_module_access (id_profile, id_authorization_role) {roles} 'ROLE_MOD_MODULE_DOWABA_AI_%'")
+        try:
+            forget()
+            page, modules = sign_in(browser, ADMIN, LANGUAGE, email='packer@example.com')
+            address = configure_address(page, modules)
+            page.goto(address, wait_until='domcontentloaded')
+            page.wait_for_selector('#dowaba-screen [data-card=start]')
+            words = text('Only the main administrator of the shop can do this step. Please ask them to open this page.')
+            check('another employee is told whom to ask', words in page.inner_text('#dowaba-screen') and page.locator('#dowaba-screen button:not(:disabled)').count() == 0)
+            check('another employee sees no forms', page.locator('#dowaba-advanced, #dowaba-settings').count() == 0)
+            before = len(dowaba.requests)
+            answers = page.evaluate('''async () => { const c = JSON.parse(document.getElementById('dowaba-screen').dataset.config); const all = [];
+                for (const action of ['register', 'start', 'verify', 'cancel']) { const r = await fetch(c.endpoint, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action})}); all.push((await r.json()).error); } return all; }''')
+            check('another employee cannot open or change the account', answers == ['owner_required'] * 4 and len(dowaba.requests) == before, answers)
+            sql("UPDATE ps_configuration SET value = '0' WHERE name = 'DOWABA_AI_SCOPE_WRITE'")
+            for form in ('submitDowabaConnect', 'submitDowabaSettings'):
+                page.request.post(address, form={form: '1', 'DOWABA_AI_SCOPE_WRITE': '1'})
+            check('another employee makes no key and changes no setting', setting('DOWABA_AI_API_KEY_HASH') == '' and setting('DOWABA_AI_SCOPE_WRITE') == '0')
+            sql("UPDATE ps_configuration SET value = 'by hand' WHERE name = 'DOWABA_AI_API_KEY_HASH'")
+            page.goto(address, wait_until='domcontentloaded')
+            check('the same when the shop was connected by hand', words in page.inner_text('body') and page.locator('#dowaba-connect, #dowaba-screen').count() == 0)
+        finally:
+            for table in ('ps_access', 'ps_module_access', 'ps_profile_lang', 'ps_profile'):
+                sql(f'DELETE FROM {table} WHERE id_profile = {profile}')
+            sql("DELETE FROM ps_employee WHERE email = 'packer@example.com'")
+            forget()
+
+        # Several shops: "all shops" is no shop that could be connected.
+        sql("INSERT INTO ps_shop (id_shop_group, name, color, id_category, theme_name, active, deleted) SELECT id_shop_group, 'Second', '', id_category, theme_name, 1, 0 FROM ps_shop WHERE id_shop = 1")
+        sql("INSERT INTO ps_shop_url (id_shop, domain, domain_ssl, physical_uri, virtual_uri, main, active) SELECT (SELECT MAX(id_shop) FROM ps_shop), domain, domain_ssl, physical_uri, 'second/', 1, 1 FROM ps_shop_url WHERE id_shop = 1")
+        sql("INSERT INTO ps_configuration (name, value, date_add, date_upd) VALUES ('PS_MULTISHOP_FEATURE_ACTIVE', '1', NOW(), NOW())")
+        try:
+            visit = Visit(browser, 'multistore')
+            for context, open_now in (('', False), ('s-1', True)):
+                visit.open()
+                visit.page.goto(visit.page.url + '&setShopContext=' + context, wait_until='domcontentloaded')  # what the shop list at the top does
+                visit.open()
+                words = text('You have several shops. First choose the shop you want to connect in the bar at the top of this page.')
+                check(f'several shops, context "{context}"', (words not in visit.body()) == open_now == visit.button('start', text('Start')).is_enabled(), visit.body()[:200])
+                if not open_now:
+                    with visit.page.expect_navigation(wait_until='domcontentloaded'):
+                        visit.page.evaluate("document.querySelector('[name=submitDowabaConnect]').click()")
+                    check('several shops: no connection by hand for all of them', words in visit.page.inner_text('body') and setting('DOWABA_AI_API_KEY_HASH') == '')
+        finally:
+            sql("DELETE FROM ps_configuration WHERE name = 'PS_MULTISHOP_FEATURE_ACTIVE'")
+            sql('DELETE FROM ps_shop_url WHERE id_shop > 1')
+            sql('DELETE FROM ps_shop WHERE id_shop > 1')
         browser.close()
 
         browser = p.webkit.launch()

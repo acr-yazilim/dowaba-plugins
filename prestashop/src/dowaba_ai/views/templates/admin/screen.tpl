@@ -13,6 +13,7 @@
     <noscript>{l s='Please switch on JavaScript in your browser to use this page.' mod='dowaba_ai'}</noscript>
 </div>
 
+{if $dowaba_owner}
 <details id="dowaba-settings"{if $dowaba_settings_open} open{/if}>
     <summary>{l s='Settings' mod='dowaba_ai'}</summary>
     {$dowaba_settings nofilter}{* HTML of HelperForm, its values are already escaped *}
@@ -22,3 +23,4 @@
     <summary>{l s='Advanced: connect by hand' mod='dowaba_ai'}</summary>
     {include file='./configure_header.tpl'}
 </details>
+{/if}

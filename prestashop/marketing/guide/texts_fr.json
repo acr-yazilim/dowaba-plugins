@@ -32,58 +32,71 @@
     {
      "image": [
       "1-start",
-      "La page du module après l’installation"
+      "La page du module après l’installation. Rien n’est envoyé avant que vous cliquiez sur Commencer"
      ]
     }
    ]
   ],
   [
-   "2. Créer votre compte DoWaba",
+   "2. Ouvrir votre compte DoWaba",
    [
     {
      "ol": [
-      "Cliquez sur **Créer un compte gratuit**. DoWaba s’ouvre dans un nouvel onglet. Aucune carte bancaire n’est demandée.",
-      "Après l’inscription, créez un **site** au nom de votre boutique. Un site est la place d’une boutique dans DoWaba."
-     ]
-    }
-   ]
-  ],
-  [
-   "3. Connecter la boutique",
-   [
-    {
-     "ol": [
-      "Revenez dans PrestaShop et cliquez sur **Connecter à DoWaba**. Le module crée une clé API.",
-      "Cliquez sur le bouton vert **Terminer sur DoWaba**. L’adresse et la clé sont déjà remplies.",
-      "Choisissez votre site et cliquez sur **Connecter et importer**. DoWaba affiche 10 fonctions."
+      "Cliquez sur **Commencer**. DoWaba vérifie l’adresse de votre boutique. Cela prend quelques secondes.",
+      "Saisissez votre adresse e-mail, lisez les documents et cochez les cases. Cliquez sur **Envoyez-moi le code**.",
+      "Saisissez le code à 6 chiffres reçu par e-mail et cliquez sur **Confirmer**. Ni mot de passe ni carte bancaire ne sont nécessaires."
      ]
     },
     {
      "image": [
-      "2-finish",
-      "Il reste un clic : Terminer sur DoWaba"
+      "2-setup",
+      "Votre adresse e-mail suffit pour ouvrir le compte"
      ]
     },
-    "Si vous connectez à nouveau la même boutique, cochez **Remplacer la connexion existante**."
+    "Vous avez déjà un compte DoWaba avec cette adresse ? Cliquez sur **Ouvrir DoWaba**, connectez-vous, choisissez votre entreprise et confirmez cette boutique. La page du module avance toute seule."
    ]
   ],
   [
-   "4. Démarrer l’assistant",
+   "3. Essayer votre assistant",
    [
     {
      "ol": [
-      "Rechargez du crédit dans DoWaba ou saisissez votre propre clé Gemini ou OpenAI. Sans l’un des deux, l’assistant ne répond pas. Les nouveaux comptes reçoivent un petit crédit d’essai.",
-      "Ouvrez votre site dans DoWaba et connectez WhatsApp ou Instagram.",
-      "Envoyez un message : « Avez-vous un T-shirt en taille M ? » L’assistant répond avec un produit de votre boutique."
+      "Posez une question sous **Essayez votre assistant**, par exemple sur l’un de vos produits. Vous êtes seul à voir cette discussion.",
+      "L’assistant répond avec les vrais produits de votre boutique. Les questions de test utilisent votre crédit ; un nouveau compte reçoit normalement un petit crédit de départ."
      ]
     },
-    "La page du module affiche maintenant **Connecté** et l’heure de la dernière requête."
+    {
+     "image": [
+      "3-try",
+      "Discussion de test dans la page du module : vous êtes seul à la voir"
+     ]
+    }
+   ]
+  ],
+  [
+   "4. Connecter WhatsApp ou Instagram",
+   [
+    {
+     "ol": [
+      "Lisez et acceptez les documents sous **Canaux**.",
+      "Cliquez sur **Connecter WhatsApp** ou **Connecter Instagram** et suivez les étapes de Meta dans le nouvel onglet. Instagram exige un compte professionnel.",
+      "Envoyez un message à votre boutique depuis un autre téléphone. L’assistant répond."
+     ]
+    },
+    "Vous pouvez désactiver et réactiver l’assistant à tout moment sur la page du module."
+   ]
+  ],
+  [
+   "5. Ajouter du crédit",
+   [
+    "Sous **Crédit**, vous voyez votre crédit et le nombre approximatif de réponses qu’il permet. Cliquez sur **Ajouter du crédit** : le panneau DoWaba s’ouvre dans un nouvel onglet et vous êtes déjà connecté. Quand le crédit est épuisé, l’assistant s’arrête ; rien n’est débité automatiquement.",
+    "Les conversations, les consignes de l’assistant et tous les autres réglages se trouvent dans le panneau DoWaba : cliquez sur **Ouvrir le panneau DoWaba**."
    ]
   ],
   [
    "Commandes dans la discussion",
    [
-    "Cette fonction est désactivée après l’installation. Activez **Prendre des commandes dans la discussion** sur la page du module.",
+    "Cette fonction est désactivée après l’installation. Ouvrez **Paramètres** en bas de la page du module et activez **Prendre des commandes dans la discussion**.",
     {
      "ul": [
       "L’assistant demande le nom, l’adresse et les autres champs exigés par votre pays.",
@@ -134,7 +147,8 @@
     {
      "ul": [
       "DoWaba ne copie pas votre catalogue. Il interroge votre boutique quand un client pose une question.",
-      "La boutique conserve uniquement un hachage de la clé API. Si quelqu’un voit la clé, cliquez sur **Reconnecter** : l’ancienne clé ne fonctionne plus.",
+      "La boutique conserve uniquement un hachage de la clé API. Si quelqu’un voit la clé, ouvrez **Avancé : connexion manuelle** et cliquez sur **Reconnecter** : une nouvelle clé remplace l’ancienne.",
+      "Seul l’administrateur principal de la boutique peut ouvrir le compte et modifier les paramètres. Chaque navigateur qui connecte des canaux ou ajoute du crédit est confirmé une fois avec un code.",
       "Le journal des requêtes ne contient aucune donnée client et est effacé après 30 jours. Vous pouvez changer cette durée.",
       "Le nom, l’adresse et le téléphone donnés par un client pour une commande sont traités par DoWaba. Mentionnez-le dans votre politique de confidentialité.",
       "La désinstallation supprime les réglages et les tables du module. Vos commandes sont conservées."
@@ -152,16 +166,24 @@
        "Que faire"
       ],
       [
-       "Le manifeste ne peut pas être lu",
-       "Ouvrez l’URL du manifeste (page du module) dans un navigateur. Vous devez voir un texte qui commence par une accolade. Sinon, vérifiez https, la maintenance et votre pare-feu."
+       "DoWaba ne peut pas joindre la boutique",
+       "Vérifiez https, la maintenance et votre pare-feu. Une boutique installée sur votre ordinateur ne peut pas être connectée."
       ],
       [
-       "Clé API invalide (401)",
-       "Cliquez sur **Reconnecter** et terminez la connexion sur DoWaba."
+       "Le code n’arrive pas",
+       "Regardez dans les courriers indésirables. Après une minute, vous pouvez cliquer sur **Envoyer un nouveau code**."
+      ],
+      [
+       "La page redemande un code",
+       "Vous utilisez un autre navigateur ou avez effacé les cookies. Le code est envoyé à l’adresse e-mail du compte."
+      ],
+      [
+       "L’adresse de la boutique a changé",
+       "Ouvrez la page du module et cliquez de nouveau sur **Commencer**. Utilisez la même adresse e-mail que la dernière fois."
       ],
       [
        "Erreur 403",
-       "Videz le champ **Adresses IP autorisées** ou ajoutez les deux adresses indiquées en dessous."
+       "Ouvrez **Paramètres** et videz le champ **Adresses IP autorisées**, ou ajoutez les deux adresses indiquées en dessous."
       ],
       [
        "L’assistant ne trouve aucun produit",
@@ -169,11 +191,11 @@
       ],
       [
        "L’assistant ne prend pas de commande",
-       "Activez **Prendre des commandes dans la discussion** et un paiement à la livraison, par virement ou par chèque pour le pays du client."
+       "Activez **Prendre des commandes dans la discussion** dans les paramètres, et un paiement à la livraison, par virement ou par chèque pour le pays du client."
       ],
       [
        "L’assistant ne répond pas du tout",
-       "Vérifiez dans DoWaba le crédit ou votre propre clé IA, puis le canal."
+       "Regardez la page du module : l’assistant doit être **Activé**, un canal doit être connecté et il doit rester du crédit."
       ]
      ]
     }
@@ -184,7 +206,9 @@
    [
     "**Faut-il un abonnement ?** Non. Vous rechargez du crédit et payez à la réponse. Des abonnements existent, mais ne sont pas nécessaires.",
     "**Dans quelles langues répond-il ?** Dans la langue du client.",
-    "**Fonctionne-t-il avec plusieurs boutiques ?** Oui. Installez-le et connectez-le dans chaque boutique.",
+    "**Fonctionne-t-il avec plusieurs boutiques ?** Oui. Choisissez une boutique dans la barre en haut de la page et connectez-la, puis passez à la suivante.",
+    "**Puis-je connecter la boutique manuellement ?** Oui, si vous utilisez déjà DoWaba. Ouvrez **Avancé : connexion manuelle** en bas de la page du module.",
+    "**Que se passe-t-il quand je mets à jour une ancienne version ?** Une boutique déjà connectée reste connectée. Vous n’avez rien à faire.",
     "**Où trouver de l’aide ?** Utilisez la messagerie de votre commande sur PrestaShop Marketplace."
    ]
   ]

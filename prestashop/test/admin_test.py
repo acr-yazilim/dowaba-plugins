@@ -38,7 +38,7 @@ def text(english):
 def shot(page, name):
     if SHOTS:
         page.screenshot(path=str(SHOTS / f'{LANGUAGE}-{name}.png'), full_page=True)
-        # Only the panel, without key and address: used in the manual (marketing/guide).
+        # Only the panel, without the rest of the back office.
         page.locator('#dowaba-connect').screenshot(path=str(SHOTS / f'panel-{LANGUAGE}-{name}.png'))
 
 

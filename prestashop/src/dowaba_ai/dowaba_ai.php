@@ -102,20 +102,32 @@ class Dowaba_Ai extends Module
     /**
      * Page behind the "Configure" button: the screen, or the three steps by hand for a shop that was connected
      * that way. The steps are also under "Advanced" of the screen.
+     *
+     * A key opens the orders of the shop, so the steps and the settings are only for the main administrator.
      */
     public function getContent()
     {
         $message = '';
         $newKey = '';
         $wasConnected = (bool) Configuration::get('DOWABA_AI_API_KEY_HASH');
-        if (Tools::isSubmit('submitDowabaConnect')) {
-            $newKey = $this->connect();
-        } elseif (Tools::isSubmit('submitDowabaSettings')) {
-            $message = $this->saveSettings();
+        $isOwner = $this->screen()->isOwner();
+        $texts = DowabaScreenTexts::all($this);
+        if ($isOwner && 'POST' === $_SERVER['REQUEST_METHOD']) {
+            if ($this->screen()->hasManyShops()) {
+                $message = $this->displayError($texts['problem_multistore']);
+            } elseif (Tools::isSubmit('submitDowabaConnect')) {
+                $newKey = $this->connect();
+                $message = $newKey ? '' : $this->displayError($texts['errors']['busy']);
+            } elseif (Tools::isSubmit('submitDowabaSettings')) {
+                $message = $this->saveSettings();
+            }
         }
 
         $this->assignConnectPanel($newKey, $wasConnected);
         $byHand = Configuration::get('DOWABA_AI_API_KEY_HASH') && !DowabaRegistration::exists();
+        if ($byHand && !$isOwner) {
+            return $this->displayWarning($texts['owner_only']);
+        }
         if ($byHand && !Tools::getValue('dowaba_screen')) {
             return $message . $this->display(__FILE__, 'views/templates/admin/configure_header.tpl') . $this->renderSettings();
         }
@@ -126,6 +138,7 @@ class Dowaba_Ai extends Module
         $this->context->controller->addCSS($files . 'css/screen.css?v=' . $this->version, 'all', null, false);
         $this->context->smarty->assign([
             'dowaba_screen' => json_encode($this->screen()->pageData()),
+            'dowaba_owner' => $isOwner,
             'dowaba_settings' => $this->renderSettings(),
             'dowaba_settings_open' => Tools::isSubmit('submitDowabaSettings'),
         ]);
@@ -136,19 +149,23 @@ class Dowaba_Ai extends Module
     /**
      * Connection by hand, one click: switches the connection on and creates the key.
      *
-     * @return string The new key. It is shown once, the shop keeps only its hash.
+     * @return string The new key, shown once: the shop keeps only its hash. Empty when the screen is busy.
      */
     private function connect()
     {
-        // The new key replaces the one that the screen gave to DoWaba, so that registration ends here.
-        $this->screen()->disconnect();
-        DowabaRegistration::restore();
+        $result = $this->screen()->alone(function () {
+            // The new key replaces the one that the screen gave to DoWaba, so that registration ends here.
+            $this->screen()->disconnect();
+            DowabaRegistration::forget();
 
-        Configuration::updateValue('DOWABA_AI_STATUS', 1);
-        Configuration::updateValue('DOWABA_AI_SCOPE_READ', 1);
-        Configuration::updateValue('DOWABA_AI_CONNECTED_REVISION', DowabaManifest::REVISION);
+            Configuration::updateValue('DOWABA_AI_STATUS', 1);
+            Configuration::updateValue('DOWABA_AI_SCOPE_READ', 1);
+            Configuration::updateValue('DOWABA_AI_CONNECTED_REVISION', DowabaManifest::REVISION);
 
-        return DowabaAuth::generateKey();
+            return ['key' => DowabaAuth::generateKey()];
+        });
+
+        return isset($result['key']) ? $result['key'] : '';
     }
 
     /**
