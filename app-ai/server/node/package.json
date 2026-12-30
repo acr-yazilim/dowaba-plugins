@@ -1,6 +1,6 @@
 {
   "name": "@dowaba/app-ai-server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Zero-dependency Node.js server SDK for DoWaba App AI (HMAC-SHA256 v1, voice session tokens, BYO keys, credits, business tools).",
   "type": "module",
   "main": "./index.js",

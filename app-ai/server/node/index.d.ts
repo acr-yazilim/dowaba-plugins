@@ -26,6 +26,8 @@ export class AppAiClient {
     nonce?: string
   ): Record<string, string>;
   syncUser(externalUserId: string, options?: { email?: string | null; name?: string | null }): Promise<Record<string, any>>;
+  /** Permanent. A user with unused credit is refused with 409 unless `forfeitCredit` is true, which burns that credit. */
+  deleteUser(dowabaUserId: number, forfeitCredit?: boolean): Promise<Record<string, any>>;
   getKeys(dowabaUserId: number): Promise<Record<string, any>>;
   updateKey(
     dowabaUserId: number,

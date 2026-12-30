@@ -39,6 +39,29 @@ $session = $client->mintVoiceSessionToken([
 ]);
 ```
 
+## Kisiyi silme
+
+Geri alinamaz. `dowaba_user_id` degerini kendi veritabaninizdan okuyun; telefondan gelen numarayla silmeyin.
+
+```php
+try {
+    $client->deleteUser($dowabaUserId);
+} catch (AppAiException $e) {
+    if ($e->errorCode !== 'not_found') { // not_found: kisi daha once silinmis
+        throw $e;
+    }
+}
+// Kisi silindi: dowaba_user_id degerini kendi veritabaninizdan da silin.
+```
+
+Su yanitlarda kisi **silinmemistir**:
+
+- `end_user_balance_exists`: kullanilmamis kredi var. `$e->response['balance']` ve `$e->response['currency']` degerini kullaniciya gosterin. Kullanici kredisinin yanmasini kabul ederse `$client->deleteUser($dowabaUserId, true)` cagirin; yanan kredi kimseye geri donmez.
+- `open_holds_exist`: acik konusma var. `$e->response['retry_after']` saniye sonra yeniden deneyin.
+- `account_not_managed_by_app`: hesap artik bir DoWaba hesabi; DoWaba destegine yazin.
+
+Baglanti koparsa (`transport_error`) sonuc belli degildir. Ayni cagriyi yeniden gonderin; kisi silinmisse `not_found` doner.
+
 ## Test
 
 ```bash

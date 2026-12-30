@@ -27,6 +27,27 @@ const session = await client.mintVoiceSessionToken({
 });
 ```
 
+## Kisiyi silme
+
+Geri alinamaz. `dowaba_user_id` degerini kendi veritabaninizdan okuyun; telefondan gelen numarayla silmeyin.
+
+```js
+try {
+  await client.deleteUser(user.dowaba_user_id);
+} catch (err) {
+  if (err.errorCode !== 'not_found') throw err; // not_found: kisi daha once silinmis
+}
+// Kisi silindi: dowaba_user_id degerini kendi veritabaninizdan da silin.
+```
+
+Su yanitlarda kisi **silinmemistir**:
+
+- `end_user_balance_exists`: kullanilmamis kredi var. `err.response.balance` ve `err.response.currency` degerini kullaniciya gosterin. Kullanici kredisinin yanmasini kabul ederse `client.deleteUser(user.dowaba_user_id, true)` cagirin; yanan kredi kimseye geri donmez.
+- `open_holds_exist`: acik konusma var. `err.response.retry_after` saniye sonra yeniden deneyin.
+- `account_not_managed_by_app`: hesap artik bir DoWaba hesabi; DoWaba destegine yazin.
+
+Baglanti koparsa (`transport_error`) sonuc belli degildir. Ayni cagriyi yeniden gonderin; kisi silinmisse `not_found` doner.
+
 ## Ornek Sunucu & Test
 
 ```bash

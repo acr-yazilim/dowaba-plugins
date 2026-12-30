@@ -33,6 +33,18 @@ Mobil / Web Istemci                 Sizin Sunucunuz                     DoWaba A
 
 > **Guvenlik kurali:** `dwsk_...` gizli anahtari yalniz sizin sunucunuzda durur; mobil uygulamaya veya tarayiciya asla konmaz. Telefon yalniz kisa omurlu `token` ve (varsa) `business.tool_token` degerlerini gorur.
 
+## Kisiyi Silme
+
+Kullaniciniz verisinin silinmesini isterse ya da hesabini kapatirsa sunucunuzdan tek cagri yeterlidir. Islem geri alinamaz.
+
+| Dil | Cagri | Kalan krediyi yakma onayiyla |
+|---|---|---|
+| PHP | `$client->deleteUser($id)` | `$client->deleteUser($id, true)` |
+| Node.js | `await client.deleteUser(id)` | `await client.deleteUser(id, true)` |
+| Python | `client.delete_user(id)` | `client.delete_user(id, True)` |
+
+Kullanilmamis kredisi olan kisi onay olmadan silinmez; paket `409 end_user_balance_exists` hatasi verir. Yanitlarin tam listesi: [`AI_AGENT_GUIDE.md`](./AI_AGENT_GUIDE.md) bolum 3. Surum notlari: [`server/CHANGELOG.md`](./server/CHANGELOG.md).
+
 ## Testleri Calistirma
 
 ```bash

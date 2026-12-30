@@ -117,4 +117,92 @@ assertSameValue('credit_insufficient', $caught?->errorCode, 'exception errorCode
 assertSameValue(402, $caught?->statusCode, 'exception statusCode');
 assertSameValue(false, str_contains((string) $caught?->getMessage(), 'dwsk_never_leak'), 'secret never leaked');
 
+// deleteUser: the request it builds is the one signed in the shared vectors
+$vectorByName = array_column($vectors['vectors'], null, 'name');
+$deleteCases = [
+    'delete_user_without_body' => static fn (AppAiClient $c): array => $c->deleteUser(4512),
+    'delete_user_forfeit_credit' => static fn (AppAiClient $c): array => $c->deleteUser(4512, true),
+];
+foreach ($deleteCases as $name => $call) {
+    $v = $vectorByName[$name];
+    $captured = [];
+    $call(new AppAiClient('dwa_test', $v['secret'], 'https://dowaba.com', $mockTransport));
+    assertSameValue(1, count($captured), "{$name} sends one request");
+    assertSameValue($v['method'], $captured[0]['method'], "{$name} method");
+    assertSameValue('https://dowaba.com/' . $v['path'], $captured[0]['url'], "{$name} url");
+    assertSameValue($v['body'], $captured[0]['body'], "{$name} body");
+}
+
+// Only a literal true burns credit.
+foreach ([false, null, 'false', 'true', 1, ['x']] as $value) {
+    $captured = [];
+    $client->deleteUser(4512, $value);
+    assertSameValue('', $captured[0]['body'], 'deleteUser forfeit ' . var_export($value, true));
+}
+
+// Numbers and the digits a database row may return, up to 15 digits.
+foreach ([1, '4512', 999_999_999_999_999] as $goodId) {
+    $captured = [];
+    $client->deleteUser($goodId);
+    assertSameValue("https://dowaba.com/api/v1/app-ai/users/{$goodId}", $captured[0]['url'], "deleteUser accepts {$goodId}");
+}
+
+// The API answers an unknown id with 404, which callers read as "already deleted": a bad id must never be sent.
+foreach ([null, true, 0, -5, 4.5, 4512.0, '', 'user_42', '42/keys', "42\n", '0042', 10 ** 15, PHP_INT_MAX, [4512]] as $badId) {
+    $captured = [];
+    $rejected = false;
+    try {
+        $client->deleteUser($badId, true);
+    } catch (\InvalidArgumentException) {
+        $rejected = true;
+    }
+    assertSameValue(true, $rejected, 'deleteUser rejects ' . var_export($badId, true));
+    assertSameValue([], $captured, 'deleteUser sends nothing for ' . var_export($badId, true));
+}
+
+$deleteErrors = [
+    [404, 'not_found', []],
+    [409, 'end_user_balance_exists', ['balance' => 84.28, 'currency' => 'TRY']],
+    [409, 'open_holds_exist', ['retry_after' => 300]],
+    [409, 'account_not_managed_by_app', []],
+];
+foreach ($deleteErrors as [$status, $code, $extra]) {
+    $body = (string) json_encode(['ok' => false, 'error' => $code, 'message' => 'x'] + $extra);
+    $failing = new AppAiClient('dwa_demo', 'dwsk_demo', 'https://dowaba.com', static fn () => ['status' => $status, 'body' => $body]);
+    $caught = null;
+    try {
+        $failing->deleteUser(4512);
+    } catch (AppAiException $e) {
+        $caught = $e;
+    }
+    assertSameValue([$status, $code], [$caught?->statusCode, $caught?->errorCode], "deleteUser {$code}");
+    assertSameValue($extra, array_intersect_key($caught->response ?? [], $extra), "deleteUser {$code} details");
+}
+
+// Real HTTP: the signature must cover exactly what cURL puts on the wire, with and without a body.
+$probe = stream_socket_server('tcp://127.0.0.1:0');
+$address = (string) stream_socket_get_name($probe, false);
+fclose($probe);
+$server = proc_open(
+    [PHP_BINARY, '-S', $address, __DIR__ . '/echo-server.php'],
+    [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']],
+    $pipes,
+);
+register_shutdown_function(static fn () => proc_terminate($server));
+for ($i = 0; $i < 100 && !($socket = @stream_socket_client("tcp://{$address}")); $i++) {
+    usleep(50_000);
+}
+assertSameValue(true, is_resource($socket), 'echo server started');
+fclose($socket);
+$wireClient = new AppAiClient('dwa_wire', 'dwsk_wire', "http://{$address}");
+foreach (['' => false, '{"forfeit_credit":true}' => true] as $expectedBody => $forfeit) {
+    $sent = $wireClient->deleteUser(4512, $forfeit);
+    $h = $sent['headers'];
+    $canonical = "v1\nDELETE\napi/v1/app-ai/users/4512\n\n{$h['x-dowaba-timestamp']}\n{$h['x-dowaba-nonce']}\n" . hash('sha256', $expectedBody);
+    $label = 'wire DELETE ' . ($forfeit ? 'with body' : 'without body');
+    assertSameValue(['DELETE', '/api/v1/app-ai/users/4512', $expectedBody], [$sent['method'], $sent['uri'], $sent['body']], $label);
+    assertSameValue(hash_hmac('sha256', $canonical, 'dwsk_wire'), $h['x-dowaba-signature'], "{$label} signature");
+    assertSameValue('application/json', $h['content-type'], "{$label} content type");
+}
+
 echo "OK ({$assertions} assertions)\n";

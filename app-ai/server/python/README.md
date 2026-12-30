@@ -24,6 +24,29 @@ session = client.mint_voice_session_token({
 })
 ```
 
+## Kisiyi silme
+
+Geri alinamaz. `dowaba_user_id` degerini kendi veritabaninizdan okuyun; telefondan gelen numarayla silmeyin.
+
+```python
+from dowaba_app_ai import AppAiError
+
+try:
+    client.delete_user(user["dowaba_user_id"])
+except AppAiError as err:
+    if err.error_code != "not_found":  # not_found: kisi daha once silinmis
+        raise
+# Kisi silindi: dowaba_user_id degerini kendi veritabaninizdan da silin.
+```
+
+Su yanitlarda kisi **silinmemistir**:
+
+- `end_user_balance_exists`: kullanilmamis kredi var. `err.response["balance"]` ve `err.response["currency"]` degerini kullaniciya gosterin. Kullanici kredisinin yanmasini kabul ederse `client.delete_user(user["dowaba_user_id"], True)` cagirin; yanan kredi kimseye geri donmez.
+- `open_holds_exist`: acik konusma var. `err.response["retry_after"]` saniye sonra yeniden deneyin.
+- `account_not_managed_by_app`: hesap artik bir DoWaba hesabi; DoWaba destegine yazin.
+
+Baglanti koparsa (`transport_error`) sonuc belli degildir. Ayni cagriyi yeniden gonderin; kisi silinmisse `not_found` doner.
+
 ## Test
 
 ```bash

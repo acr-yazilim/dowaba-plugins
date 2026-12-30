@@ -117,6 +117,32 @@ final class AppAiClient
     }
 
     /**
+     * Permanently deletes an end user and their data. This cannot be undone.
+     *
+     * Unused credit blocks the deletion (409 `end_user_balance_exists`). Pass $forfeitCredit = true only when that
+     * credit may be burned: it is returned to nobody. On a retry, 404 `not_found` means the user is already deleted.
+     *
+     * @param  int|string  $dowabaUserId  Positive integer (or its digits, as many database drivers return it)
+     * @param  bool  $forfeitCredit
+     * @return array<string, mixed>
+     */
+    public function deleteUser(mixed $dowabaUserId, mixed $forfeitCredit = false): array
+    {
+        // `mixed` on purpose: with int/bool, PHP would silently turn 4.5 into 4 and "false" into true.
+        // The API answers an unknown id with the same 404 as a deleted user, so a bad id must not be sent.
+        if (!(is_int($dowabaUserId) || is_string($dowabaUserId)) || !preg_match('/^[1-9][0-9]{0,14}$/D', (string) $dowabaUserId)) {
+            throw new \InvalidArgumentException('DoWaba App AI: dowabaUserId must be a positive integer.');
+        }
+
+        return $this->request(
+            'DELETE',
+            "api/v1/app-ai/users/{$dowabaUserId}",
+            // Only a literal true burns credit; "false" or 1 must not.
+            $forfeitCredit === true ? ['forfeit_credit' => true] : null,
+        );
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function getKeys(int $dowabaUserId): array

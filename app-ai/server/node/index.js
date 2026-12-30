@@ -130,6 +130,28 @@ export class AppAiClient {
     return this.request('POST', 'api/v1/app-ai/users/sync', payload);
   }
 
+  /**
+   * Permanently deletes an end user and their data. This cannot be undone.
+   *
+   * Unused credit blocks the deletion (409 `end_user_balance_exists`). Pass `true` as forfeitCredit only when that
+   * credit may be burned: it is returned to nobody. On a retry, 404 `not_found` means the user is already deleted.
+   * @param {number} dowabaUserId
+   * @param {boolean} [forfeitCredit]
+   */
+  async deleteUser(dowabaUserId, forfeitCredit = false) {
+    // The API answers an unknown id with the same 404 as a deleted user, so a bad id must not be sent.
+    // 15 digits stay below Number.MAX_SAFE_INTEGER: a rounded number would point to someone else.
+    if (!['number', 'string'].includes(typeof dowabaUserId) || !/^[1-9]\d{0,14}$/.test(String(dowabaUserId))) {
+      throw new TypeError('DoWaba App AI: dowabaUserId must be a positive integer.');
+    }
+    return this.request(
+      'DELETE',
+      `api/v1/app-ai/users/${dowabaUserId}`,
+      // Only a literal true burns credit; "false" or 1 must not.
+      forfeitCredit === true ? { forfeit_credit: true } : null
+    );
+  }
+
   /** @param {number} dowabaUserId */
   getKeys(dowabaUserId) {
     return this.request('GET', `api/v1/app-ai/users/${dowabaUserId}/keys`);
@@ -260,6 +282,7 @@ export class AppAiClient {
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
 
     let res;
+    let text;
     try {
       res = await this.fetchImpl(url, {
         method: upperMethod,
@@ -268,13 +291,13 @@ export class AppAiClient {
         redirect: 'manual',
         signal: controller.signal,
       });
+      text = await res.text();
     } catch (err) {
       throw new AppAiError('transport_error', 0, `DoWaba App AI connection failed: ${err?.message || err}`);
     } finally {
       clearTimeout(timer);
     }
 
-    const text = await res.text();
     let decoded = null;
     if (text) {
       try {

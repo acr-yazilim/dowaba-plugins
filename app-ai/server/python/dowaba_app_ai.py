@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import http.client
 import json
+import re
 import secrets
 import time
 import urllib.error
@@ -133,6 +135,23 @@ class AppAiClient:
         if name:
             payload["name"] = name
         return self.request("POST", "api/v1/app-ai/users/sync", payload)
+
+    def delete_user(self, dowaba_user_id: int, forfeit_credit: bool = False) -> dict[str, Any]:
+        """Permanently deletes an end user and their data. This cannot be undone.
+
+        Unused credit blocks the deletion (409 ``end_user_balance_exists``). Pass ``forfeit_credit=True`` only when
+        that credit may be burned: it is returned to nobody. On a retry, 404 ``not_found`` means the user is already
+        deleted.
+        """
+        # The API answers an unknown id with the same 404 as a deleted user, so a bad id must not be sent.
+        if not re.fullmatch(r"[1-9][0-9]{0,14}", str(dowaba_user_id)):
+            raise ValueError("DoWaba App AI: dowaba_user_id must be a positive integer.")
+        return self.request(
+            "DELETE",
+            f"api/v1/app-ai/users/{dowaba_user_id}",
+            # Only a literal True burns credit; "false" or 1 must not.
+            {"forfeit_credit": True} if forfeit_credit is True else None,
+        )
 
     def get_keys(self, dowaba_user_id: int) -> dict[str, Any]:
         return self.request("GET", f"api/v1/app-ai/users/{dowaba_user_id}/keys")
@@ -317,9 +336,13 @@ class AppAiClient:
             method=method,
         )
         try:
-            with opener.open(req, timeout=self._timeout) as resp:
-                return resp.status, resp.read().decode("utf-8", errors="replace")
-        except urllib.error.HTTPError as err:
-            return err.code, err.read().decode("utf-8", errors="replace")
-        except urllib.error.URLError as err:
-            raise AppAiError("transport_error", 0, f"DoWaba App AI connection failed: {err.reason}") from err
+            try:
+                resp = opener.open(req, timeout=self._timeout)
+            except urllib.error.HTTPError as err:
+                resp = err
+            with resp:
+                return resp.getcode(), resp.read().decode("utf-8", errors="replace")
+        # OSError covers URLError and timeouts; HTTPException covers an answer that is cut off while being read.
+        except (OSError, http.client.HTTPException) as err:
+            reason = getattr(err, "reason", None) or err
+            raise AppAiError("transport_error", 0, f"DoWaba App AI connection failed: {reason}") from err

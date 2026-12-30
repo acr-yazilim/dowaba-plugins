@@ -28,6 +28,30 @@
       "nonce": "ornek_nonce_0002",
       "body": "",
       "expected_signature": "73208ce3cd1d68a0db37df1f2bfc37d54fef447a27ff9151b6be23812ead7e74"
+    },
+    {
+      "name": "delete_user_without_body",
+      "secret": "dwsk_ornek_anahtar",
+      "method": "DELETE",
+      "path": "api/v1/app-ai/users/4512",
+      "query": {},
+      "canonical_query": "",
+      "timestamp": "1700000000",
+      "nonce": "ornek_nonce_0003",
+      "body": "",
+      "expected_signature": "0157ca62901dc611c538f644e4e82b3975f290fb4c91dacc57b34537151da9cb"
+    },
+    {
+      "name": "delete_user_forfeit_credit",
+      "secret": "dwsk_ornek_anahtar",
+      "method": "DELETE",
+      "path": "api/v1/app-ai/users/4512",
+      "query": {},
+      "canonical_query": "",
+      "timestamp": "1700000000",
+      "nonce": "ornek_nonce_0004",
+      "body": "{\"forfeit_credit\":true}",
+      "expected_signature": "37269f0cf70bb9226ccfbabd69c4ce0659ef9c366f88ea2721ec0918ed289b06"
     }
   ]
 }

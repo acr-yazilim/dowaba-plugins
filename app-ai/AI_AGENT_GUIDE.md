@@ -34,12 +34,14 @@ v1
 Kurallar:
 - Imzaladiginiz ham govde ile gonderdiginiz govde **bayt bayt ayni** olmalidir.
 - Yazma isteklerinde (`POST`, `PUT`, `PATCH`, `DELETE`) URL'ye query string eklemeyin (`400 query_string_forbidden`) ve `Content-Type: application/json` gonderin (`415`).
+- Govdesiz istekte (`GET`, govdesiz `DELETE`) son satir bos metnin ozetidir: `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`.
 - Ayni nonce ikinci kez kabul edilmez. Yeniden denemede yeni zaman, yeni nonce ve yeni imza uretin.
 - Hata durumunda (`401 unauthorized`) nedeni guvenlik geregi yanitta yazmaz.
 
 Dogrulama vektoru (`dwsk_ornek_anahtar`):
 - `POST api/v1/app-ai/users/sync`, query bos, timestamp `1700000000`, nonce `ornek_nonce_0001`, govde `{"external_user_id":"user_123"}`
 - Beklenen imza: `f890b47869a7c366bac1411c2a74fe69f0dde6489cbe9b36a81bc1294109e2f1`
+- Oteki vektorler (sorgulu `GET`, govdesiz ve govdeli `DELETE`): `app-ai/test-vector.json`
 
 ## 3. Sunucu Yasam Dongusu
 
@@ -54,12 +56,31 @@ Dogrulama vektoru (`dwsk_ornek_anahtar`):
 | 7a (token alinmadan iptal) | `POST /api/v1/app-ai/users/{id}/credit/release` | `{ hold_id }` -> ayrilan krediyi iade eder |
 | 7b (oturum biter) | `POST /api/v1/app-ai/users/{id}/credit/settle` | `{ hold_id, billable_seconds, provider?, model? }` |
 | 7c (ElevenLabs) | `POST /api/v1/app-ai/voice/release-concurrency` | `{ release_token }` veya `{ hold_id }` |
+| 8 (hesap kapaninca) | `DELETE /api/v1/app-ai/users/{id}` | `{ forfeit_credit? }` -> kisiyi ve verisini kalici olarak siler |
 
 **Odeme kurallari:**
 - BYOK oturumunda `hold_id` gonderilmez; DoWaba kredisi dusmez.
 - `allow_platform: true` + `hold_id` ile son kullanicinin DoWaba kredisi kullanilir.
 - `allow_platform: true` ve `hold_id` yok ise bedeli **uygulama sahibinin** cuzdani oder (yalniz izin aciksa; degilse `403 platform_key_not_allowed`).
 - Dogrudan baglantili oturumda `credit/hold` icindeki `max_duration_seconds` suresinin tamami tahsil edilir. Ses gecidi (`transport: "gateway"`) acik oldugunda gercek kullanim dusulur, kalan iade edilir; telefon hala bagliyken `credit/settle` `{ settled: false, pending: true }` donebilir.
+
+**Kisi silme kurallari** (`deleteUser` / `delete_user`):
+
+Kullanici verisinin silinmesini isterse ya da uygulamanizdaki hesabini kapatirsa bu ucu cagirin. Islem geri alinamaz.
+
+- Once `forfeit_credit` olmadan cagirin. `true` yalniz kullanici kalan kredisinin yanacagini kabul ettiyse gonderilir; yanan kredi kimseye geri donmez.
+- Silinen kisi icin `users/sync` cagrisini durdurun (yeniden cagri yeni ve bos hesap acar) ve `dowaba_user_id` degerini kendi veritabaninizdan silin.
+- `dowaba_user_id` degerini kendi veritabaninizdan okuyun; telefondan gelen numarayla silmeyin.
+- Baglanti koparsa sonuc belli degildir; ayni istegi yeni nonce ile yeniden gonderin. Kisi silinmisse `404 not_found` doner.
+- Uygulamayi silmek kisileri silmez. Once kisileri, sonra uygulamayi silin.
+
+| Yanit | Ne Yapmali |
+|---|---|
+| `200` | Silindi. `forfeited_credit` yanan krediyi, `outstanding_debt` kapanmayan borcu, `financial_records_kept` kalan kredi kaydini gosterir |
+| `404 not_found` | Kisi bu uygulamada yok ya da zaten silinmis; tekrar edilen istekte basari sayin. Karari HTTP koduyla degil `not_found` hata koduyla verin |
+| `409 end_user_balance_exists` | Kullanilmamis kredi var (`balance`, `currency`). Kullanici kabul ederse `forfeit_credit: true` ile yeniden gonderin |
+| `409 open_holds_exist` | Acik konusma ya da suren gorsel istegi var. `credit/settle` veya `credit/release` ile kapatin ya da `retry_after` saniye sonra yeniden deneyin |
+| `409 account_not_managed_by_app` | Hesap artik bir DoWaba hesabi; uygulama silemez. DoWaba destegine yazin |
 
 ## 4. Gemini Live Oturum Kurallari (Cok Kritik)
 
