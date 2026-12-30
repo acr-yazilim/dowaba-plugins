@@ -26,7 +26,7 @@ class DowabaStoreUrl
             return $override;
         }
 
-        $shop = Context::getContext()->shop;
+        $shop = self::shop();
         $https = Configuration::get('PS_SSL_ENABLED') || Tools::usingSecureMode();
         $domain = $https ? ($shop->domain_ssl ?: $shop->domain) : $shop->domain;
 
@@ -36,9 +36,14 @@ class DowabaStoreUrl
     /** Domain and folder in the settings of PrestaShop, also when the module has another address (proxy). */
     public static function own(): string
     {
-        $shop = Context::getContext()->shop;
+        $shop = self::shop();
 
         return ($shop->domain_ssl ?: $shop->domain) . rtrim($shop->getBaseURI(), '/');
+    }
+
+    private static function shop(): Shop
+    {
+        return Context::getContext()->shop;
     }
 
     public static function manifest(): string

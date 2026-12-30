@@ -20,6 +20,8 @@ $sources = [
     'dowaba_ai.php' => ["/->l\('([^']+)'\)/", 'dowaba_ai'],
     'views/templates/admin/configure_header.tpl' => ["/\{l s='([^']+)' mod='dowaba_ai'/", 'configure_header'],
     'views/templates/admin/screen.tpl' => ["/\{l s='([^']+)' mod='dowaba_ai'/", 'screen'],
+    'views/templates/admin/settings_start.tpl' => ["/\{l s='([^']+)' mod='dowaba_ai'/", 'settings_start'],
+    'views/templates/admin/settings_end.tpl' => ["/\{l s='([^']+)' mod='dowaba_ai'/", 'settings_end'],
     'classes/ScreenTexts.php' => ["/->l\('([^']+)', 'ScreenTexts'\)/", 'screentexts'],
 ];
 $keys = [];

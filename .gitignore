@@ -45,3 +45,6 @@ COMPANY.md
 # Magento/Adobe Marketplace credentials (account, API key, private key) — ASLA commit
 magento.md
 *.pem
+
+# Python
+**/__pycache__/

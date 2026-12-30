@@ -27,6 +27,10 @@ echo "4. Package rules"
 fail() { echo "ERROR: $1" >&2; exit 1; }
 grep -q "## \[$VERSION\]" CHANGELOG.md || fail "CHANGELOG.md has no entry for $VERSION"
 [ -f "src/dowaba_ai/upgrade/upgrade-$VERSION.php" ] || echo "   note: no upgrade script for $VERSION (needed only when tables or settings change)"
+# The Marketplace wants config.xml in the ZIP. PrestaShop shows its texts before the module is installed.
+for text in "<version><![CDATA[$VERSION]]>" "$(sed -n "s/.*this->displayName = \$this->l('\(.*\)');/\1/p" "$MAIN")" "$(sed -n "s/.*this->description = \$this->l('\(.*\)');/\1/p" "$MAIN")"; do
+  [ -n "$text" ] && grep -qF "$text" src/dowaba_ai/config.xml || fail "config.xml differs from $MAIN: $text"
+done
 find src/dowaba_ai -type d | while read -r folder; do
   [ -f "$folder/index.php" ] || fail "$folder has no index.php"
 done

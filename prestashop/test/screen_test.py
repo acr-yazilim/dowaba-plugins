@@ -183,6 +183,10 @@ def story(visit, dowaba):
         'What DoWaba receives', 'When you click Start: name, address, country and currency of this shop, and the name of one product.', 'Nothing is sent before you click Start.', 'What it costs')), visit.body())
     check(f'{name}: start shows the values', SHOP in visit.body() and sample_product() in visit.body(), visit.body())
     check(f'{name}: nothing is sent before the click', dowaba.requests == [], dowaba.requests)
+    # Two templates with the form of PrestaShop between them make the folds, see settings_start.tpl.
+    check(f'{name}: the settings are in their own closed fold', page.locator('#dowaba-settings').get_attribute('open') is None
+          and page.locator('#dowaba-settings form [name=DOWABA_AI_IP_WHITELIST]').count() == 1
+          and page.locator('#dowaba-settings #dowaba-advanced, #dowaba-settings #dowaba-screen').count() == 0)
     check(f'{name}: connection by hand is closed', page.locator('#dowaba-advanced').get_attribute('open') is None and not page.locator('#dowaba-connect').is_visible())
     page.wait_for_function('''() => { // the menu of 1.7 slides over the page in the first second
         const title = document.querySelector('#dowaba-screen h2'), box = title.getBoundingClientRect();

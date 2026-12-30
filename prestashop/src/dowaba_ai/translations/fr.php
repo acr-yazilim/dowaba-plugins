@@ -70,8 +70,8 @@ $_MODULE['<{dowaba_ai}prestashop>configure_header_44018035f97216a08e16f1acc43f4f
 $_MODULE['<{dowaba_ai}prestashop>configure_header_ba5df03e9da4bdec2774f2efbd7f9e92'] = 'La boutique ne conserve aucune copie lisible de la clé. Cliquez sur Reconnecter pour en créer une nouvelle.';
 $_MODULE['<{dowaba_ai}prestashop>configure_header_35f347f5df4a6147961a6e111cc113ab'] = 'Cliquez sur Connecter à DoWaba pour la créer.';
 $_MODULE['<{dowaba_ai}prestashop>screen_160f6bc3b8d775eeeb1f14d412ba5181'] = 'Activez JavaScript dans votre navigateur pour utiliser cette page.';
-$_MODULE['<{dowaba_ai}prestashop>screen_f4f70727dc34561dfde1a3c529b6205c'] = 'Paramètres';
-$_MODULE['<{dowaba_ai}prestashop>screen_5062a23cadf50341633d63eacfa4c6dd'] = 'Avancé : connexion manuelle';
+$_MODULE['<{dowaba_ai}prestashop>settings_start_f4f70727dc34561dfde1a3c529b6205c'] = 'Paramètres';
+$_MODULE['<{dowaba_ai}prestashop>settings_end_5062a23cadf50341633d63eacfa4c6dd'] = 'Avancé : connexion manuelle';
 $_MODULE['<{dowaba_ai}prestashop>screentexts_5f02f05c744a0f875aebb8625ae1486f'] = 'Chargement…';
 $_MODULE['<{dowaba_ai}prestashop>screentexts_f915a95e609bbd517a8a1e7bdcceef37'] = 'Réessayer';
 $_MODULE['<{dowaba_ai}prestashop>screentexts_e587f9ccc7a7ddda1471446f01034522'] = 'Cela n’a pas fonctionné';

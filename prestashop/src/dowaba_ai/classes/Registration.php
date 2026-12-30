@@ -109,7 +109,7 @@ class DowabaRegistration
     {
         $setting = (string) Configuration::get(self::SETTING);
         try {
-            $data = '' === $setting ? null : json_decode((string) (new PhpEncryption(_NEW_COOKIE_KEY_))->decrypt($setting), true);
+            $data = '' === $setting ? null : json_decode((string) self::cipher()->decrypt($setting), true);
         } catch (Throwable $e) {
             $data = null;
         }
@@ -119,6 +119,12 @@ class DowabaRegistration
 
     private static function write(array $data): void
     {
-        Configuration::updateValue(self::SETTING, (new PhpEncryption(_NEW_COOKIE_KEY_))->encrypt(json_encode($data)));
+        Configuration::updateValue(self::SETTING, self::cipher()->encrypt(json_encode($data)));
+    }
+
+    /** The key comes from the settings file of the shop, so a tool that only reads the code cannot know the constant. */
+    private static function cipher(): PhpEncryption
+    {
+        return new PhpEncryption(constant('_NEW_COOKIE_KEY_'));
     }
 }

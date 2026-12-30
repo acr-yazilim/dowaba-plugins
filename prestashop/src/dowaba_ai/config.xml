@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<module>
+    <name>dowaba_ai</name>
+    <displayName><![CDATA[DoWaba AI: chatbot for WhatsApp and Instagram]]></displayName>
+    <version><![CDATA[0.3.0]]></version>
+    <description><![CDATA[AI assistant that answers your customers on WhatsApp and Instagram with live products, stock and order status from your shop. It can also take orders in the chat.]]></description>
+    <author><![CDATA[ACR Yapay Zeka (DoWaba)]]></author>
+    <tab><![CDATA[social_networks]]></tab>
+    <confirmUninstall><![CDATA[Uninstall DoWaba AI? The assistant can no longer read your shop. Your products and orders stay.]]></confirmUninstall>
+    <is_configurable>1</is_configurable>
+    <need_instance>0</need_instance>
+    <limited_countries></limited_countries>
+</module>

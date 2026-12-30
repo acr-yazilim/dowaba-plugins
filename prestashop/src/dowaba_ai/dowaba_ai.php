@@ -138,12 +138,17 @@ class Dowaba_Ai extends Module
         $this->context->controller->addCSS($files . 'css/screen.css?v=' . $this->version, 'all', null, false);
         $this->context->smarty->assign([
             'dowaba_screen' => json_encode($this->screen()->pageData()),
-            'dowaba_owner' => $isOwner,
-            'dowaba_settings' => $this->renderSettings(),
             'dowaba_settings_open' => Tools::isSubmit('submitDowabaSettings'),
         ]);
 
-        return $message . $this->display(__FILE__, 'views/templates/admin/screen.tpl');
+        $page = $message . $this->display(__FILE__, 'views/templates/admin/screen.tpl');
+        if (!$isOwner) {
+            return $page;
+        }
+
+        return $page . $this->display(__FILE__, 'views/templates/admin/settings_start.tpl')
+            . $this->renderSettings()
+            . $this->display(__FILE__, 'views/templates/admin/settings_end.tpl');
     }
 
     /**

@@ -18,6 +18,7 @@ Tüm önemli değişiklikler bu dosyada listelenir. [Keep a Changelog](https://k
 ### Changed
 - Eski yolla bağlı mağazada hiçbir şey değişmez: üç adımlı sayfa ve anahtar aynen çalışır. Yeni kurulumda elle bağlama
   "Gelişmiş" bölümündedir.
+- Paket, PrestaShop'un zorunlu yapısındaki `config.xml` dosyasını da taşır. validator.prestashop.com'da kırmızı bulgu yoktur.
 
 ### Security
 - Tarayıcı yalnız mağazayla konuşur; DoWaba'ya isteği mağazanın sunucusu atar. Mağazanın DoWaba sırrı veritabanında şifreli

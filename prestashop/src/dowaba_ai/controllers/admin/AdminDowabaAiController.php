@@ -35,9 +35,12 @@ class AdminDowabaAiController extends ModuleAdminController
     {
         ob_start(); // a PHP notice of another module must not break the JSON
 
+        $module = $this->module;
         $isJson = 0 === stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json');
-        if (!$isJson || !$this->access('edit') || !$this->module->getPermission('configure')) {
+        if (!$module instanceof Dowaba_Ai || !$isJson || !$this->access('edit') || !$module->getPermission('configure')) {
             DowabaJson::send(200, ['error' => 'forbidden']);
+
+            return;
         }
         $body = json_decode((string) file_get_contents('php://input', false, null, 0, 20000), true);
         $action = is_string($body['action'] ?? null) ? $body['action'] : '';
@@ -50,7 +53,7 @@ class AdminDowabaAiController extends ModuleAdminController
         @set_time_limit(90);
 
         try {
-            $answer = $this->module->screen()->handle($action, $fields);
+            $answer = $module->screen()->handle($action, $fields);
         } catch (Throwable $e) {
             DowabaAuditLogger::shopError('screen', $e);
             $answer = ['error' => 'unavailable'];
