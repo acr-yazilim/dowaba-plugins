@@ -282,7 +282,8 @@ class DowabaScreen
         try {
             $registration = DowabaRegistration::current();
             if ($registration) {
-                DowabaClient::post('disconnect', $this->commonFields(), $registration, 8);
+                // PrestaShop has already checked that this person may remove the module. On the command line there is no employee.
+                DowabaClient::post('disconnect', ['owner' => true] + $this->commonFields(), $registration, 8);
             }
         } catch (Throwable $e) {
             DowabaAuditLogger::shopError('disconnect', $e);
@@ -328,8 +329,7 @@ class DowabaScreen
     /** Only the main administrator of the shop ("SuperAdmin") may open or change the account. */
     public function isOwner(): bool
     {
-        // PHP on the command line has no employee. Who can run it there can do everything anyway.
-        return $this->context->employee ? $this->context->employee->isSuperAdmin() : 'cli' === PHP_SAPI;
+        return $this->context->employee && $this->context->employee->isSuperAdmin();
     }
 
     private function addressProblem(): string
